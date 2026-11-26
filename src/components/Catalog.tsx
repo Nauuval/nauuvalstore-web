@@ -305,7 +305,7 @@ export default function Catalog({
 
         {/* Product Grid with Skeleton Loading, Staggered Reveal, and Page Transition */}
         {products.length === 0 ? (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-5">
+          <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-2.5 sm:gap-5">
             {Array.from({ length: pageSize }).map((_, i) => (
               <ProductCardSkeleton key={`skeleton-${i}`} />
             ))}
@@ -313,7 +313,7 @@ export default function Catalog({
         ) : filteredProducts.length > 0 ? (
           <>
             <div
-              className={`grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-5 transition-all duration-300 ${
+              className={`grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-2.5 sm:gap-5 transition-all duration-300 ${
                 isPageTransitioning ? 'animate-page-transition opacity-60' : 'opacity-100'
               }`}
             >

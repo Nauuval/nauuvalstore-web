@@ -29,7 +29,7 @@ export default function Hero({
   const safeTotalReviews = (totalReviews && totalReviews > 0) ? totalReviews : 36;
 
   return (
-    <section id="hero-section" className="relative overflow-hidden pt-12 pb-20 lg:pt-20 lg:pb-28 border-b border-zinc-800/80 bg-[#060b08]">
+    <section id="hero-section" className="relative overflow-hidden pt-12 pb-20 lg:pt-20 lg:pb-28 border-b border-[#2e3036] bg-[#1c1c21]">
       {/* 1. Full-Bleed Singularity Cinematic Background Image (Vivid on Mobile & Desktop) */}
       <div className="absolute inset-0 z-0 pointer-events-none select-none overflow-hidden">
         <img
@@ -39,21 +39,21 @@ export default function Hero({
         />
 
         {/* Directional Vignette: On mobile top remains translucent so singularity shines vibrantly; on desktop left-to-right vignette */}
-        <div className="absolute inset-0 bg-gradient-to-b from-[#060b08]/20 via-[#060b08]/75 to-[#060b08] sm:bg-gradient-to-r sm:from-[#060b08] sm:via-[#060b08]/85 sm:via-45% sm:to-transparent pointer-events-none" />
-        <div className="absolute inset-0 bg-gradient-to-t from-[#060b08] via-transparent to-black/20 pointer-events-none" />
+        <div className="absolute inset-0 bg-gradient-to-b from-[#1c1c21]/20 via-[#1c1c21]/75 to-[#1c1c21] sm:bg-gradient-to-r sm:from-[#1c1c21] sm:via-[#1c1c21]/85 sm:via-45% sm:to-transparent pointer-events-none" />
+        <div className="absolute inset-0 bg-gradient-to-t from-[#1c1c21] via-transparent to-black/20 pointer-events-none" />
 
         {/* Subtle Topo Grid Overlay */}
-        <div className="absolute inset-0 bg-topo-grid opacity-15 pointer-events-none" />
+        <div className="absolute inset-0 bg-topo-grid opacity-25 pointer-events-none" />
       </div>
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
         {/* Technical Top Sub-Bar (Reference 3 Inspired) */}
-        <div className="flex items-center justify-between text-[11px] font-mono tracking-widest text-zinc-400 uppercase border-b border-zinc-800/90 pb-3 mb-10 backdrop-blur-sm">
+        <div className="flex items-center justify-between text-[11px] font-mono tracking-widest text-zinc-400 uppercase border-b border-[#2e3036] pb-3 mb-10 backdrop-blur-sm">
           <div className="flex items-center gap-3">
             <span className="text-white font-bold flex items-center gap-1.5">
               <span className="relative flex h-2 w-2">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#00df82] opacity-75"></span>
-                <span className="relative inline-flex rounded-full h-2 w-2 bg-[#00df82]"></span>
+                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#3058ae] opacity-75"></span>
+                <span className="relative inline-flex rounded-full h-2 w-2 bg-[#3058ae]"></span>
               </span>
               ONLINE 24/7
             </span>
@@ -73,12 +73,12 @@ export default function Hero({
           <div className="flex flex-wrap items-center gap-3 mb-4">
             <a
               href="#bukti-transaksi"
-              className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-zinc-950/90 border border-zinc-700/80 hover:border-[#00df82] text-zinc-300 text-xs font-semibold tracking-wide backdrop-blur-md transition-all group shadow-sm"
+              className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#232428]/90 border border-[#2e3036] hover:border-[#3058ae] text-zinc-300 text-xs font-semibold tracking-wide backdrop-blur-md transition-all group shadow-sm"
               title="Lihat Semua Testimoni & Bukti Transaksi"
             >
-              <div className="flex items-center gap-0.5 text-[#00df82]">
+              <div className="flex items-center gap-0.5 text-[#3058ae]">
                 {[1, 2, 3, 4, 5].map((s) => (
-                  <Star key={s} className="w-3.5 h-3.5 fill-[#00df82] text-[#00df82]" />
+                  <Star key={s} className="w-3.5 h-3.5 fill-[#3058ae] text-[#3058ae]" />
                 ))}
               </div>
               <span className="font-bold font-mono text-white text-xs">
@@ -91,8 +91,8 @@ export default function Hero({
             </a>
 
             {/* Slogan Pill */}
-            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-zinc-950/80 border border-zinc-700 text-zinc-300 text-xs font-bold tracking-widest uppercase backdrop-blur-md">
-              <span className="w-2 h-2 rounded-full bg-[#00df82]" />
+            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#232428]/80 border border-[#2e3036] text-zinc-300 text-xs font-bold tracking-widest uppercase backdrop-blur-md">
+              <span className="w-2 h-2 rounded-full bg-[#3058ae]" />
               <span>{settings.tagline || 'TERMURAH - TERCEPAT - TERPERCAYA'}</span>
             </div>
           </div>
@@ -106,8 +106,8 @@ export default function Hero({
             Joki &amp; Kebutuhan Roblox Fisch &amp; Blox Fruit
           </p>
 
-          {/* Subtitle in clean, polished high-tech font with emerald left-accent line & typewriter animation */}
-          <div className="mt-3.5 max-w-2xl border-l-2 border-[#00df82] pl-3.5 sm:pl-4 py-2 bg-[#06140d]/50 backdrop-blur-xs rounded-r-xl shadow-[0_0_15px_rgba(0,223,130,0.06)] min-h-[4rem] flex items-center">
+          {/* Subtitle in clean, polished high-tech font with royal blue left-accent line & typewriter animation */}
+          <div className="mt-3.5 max-w-2xl border-l-2 border-[#3058ae] pl-3.5 sm:pl-4 py-2 bg-[#232428]/70 backdrop-blur-xs rounded-r-xl shadow-[0_0_15px_rgba(48,88,174,0.15)] min-h-[4rem] flex items-center">
             <TypewriterText
               className="text-[11px] sm:text-xs md:text-[13px] text-zinc-200 font-tech font-semibold uppercase tracking-wider leading-relaxed drop-shadow"
               speed={16}
@@ -118,7 +118,7 @@ export default function Hero({
           <div className="mt-8 flex flex-wrap items-center gap-3.5">
             <a
               href="#catalog"
-              className="px-6 py-3.5 rounded-xl bg-[#00df82] text-[#03140d] hover:bg-[#00c774] font-bold text-xs sm:text-sm transition-all hover:scale-[1.02] active:scale-[0.98] shadow-lg shadow-[#00df82]/25 flex items-center gap-2 font-tech uppercase tracking-wider"
+              className="px-6 py-3.5 rounded-xl bg-[#3058ae] text-white hover:bg-[#2563eb] font-bold text-xs sm:text-sm transition-all hover:scale-[1.02] active:scale-[0.98] shadow-lg shadow-[#3058ae]/30 flex items-center gap-2 font-tech uppercase tracking-wider"
             >
               <span>Cek Katalog & Promo</span>
               <ArrowDown className="w-4 h-4" />
@@ -126,15 +126,15 @@ export default function Hero({
 
             <a
               href="#bukti-transaksi"
-              className="px-5 py-3.5 rounded-xl bg-zinc-950/90 hover:bg-zinc-900 text-white font-bold text-xs sm:text-sm border border-zinc-700 hover:border-zinc-500 transition-all flex items-center gap-2 backdrop-blur-md"
+              className="px-5 py-3.5 rounded-xl bg-[#232428]/90 hover:bg-[#2e3036] text-white font-bold text-xs sm:text-sm border border-[#2e3036] hover:border-[#3058ae]/50 transition-all flex items-center gap-2 backdrop-blur-md"
             >
-              <Award className="w-4 h-4 text-[#00df82]" />
+              <Award className="w-4 h-4 text-[#60a5fa]" />
               <span>Bukti Transaksi Sukses</span>
             </a>
 
             <a
               href="#whatsapp-hub"
-              className="px-5 py-3.5 rounded-xl bg-zinc-950/90 hover:bg-zinc-900 text-white font-bold text-xs sm:text-sm border border-zinc-700 hover:border-zinc-500 transition-all flex items-center gap-2 backdrop-blur-md"
+              className="px-5 py-3.5 rounded-xl bg-[#232428]/90 hover:bg-[#2e3036] text-white font-bold text-xs sm:text-sm border border-[#2e3036] hover:border-[#3058ae]/50 transition-all flex items-center gap-2 backdrop-blur-md"
             >
               <Users className="w-4 h-4 text-zinc-400" />
               <span>Pusat WhatsApp</span>
@@ -142,7 +142,7 @@ export default function Hero({
           </div>
 
           {/* Technical Metric Blocks (Reference 3 Inspired with Count-Up animations) */}
-          <div className="mt-12 pt-6 border-t border-zinc-800/80 grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <div className="mt-12 pt-6 border-t border-[#2e3036] grid grid-cols-2 sm:grid-cols-4 gap-3">
             <div className="metallic-card p-3.5 rounded-xl hover:scale-[1.02] transition-transform">
               <span className="text-[10px] text-zinc-500 uppercase font-mono block">Security</span>
               <p className="text-xl sm:text-2xl font-black text-white font-mono mt-0.5">
@@ -159,10 +159,10 @@ export default function Hero({
               <span className="text-[11px] text-zinc-300 font-semibold block">Layanan Ready</span>
             </div>
 
-            {/* Eye-catching Neon Lime Promo Metric */}
+            {/* Eye-catching Royal Blue Promo Metric */}
             <div className="metallic-card promo-lime-border p-3.5 rounded-xl relative overflow-hidden group hover:scale-[1.02] transition-transform">
               <span className="text-[10px] font-mono font-bold flex items-center gap-1 promo-lime-text uppercase">
-                <Zap className="w-3.5 h-3.5 fill-[#00df82]" />
+                <Zap className="w-3.5 h-3.5 fill-[#3058ae]" />
                 <span>Promo Aktif</span>
               </span>
               <p className="text-xl sm:text-2xl font-black font-mono mt-0.5 promo-lime-text">
@@ -174,7 +174,7 @@ export default function Hero({
             <div className="metallic-card p-3.5 rounded-xl hover:scale-[1.02] transition-transform">
               <span className="text-[10px] text-zinc-500 uppercase font-mono block">Rating Testimoni</span>
               <div className="flex items-center gap-1.5 mt-0.5">
-                <Star className="w-4 h-4 fill-[#00df82] text-[#00df82]" />
+                <Star className="w-4 h-4 fill-[#3058ae] text-[#3058ae]" />
                 <p className="text-xl sm:text-2xl font-black text-white font-mono">
                   <CountUp to={averageRating || 5.0} decimals={1} duration={1000} />
                 </p>
@@ -188,10 +188,10 @@ export default function Hero({
         </div>
 
         {/* Supported Games Bar with Fisch & Blox Fruits Logos */}
-        <div className="mt-14 pt-6 border-t border-zinc-800/80">
+        <div className="mt-14 pt-6 border-t border-[#2e3036]">
           <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
             <div className="flex items-center gap-2 text-xs font-mono tracking-wider text-zinc-400 uppercase">
-              <span className="w-1.5 h-1.5 rounded-full bg-[#00df82]" />
+              <span className="w-1.5 h-1.5 rounded-full bg-[#3058ae]" />
               <span>SPESIALISASI GAME RESMI:</span>
             </div>
 

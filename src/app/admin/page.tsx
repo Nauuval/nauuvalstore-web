@@ -561,12 +561,12 @@ export default function AdminPage() {
   // Render Login Screen if not authenticated
   if (!isAuthenticated) {
     return (
-      <main className="min-h-screen bg-[#060a08] text-white flex items-center justify-center p-4 relative overflow-hidden">
+      <main className="min-h-screen bg-[#1c1c21] text-white flex items-center justify-center p-4 relative overflow-hidden">
         <div className="absolute inset-0 bg-topo-grid opacity-15 pointer-events-none" />
-        <div className="relative w-full max-w-sm rounded-2xl bg-[#0b120e] border border-[#16271e] p-7 sm:p-8 shadow-2xl">
+        <div className="relative w-full max-w-sm rounded-2xl bg-[#232428] border border-[#2e3036] p-7 sm:p-8 shadow-2xl">
           <div className="text-center mb-6">
-            <div className="w-12 h-12 rounded-xl bg-[#061d14] border border-[#143e2d] flex items-center justify-center mx-auto mb-3">
-              <Lock className="w-5 h-5 text-[#00df82]" />
+            <div className="w-12 h-12 rounded-xl bg-[#1c1c1f] border border-[#2e3036] flex items-center justify-center mx-auto mb-3">
+              <Lock className="w-5 h-5 text-[#60a5fa]" />
             </div>
             <h1 className="text-xl font-black text-white uppercase font-mono tracking-tight">
               Nauuvalstore Admin
@@ -586,7 +586,7 @@ export default function AdminPage() {
                 value={pinInput}
                 onChange={(e) => setPinInput(e.target.value)}
                 placeholder="Masukkan PIN Admin..."
-                className="w-full px-4 py-3 rounded-xl bg-[#060a08] border border-[#1a3024] text-white text-sm focus:outline-none focus:border-[#00df82] font-mono tracking-widest text-center"
+                className="w-full px-4 py-3 rounded-xl bg-[#1c1c21] border border-[#2e3036] text-white text-sm focus:outline-none focus:border-[#3058ae] font-mono tracking-widest text-center"
                 autoFocus
               />
             </div>
@@ -599,13 +599,13 @@ export default function AdminPage() {
 
             <button
               type="submit"
-              className="w-full py-3 px-4 rounded-xl bg-[#00df82] text-[#03140d] hover:bg-[#00c774] font-black text-xs shadow-md transition-all uppercase tracking-wider"
+              className="w-full py-3 px-4 rounded-xl bg-[#3058ae] text-white hover:bg-[#2563eb] font-black text-xs shadow-md transition-all uppercase tracking-wider"
             >
               Masuk Panel Kontrol
             </button>
           </form>
 
-          <div className="mt-6 pt-5 border-t border-[#14231a] text-center">
+          <div className="mt-6 pt-5 border-t border-[#2e3036] text-center">
             <Link
               href="/"
               className="text-xs text-zinc-400 hover:text-white transition-colors inline-flex items-center gap-1.5"
@@ -654,18 +654,18 @@ export default function AdminPage() {
   ];
 
   return (
-    <div className="min-h-screen bg-[#060a08] text-zinc-100 flex flex-col lg:flex-row antialiased">
+    <div className="min-h-screen bg-[#1c1c21] text-zinc-100 flex flex-col lg:flex-row antialiased">
       {/* Toast Notification */}
       {notification && (
         <div
           className={`fixed top-5 right-5 z-50 px-4 py-3 rounded-xl shadow-2xl flex items-center gap-2.5 text-xs font-bold transition-all ${
             notification.type === 'success'
-              ? 'bg-[#0b120e] border border-[#00df82] text-white'
+              ? 'bg-[#232428] border border-[#3058ae] text-white'
               : 'bg-[#150a0a] border border-rose-500 text-rose-300'
           }`}
         >
           {notification.type === 'success' ? (
-            <CheckCircle2 className="w-4 h-4 text-[#00df82]" />
+            <CheckCircle2 className="w-4 h-4 text-[#60a5fa]" />
           ) : (
             <AlertCircle className="w-4 h-4 text-rose-400" />
           )}
@@ -676,11 +676,11 @@ export default function AdminPage() {
       {/* ============================================================== */}
       {/* 1. DESKTOP SIDEBAR (Findexa Inspired, Deep Graphite & Mint)   */}
       {/* ============================================================== */}
-      <aside className="hidden lg:flex w-64 fixed top-0 left-0 bottom-0 z-40 bg-[#080d0a] border-r border-[#14231a] flex-col justify-between p-4 select-none">
+      <aside className="hidden lg:flex w-64 fixed top-0 left-0 bottom-0 z-40 bg-[#18181c] border-r border-[#2e3036] flex-col justify-between p-4 select-none">
         <div>
           {/* Brand Header */}
-          <div className="flex items-center gap-3 px-2 py-3 mb-6 border-b border-[#14231a]">
-            <div className="w-9 h-9 rounded-xl bg-[#061d14] border border-[#143e2d] flex items-center justify-center text-[#00df82] font-black font-mono shadow-sm">
+          <div className="flex items-center gap-3 px-2 py-3 mb-6 border-b border-[#2e3036]">
+            <div className="w-9 h-9 rounded-xl bg-[#1c1c1f] border border-[#2e3036] flex items-center justify-center text-[#60a5fa] font-black font-mono shadow-sm">
               NS
             </div>
             <div>
@@ -707,20 +707,20 @@ export default function AdminPage() {
                   onClick={() => setActiveTab(item.id as any)}
                   className={`w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-bold transition-all group ${
                     isActive
-                      ? 'bg-[#00df82] text-[#03140d] shadow-md shadow-[#00df82]/20 font-black'
+                      ? 'bg-[#3058ae] text-white shadow-md shadow-[#3058ae]/20 font-black'
                       : 'text-zinc-400 hover:text-white hover:bg-[#0e1611]'
                   }`}
                 >
                   <div className="flex items-center gap-2.5">
-                    <Icon className={`w-4 h-4 ${isActive ? 'text-[#03140d]' : 'text-zinc-400 group-hover:text-[#00df82]'}`} />
+                    <Icon className={`w-4 h-4 ${isActive ? 'text-white' : 'text-zinc-400 group-hover:text-[#60a5fa]'}`} />
                     <span>{item.label}</span>
                   </div>
                   {item.badge && (
                     <span
                       className={`text-[10px] font-mono px-1.5 py-0.5 rounded-md ${
                         isActive
-                          ? 'bg-[#03140d] text-[#00df82]'
-                          : 'bg-[#061d14] text-zinc-400 border border-[#143e2d]'
+                          ? 'bg-[#1c1c1f] text-[#60a5fa]'
+                          : 'bg-[#1c1c1f] text-zinc-400 border border-[#2e3036]'
                       }`}
                     >
                       {item.badge}
@@ -733,24 +733,24 @@ export default function AdminPage() {
         </div>
 
         {/* Sidebar Footer */}
-        <div className="pt-4 border-t border-[#14231a] space-y-2">
+        <div className="pt-4 border-t border-[#2e3036] space-y-2">
           {/* Database status */}
           <button
             onClick={() => setIsSchemaModalOpen(true)}
-            className="w-full flex items-center justify-between px-3 py-2 rounded-xl bg-[#060a08] border border-[#14231a] hover:border-zinc-700 text-zinc-400 hover:text-white text-[11px] transition-colors"
+            className="w-full flex items-center justify-between px-3 py-2 rounded-xl bg-[#1c1c21] border border-[#2e3036] hover:border-zinc-700 text-zinc-400 hover:text-white text-[11px] transition-colors"
           >
             <div className="flex items-center gap-2">
-              <Database className="w-3.5 h-3.5 text-[#00df82]" />
+              <Database className="w-3.5 h-3.5 text-[#60a5fa]" />
               <span>{isSupabaseConfigured() ? 'Supabase Sync' : 'Database Offline'}</span>
             </div>
-            <span className={`w-2 h-2 rounded-full ${isSupabaseConfigured() ? 'bg-[#00df82]' : 'bg-zinc-600'}`} />
+            <span className={`w-2 h-2 rounded-full ${isSupabaseConfigured() ? 'bg-[#3058ae]' : 'bg-zinc-600'}`} />
           </button>
 
           {/* Quick link to main site */}
           <Link
             href="/"
             target="_blank"
-            className="w-full flex items-center justify-between px-3 py-2 rounded-xl bg-[#060a08] border border-[#14231a] hover:border-zinc-700 text-zinc-400 hover:text-white text-[11px] transition-colors"
+            className="w-full flex items-center justify-between px-3 py-2 rounded-xl bg-[#1c1c21] border border-[#2e3036] hover:border-zinc-700 text-zinc-400 hover:text-white text-[11px] transition-colors"
           >
             <div className="flex items-center gap-2">
               <Eye className="w-3.5 h-3.5" />
@@ -773,11 +773,11 @@ export default function AdminPage() {
       {/* ============================================================== */}
       {/* 2. MOBILE TOP BAR & DRAWER                                    */}
       {/* ============================================================== */}
-      <header className="lg:hidden sticky top-0 z-30 bg-[#080d0a]/95 backdrop-blur-xl border-b border-[#14231a] px-4 h-15 flex items-center justify-between">
+      <header className="lg:hidden sticky top-0 z-30 bg-[#18181c]/95 backdrop-blur-xl border-b border-[#2e3036] px-4 h-15 flex items-center justify-between">
         <div className="flex items-center gap-2.5">
           <button
             onClick={() => setIsMobileSidebarOpen(true)}
-            className="p-2 rounded-lg bg-[#0b120e] border border-[#14231a] text-zinc-300 hover:text-white"
+            className="p-2 rounded-lg bg-[#232428] border border-[#2e3036] text-zinc-300 hover:text-white"
             aria-label="Menu Sidebar"
           >
             <Menu className="w-4 h-4" />
@@ -790,14 +790,14 @@ export default function AdminPage() {
         <div className="flex items-center gap-2">
           <button
             onClick={loadData}
-            className="p-2 rounded-lg bg-[#0b120e] border border-[#14231a] text-zinc-300 hover:text-white"
+            className="p-2 rounded-lg bg-[#232428] border border-[#2e3036] text-zinc-300 hover:text-white"
             title="Perbarui Data"
           >
-            <RefreshCw className="w-4 h-4 text-[#00df82]" />
+            <RefreshCw className="w-4 h-4 text-[#60a5fa]" />
           </button>
           <Link
             href="/"
-            className="p-2 rounded-lg bg-[#0b120e] border border-[#14231a] text-zinc-300 hover:text-white"
+            className="p-2 rounded-lg bg-[#232428] border border-[#2e3036] text-zinc-300 hover:text-white"
             title="Buka Toko"
           >
             <Eye className="w-4 h-4" />
@@ -821,12 +821,12 @@ export default function AdminPage() {
               animate={{ x: 0 }}
               exit={{ x: '-100%' }}
               transition={{ type: 'spring', damping: 28, stiffness: 350 }}
-              className="lg:hidden fixed top-0 left-0 bottom-0 z-50 w-72 bg-[#080d0a] border-r border-[#14231a] p-4 flex flex-col justify-between"
+              className="lg:hidden fixed top-0 left-0 bottom-0 z-50 w-72 bg-[#18181c] border-r border-[#2e3036] p-4 flex flex-col justify-between"
             >
               <div>
-                <div className="flex items-center justify-between pb-3 mb-4 border-b border-[#14231a]">
+                <div className="flex items-center justify-between pb-3 mb-4 border-b border-[#2e3036]">
                   <div className="flex items-center gap-2.5">
-                    <div className="w-8 h-8 rounded-lg bg-[#061d14] border border-[#143e2d] flex items-center justify-center text-[#00df82] font-mono font-bold text-xs">
+                    <div className="w-8 h-8 rounded-lg bg-[#1c1c1f] border border-[#2e3036] flex items-center justify-center text-[#60a5fa] font-mono font-bold text-xs">
                       NS
                     </div>
                     <span className="font-mono font-black text-sm text-white uppercase">
@@ -854,7 +854,7 @@ export default function AdminPage() {
                         }}
                         className={`w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-bold transition-all ${
                           isActive
-                            ? 'bg-[#00df82] text-[#03140d] font-black'
+                            ? 'bg-[#3058ae] text-white font-black'
                             : 'text-zinc-400 hover:text-white hover:bg-[#0e1611]'
                         }`}
                       >
@@ -873,10 +873,10 @@ export default function AdminPage() {
                 </div>
               </div>
 
-              <div className="pt-4 border-t border-[#14231a] space-y-2">
+              <div className="pt-4 border-t border-[#2e3036] space-y-2">
                 <Link
                   href="/"
-                  className="w-full flex items-center justify-between px-3 py-2 rounded-xl bg-[#060a08] border border-[#14231a] text-zinc-300 text-xs"
+                  className="w-full flex items-center justify-between px-3 py-2 rounded-xl bg-[#1c1c21] border border-[#2e3036] text-zinc-300 text-xs"
                 >
                   <span>Lihat Toko Publik</span>
                   <ExternalLink className="w-3.5 h-3.5" />
@@ -897,9 +897,9 @@ export default function AdminPage() {
       {/* ============================================================== */}
       {/* 3. MAIN CONTENT AREA (lg:pl-64)                                */}
       {/* ============================================================== */}
-      <main className="flex-1 lg:pl-64 min-h-screen bg-[#060a08] flex flex-col">
+      <main className="flex-1 lg:pl-64 min-h-screen bg-[#1c1c21] flex flex-col">
         {/* Desktop Top Header Bar */}
-        <header className="hidden lg:flex sticky top-0 z-30 bg-[#080d0a]/85 backdrop-blur-xl border-b border-[#14231a] px-8 h-18 items-center justify-between">
+        <header className="hidden lg:flex sticky top-0 z-30 bg-[#18181c]/85 backdrop-blur-xl border-b border-[#2e3036] px-8 h-18 items-center justify-between">
           <div>
             <h1 className="text-base font-black text-white font-mono uppercase tracking-wider flex items-center gap-2">
               <span>Selamat Datang, Admin Nauuval</span>
@@ -912,19 +912,19 @@ export default function AdminPage() {
 
           <div className="flex items-center gap-3">
             {/* Live Clock / Status */}
-            <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-[#0b120e] border border-[#14231a] text-xs font-mono text-zinc-300">
+            <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-[#232428] border border-[#2e3036] text-xs font-mono text-zinc-300">
               <span className="relative flex h-2 w-2">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#00df82] opacity-75" />
-                <span className="relative inline-flex rounded-full h-2 w-2 bg-[#00df82]" />
+                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#3058ae] opacity-75" />
+                <span className="relative inline-flex rounded-full h-2 w-2 bg-[#3058ae]" />
               </span>
               <span>ONLINE 24/7</span>
             </div>
 
             <button
               onClick={loadData}
-              className="px-3.5 py-2 rounded-xl bg-[#0b120e] border border-[#16271e] hover:border-[#00df82]/50 text-xs font-bold text-zinc-200 hover:text-white flex items-center gap-2 transition-all shadow-sm"
+              className="px-3.5 py-2 rounded-xl bg-[#232428] border border-[#2e3036] hover:border-[#3058ae]/50 text-xs font-bold text-zinc-200 hover:text-white flex items-center gap-2 transition-all shadow-sm"
             >
-              <RefreshCw className="w-3.5 h-3.5 text-[#00df82]" />
+              <RefreshCw className="w-3.5 h-3.5 text-[#60a5fa]" />
               <span>Perbarui</span>
             </button>
           </div>
@@ -940,12 +940,12 @@ export default function AdminPage() {
               {/* TOP 4 METRIC CARDS */}
               <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
                 {/* 1. Pengunjung Hari Ini */}
-                <div className="bg-[#0b120e] border border-[#16271e] hover:border-[#00df82]/40 rounded-2xl p-4 sm:p-5 transition-all relative overflow-hidden group">
+                <div className="bg-[#232428] border border-[#2e3036] hover:border-[#3058ae]/40 rounded-2xl p-4 sm:p-5 transition-all relative overflow-hidden group">
                   <div className="flex items-center justify-between mb-2">
                     <span className="text-[10px] sm:text-[11px] font-bold text-zinc-400 uppercase tracking-wider">
                       Pengunjung Hari Ini
                     </span>
-                    <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-[#00df82]/10 border border-[#00df82]/20 flex items-center justify-center text-[#00df82]">
+                    <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-[#3058ae]/10 border border-[#3058ae]/20 flex items-center justify-center text-[#60a5fa]">
                       <Activity className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
                     </div>
                   </div>
@@ -955,7 +955,7 @@ export default function AdminPage() {
                     </span>
                     <span className="text-[11px] text-zinc-500 font-mono">user</span>
                   </div>
-                  <div className="flex items-center gap-1 text-[10px] sm:text-[11px] font-semibold text-[#00df82]">
+                  <div className="flex items-center gap-1 text-[10px] sm:text-[11px] font-semibold text-[#60a5fa]">
                     <ArrowUpRight className="w-3 h-3" />
                     <span>+33.4%</span>
                     <span className="text-zinc-500 font-normal">vs kemarin</span>
@@ -963,7 +963,7 @@ export default function AdminPage() {
                 </div>
 
                 {/* 2. Layanan Ready */}
-                <div className="bg-[#0b120e] border border-[#16271e] hover:border-[#00df82]/40 rounded-2xl p-4 sm:p-5 transition-all relative overflow-hidden group">
+                <div className="bg-[#232428] border border-[#2e3036] hover:border-[#3058ae]/40 rounded-2xl p-4 sm:p-5 transition-all relative overflow-hidden group">
                   <div className="flex items-center justify-between mb-2">
                     <span className="text-[10px] sm:text-[11px] font-bold text-zinc-400 uppercase tracking-wider">
                       Layanan Ready
@@ -978,7 +978,7 @@ export default function AdminPage() {
                     </span>
                     <span className="text-[11px] text-zinc-500 font-mono">layanan</span>
                   </div>
-                  <div className="flex items-center gap-1 text-[10px] sm:text-[11px] font-semibold text-[#00df82]">
+                  <div className="flex items-center gap-1 text-[10px] sm:text-[11px] font-semibold text-[#60a5fa]">
                     <CheckCircle2 className="w-3 h-3" />
                     <span>100% Aktif</span>
                     <span className="text-zinc-500 font-normal">terpantau</span>
@@ -986,7 +986,7 @@ export default function AdminPage() {
                 </div>
 
                 {/* 3. Promo Aktif */}
-                <div className="bg-[#0b120e] border border-[#16271e] hover:border-[#00df82]/40 rounded-2xl p-4 sm:p-5 transition-all relative overflow-hidden group">
+                <div className="bg-[#232428] border border-[#2e3036] hover:border-[#3058ae]/40 rounded-2xl p-4 sm:p-5 transition-all relative overflow-hidden group">
                   <div className="flex items-center justify-between mb-2">
                     <span className="text-[10px] sm:text-[11px] font-bold text-zinc-400 uppercase tracking-wider">
                       Promo Aktif
@@ -1009,7 +1009,7 @@ export default function AdminPage() {
                 </div>
 
                 {/* 4. Kepuasan & Ulasan */}
-                <div className="bg-[#0b120e] border border-[#16271e] hover:border-[#00df82]/40 rounded-2xl p-4 sm:p-5 transition-all relative overflow-hidden group">
+                <div className="bg-[#232428] border border-[#2e3036] hover:border-[#3058ae]/40 rounded-2xl p-4 sm:p-5 transition-all relative overflow-hidden group">
                   <div className="flex items-center justify-between mb-2">
                     <span className="text-[10px] sm:text-[11px] font-bold text-zinc-400 uppercase tracking-wider">
                       Kepuasan Pembeli
@@ -1024,7 +1024,7 @@ export default function AdminPage() {
                     </span>
                     <span className="text-[11px] text-zinc-500 font-mono">/5.0</span>
                   </div>
-                  <div className="flex items-center gap-1 text-[10px] sm:text-[11px] font-semibold text-[#00df82]">
+                  <div className="flex items-center gap-1 text-[10px] sm:text-[11px] font-semibold text-[#60a5fa]">
                     <Shield className="w-3 h-3" />
                     <span>{transactions.length} Ulasan</span>
                     <span className="text-zinc-500 font-normal">terverifikasi</span>
@@ -1035,7 +1035,7 @@ export default function AdminPage() {
               {/* MAIN OVERVIEW SECTION (Chart + Right Widgets) */}
               <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
                 {/* LEFT 2 COLS: REFINED VISITOR TRAFFIC CHART */}
-                <div className="lg:col-span-2 bg-[#0b120e] border border-[#16271e] rounded-2xl p-5 sm:p-6 relative flex flex-col justify-between">
+                <div className="lg:col-span-2 bg-[#232428] border border-[#2e3036] rounded-2xl p-5 sm:p-6 relative flex flex-col justify-between">
                   {/* Chart Header Bar */}
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
                     <div>
@@ -1043,14 +1043,14 @@ export default function AdminPage() {
                         <span className="text-xs font-bold text-zinc-400 uppercase tracking-wider">
                           Monitoring Trafik Pengunjung
                         </span>
-                        <span className="w-2 h-2 rounded-full bg-[#00df82] animate-pulse" />
+                        <span className="w-2 h-2 rounded-full bg-[#3058ae] animate-pulse" />
                       </div>
                       <div className="flex items-baseline gap-3 mt-1">
                         <span className="text-2xl sm:text-3xl font-black text-white font-mono">
                           {analytics.thisWeek.toLocaleString('id-ID')}
                         </span>
                         <span className="text-xs text-zinc-400 font-mono">total 7 hari</span>
-                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#00df82]/10 text-[#00df82] text-[11px] font-bold font-mono">
+                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#3058ae]/10 text-[#60a5fa] text-[11px] font-bold font-mono">
                           <ArrowUpRight className="w-3 h-3" />
                           +43.5% tren
                         </span>
@@ -1058,14 +1058,14 @@ export default function AdminPage() {
                     </div>
 
                     {/* Timeframe Selector (Findexa inspired) */}
-                    <div className="flex items-center gap-1 bg-[#060a08] border border-[#14231a] p-1 rounded-xl self-start sm:self-auto">
+                    <div className="flex items-center gap-1 bg-[#1c1c21] border border-[#2e3036] p-1 rounded-xl self-start sm:self-auto">
                       {(['7d', '14d', '30d'] as const).map((t) => (
                         <button
                           key={t}
                           onClick={() => setChartTimeframe(t)}
                           className={`px-3 py-1 rounded-lg text-xs font-mono font-bold transition-all ${
                             chartTimeframe === t
-                              ? 'bg-[#00df82] text-[#03140d] shadow-sm'
+                              ? 'bg-[#3058ae] text-white shadow-sm'
                               : 'text-zinc-400 hover:text-white'
                           }`}
                         >
@@ -1084,13 +1084,13 @@ export default function AdminPage() {
                       <defs>
                         {/* Pure Emerald Mint Gradient */}
                         <linearGradient id="mintGrad" x1="0" y1="0" x2="0" y2="1">
-                          <stop offset="0%" stopColor="#00df82" stopOpacity="0.32" />
-                          <stop offset="50%" stopColor="#00df82" stopOpacity="0.08" />
-                          <stop offset="100%" stopColor="#00df82" stopOpacity="0.0" />
+                          <stop offset="0%" stopColor="#3058ae" stopOpacity="0.32" />
+                          <stop offset="50%" stopColor="#3058ae" stopOpacity="0.08" />
+                          <stop offset="100%" stopColor="#3058ae" stopOpacity="0.0" />
                         </linearGradient>
 
                         <filter id="mintGlow" x="-20%" y="-20%" width="140%" height="140%">
-                          <feDropShadow dx="0" dy="0" stdDeviation="3.5" floodColor="#00df82" floodOpacity="0.7" />
+                          <feDropShadow dx="0" dy="0" stdDeviation="3.5" floodColor="#3058ae" floodOpacity="0.7" />
                         </filter>
                       </defs>
 
@@ -1100,7 +1100,7 @@ export default function AdminPage() {
                         y1={chartMetrics.padT}
                         x2={chartMetrics.padL + chartMetrics.plotW}
                         y2={chartMetrics.padT}
-                        stroke="#16271e"
+                        stroke="#2e3036"
                         strokeDasharray="4 4"
                       />
                       <line
@@ -1108,7 +1108,7 @@ export default function AdminPage() {
                         y1={chartMetrics.padT + chartMetrics.plotH / 2}
                         x2={chartMetrics.padL + chartMetrics.plotW}
                         y2={chartMetrics.padT + chartMetrics.plotH / 2}
-                        stroke="#16271e"
+                        stroke="#2e3036"
                         strokeDasharray="4 4"
                       />
                       <line
@@ -1116,7 +1116,7 @@ export default function AdminPage() {
                         y1={chartMetrics.padT + chartMetrics.plotH}
                         x2={chartMetrics.padL + chartMetrics.plotW}
                         y2={chartMetrics.padT + chartMetrics.plotH}
-                        stroke="#16271e"
+                        stroke="#2e3036"
                       />
 
                       {/* Area Fill */}
@@ -1129,7 +1129,7 @@ export default function AdminPage() {
                         <path
                           d={chartMetrics.mainLine}
                           fill="none"
-                          stroke="#00df82"
+                          stroke="#3058ae"
                           strokeWidth="2.75"
                           filter="url(#mintGlow)"
                         />
@@ -1150,7 +1150,7 @@ export default function AdminPage() {
                                   cy={pt.y}
                                   r="9"
                                   fill="none"
-                                  stroke="#00df82"
+                                  stroke="#3058ae"
                                   strokeWidth="1.5"
                                   className="animate-ping origin-center opacity-60"
                                 />
@@ -1159,7 +1159,7 @@ export default function AdminPage() {
                                   cy={pt.y}
                                   r="5"
                                   fill="#ffffff"
-                                  stroke="#00df82"
+                                  stroke="#3058ae"
                                   strokeWidth="2.5"
                                 />
                               </g>
@@ -1170,8 +1170,8 @@ export default function AdminPage() {
                               cx={pt.x}
                               cy={pt.y}
                               r={isHovered ? '6' : '3'}
-                              fill={isHovered ? '#ffffff' : '#00df82'}
-                              stroke="#060a08"
+                              fill={isHovered ? '#ffffff' : '#3058ae'}
+                              stroke="#1c1c21"
                               strokeWidth="1.5"
                               className="transition-all cursor-pointer"
                             />
@@ -1215,7 +1215,7 @@ export default function AdminPage() {
                     {/* Floating Hover Tooltip */}
                     {hoveredChartPoint && (
                       <div
-                        className="absolute pointer-events-none transform -translate-x-1/2 -translate-y-full mb-2 bg-[#080d0a] border border-[#00df82] px-3 py-1.5 rounded-xl shadow-2xl z-20 text-center"
+                        className="absolute pointer-events-none transform -translate-x-1/2 -translate-y-full mb-2 bg-[#18181c] border border-[#3058ae] px-3 py-1.5 rounded-xl shadow-2xl z-20 text-center"
                         style={{
                           left: `${(hoveredChartPoint.x / chartMetrics.width) * 100}%`,
                           top: `${(hoveredChartPoint.y / chartMetrics.height) * 100}%`,
@@ -1224,7 +1224,7 @@ export default function AdminPage() {
                         <span className="text-[10px] text-zinc-400 font-mono block">
                           {formatDateLabel(hoveredChartPoint.date)}
                         </span>
-                        <span className="text-xs font-black text-[#00df82] font-mono">
+                        <span className="text-xs font-black text-[#60a5fa] font-mono">
                           {hoveredChartPoint.count} Pengunjung
                         </span>
                       </div>
@@ -1232,7 +1232,7 @@ export default function AdminPage() {
                   </div>
 
                   {/* Chart Summary Footer Row */}
-                  <div className="mt-5 pt-3.5 border-t border-[#14231a] grid grid-cols-3 gap-2 text-center text-xs">
+                  <div className="mt-5 pt-3.5 border-t border-[#2e3036] grid grid-cols-3 gap-2 text-center text-xs">
                     <div>
                       <span className="text-[10px] text-zinc-500 font-mono block uppercase">Hari Ini</span>
                       <span className="text-sm font-black text-white font-mono mt-0.5 block">
@@ -1241,7 +1241,7 @@ export default function AdminPage() {
                     </div>
                     <div>
                       <span className="text-[10px] text-zinc-500 font-mono block uppercase">Rata-Rata Harian</span>
-                      <span className="text-sm font-black text-[#00df82] font-mono mt-0.5 block">
+                      <span className="text-sm font-black text-[#60a5fa] font-mono mt-0.5 block">
                         {Math.round(analytics.thisWeek / 7)} user/hari
                       </span>
                     </div>
@@ -1257,12 +1257,12 @@ export default function AdminPage() {
                 {/* RIGHT 1 COL: POPULAR SERVICES & CONVERSION CARD */}
                 <div className="space-y-4">
                   {/* Quick Action Widget: Toko Status */}
-                  <div className="bg-[#0b120e] border border-[#16271e] rounded-2xl p-5">
+                  <div className="bg-[#232428] border border-[#2e3036] rounded-2xl p-5">
                     <div className="flex items-center justify-between mb-3">
                       <span className="text-xs font-bold text-zinc-400 uppercase tracking-wider">
                         Status Toko
                       </span>
-                      <span className="px-2 py-0.5 rounded-full bg-[#00df82]/15 text-[#00df82] text-[10px] font-mono font-bold">
+                      <span className="px-2 py-0.5 rounded-full bg-[#3058ae]/15 text-[#60a5fa] text-[10px] font-mono font-bold">
                         Buka Normal
                       </span>
                     </div>
@@ -1271,23 +1271,23 @@ export default function AdminPage() {
                     </p>
                     <button
                       onClick={() => setActiveTab('settings')}
-                      className="w-full py-2 px-3 rounded-xl bg-[#060a08] border border-[#14231a] hover:border-[#00df82] text-xs font-bold text-zinc-300 hover:text-white transition-all flex items-center justify-center gap-1.5"
+                      className="w-full py-2 px-3 rounded-xl bg-[#1c1c21] border border-[#2e3036] hover:border-[#3058ae] text-xs font-bold text-zinc-300 hover:text-white transition-all flex items-center justify-center gap-1.5"
                     >
-                      <Settings className="w-3.5 h-3.5 text-[#00df82]" />
+                      <Settings className="w-3.5 h-3.5 text-[#60a5fa]" />
                       <span>Ubah Pengaturan &amp; PIN</span>
                     </button>
                   </div>
 
                   {/* Popular Services Mini-List */}
-                  <div className="bg-[#0b120e] border border-[#16271e] rounded-2xl p-5">
+                  <div className="bg-[#232428] border border-[#2e3036] rounded-2xl p-5">
                     <div className="flex items-center justify-between mb-3">
                       <h4 className="text-xs font-bold text-zinc-400 uppercase tracking-wider flex items-center gap-1.5">
-                        <Sparkles className="w-3.5 h-3.5 text-[#00df82]" />
+                        <Sparkles className="w-3.5 h-3.5 text-[#60a5fa]" />
                         <span>Layanan Terlaris</span>
                       </h4>
                       <button
                         onClick={() => setActiveTab('products')}
-                        className="text-[11px] font-bold text-[#00df82] hover:underline"
+                        className="text-[11px] font-bold text-[#60a5fa] hover:underline"
                       >
                         Lihat Semua
                       </button>
@@ -1297,13 +1297,13 @@ export default function AdminPage() {
                       {products.slice(0, 3).map((p, i) => (
                         <div
                           key={p.id}
-                          className="flex items-center justify-between p-2 rounded-xl bg-[#060a08] border border-[#14231a] text-xs"
+                          className="flex items-center justify-between p-2 rounded-xl bg-[#1c1c21] border border-[#2e3036] text-xs"
                         >
                           <div className="truncate pr-2">
                             <span className="text-white font-bold truncate block">{p.name}</span>
                             <span className="text-[10px] font-mono text-zinc-400">{formatRupiah(p.price)}</span>
                           </div>
-                          <span className="px-2 py-0.5 rounded bg-[#061d14] text-[#00df82] text-[10px] font-mono font-bold shrink-0">
+                          <span className="px-2 py-0.5 rounded bg-[#1c1c1f] text-[#60a5fa] text-[10px] font-mono font-bold shrink-0">
                             Stok: {p.stock}
                           </span>
                         </div>
@@ -1338,14 +1338,14 @@ export default function AdminPage() {
                       value={searchQuery}
                       onChange={(e) => setSearchQuery(e.target.value)}
                       placeholder="Cari layanan..."
-                      className="pl-8 pr-3 py-2 rounded-xl bg-[#0b120e] border border-[#16271e] text-xs text-white focus:outline-none focus:border-[#00df82] w-48 sm:w-60"
+                      className="pl-8 pr-3 py-2 rounded-xl bg-[#232428] border border-[#2e3036] text-xs text-white focus:outline-none focus:border-[#3058ae] w-48 sm:w-60"
                     />
                   </div>
 
                   <select
                     value={selectedCategory}
                     onChange={(e) => setSelectedCategory(e.target.value as any)}
-                    className="px-3 py-2 rounded-xl bg-[#0b120e] border border-[#16271e] text-xs text-white font-semibold focus:outline-none"
+                    className="px-3 py-2 rounded-xl bg-[#232428] border border-[#2e3036] text-xs text-white font-semibold focus:outline-none"
                   >
                     <option value="ALL">Semua Kategori</option>
                     <option value="PROMO">Produk Promo</option>
@@ -1359,10 +1359,10 @@ export default function AdminPage() {
               </div>
 
               {/* Stock Items Container */}
-              <div className="bg-[#0b120e] border border-[#16271e] rounded-2xl overflow-hidden shadow-sm">
+              <div className="bg-[#232428] border border-[#2e3036] rounded-2xl overflow-hidden shadow-sm">
                 <div className="overflow-x-auto">
                   <table className="w-full text-left text-xs">
-                    <thead className="bg-[#060a08] text-zinc-400 border-b border-[#14231a] uppercase text-[10px] tracking-wider font-semibold">
+                    <thead className="bg-[#1c1c21] text-zinc-400 border-b border-[#2e3036] uppercase text-[10px] tracking-wider font-semibold">
                       <tr>
                         <th className="py-3.5 px-4">Nama Produk &amp; Layanan</th>
                         <th className="py-3.5 px-4">Kategori</th>
@@ -1372,7 +1372,7 @@ export default function AdminPage() {
                         <th className="py-3.5 px-4 text-right">Aksi</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-[#14231a]">
+                    <tbody className="divide-y divide-[#2e3036]">
                       {filteredProducts.map((p) => {
                         const currentVal = stockInputs[p.id] ?? p.stock;
                         const isSaving = savingStockId === p.id;
@@ -1383,13 +1383,13 @@ export default function AdminPage() {
                             <td className="py-3.5 px-4 font-semibold text-white">
                               <div className="flex items-center gap-2">
                                 {p.is_discount && (
-                                  <Zap className="w-3.5 h-3.5 text-[#00df82] fill-[#00df82] shrink-0" />
+                                  <Zap className="w-3.5 h-3.5 text-[#60a5fa] fill-[#3058ae] shrink-0" />
                                 )}
                                 <span>{p.name}</span>
                               </div>
                             </td>
                             <td className="py-3.5 px-4">
-                              <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-[#060a08] border border-[#14231a] text-zinc-300 font-mono">
+                              <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-[#1c1c21] border border-[#2e3036] text-zinc-300 font-mono">
                                 {p.category}
                               </span>
                             </td>
@@ -1400,7 +1400,7 @@ export default function AdminPage() {
                               <span
                                 className={`px-2 py-0.5 rounded text-[10px] font-bold font-mono ${
                                   p.stock > 0
-                                    ? 'bg-[#061d14] text-[#00df82] border border-[#143e2d]'
+                                    ? 'bg-[#1c1c1f] text-[#60a5fa] border border-[#2e3036]'
                                     : 'bg-zinc-900 text-zinc-500 border border-zinc-800'
                                 }`}
                               >
@@ -1408,11 +1408,11 @@ export default function AdminPage() {
                               </span>
                             </td>
                             <td className="py-3.5 px-4 text-center">
-                              <div className="inline-flex items-center gap-2 bg-[#060a08] border border-[#14231a] rounded-xl p-1">
+                              <div className="inline-flex items-center gap-2 bg-[#1c1c21] border border-[#2e3036] rounded-xl p-1">
                                 <button
                                   type="button"
                                   onClick={() => handleStockChange(p.id, -1)}
-                                  className="w-7 h-7 rounded-lg bg-[#0b120e] hover:bg-[#14231a] text-zinc-300 hover:text-white flex items-center justify-center font-bold text-sm transition-colors"
+                                  className="w-7 h-7 rounded-lg bg-[#232428] hover:bg-[#2e3036] text-zinc-300 hover:text-white flex items-center justify-center font-bold text-sm transition-colors"
                                 >
                                   -
                                 </button>
@@ -1422,7 +1422,7 @@ export default function AdminPage() {
                                 <button
                                   type="button"
                                   onClick={() => handleStockChange(p.id, 1)}
-                                  className="w-7 h-7 rounded-lg bg-[#0b120e] hover:bg-[#14231a] text-zinc-300 hover:text-white flex items-center justify-center font-bold text-sm transition-colors"
+                                  className="w-7 h-7 rounded-lg bg-[#232428] hover:bg-[#2e3036] text-zinc-300 hover:text-white flex items-center justify-center font-bold text-sm transition-colors"
                                 >
                                   +
                                 </button>
@@ -1435,8 +1435,8 @@ export default function AdminPage() {
                                 disabled={isSaving || !hasChanged}
                                 className={`px-3 py-1.5 rounded-xl font-bold text-xs transition-all ${
                                   hasChanged
-                                    ? 'bg-[#00df82] text-[#03140d] hover:bg-[#00c774] shadow-sm'
-                                    : 'bg-[#060a08] text-zinc-600 border border-[#14231a] cursor-not-allowed'
+                                    ? 'bg-[#3058ae] text-white hover:bg-[#2563eb] shadow-sm'
+                                    : 'bg-[#1c1c21] text-zinc-600 border border-[#2e3036] cursor-not-allowed'
                                 }`}
                               >
                                 {isSaving ? 'Menyimpan...' : 'Simpan'}
@@ -1470,7 +1470,7 @@ export default function AdminPage() {
                 <div className="flex items-center gap-3">
                   <button
                     onClick={() => openProductModal()}
-                    className="px-4 py-2 rounded-xl bg-[#00df82] text-[#03140d] hover:bg-[#00c774] font-black text-xs flex items-center gap-2 shadow-md transition-all uppercase tracking-wide"
+                    className="px-4 py-2 rounded-xl bg-[#3058ae] text-white hover:bg-[#2563eb] font-black text-xs flex items-center gap-2 shadow-md transition-all uppercase tracking-wide"
                   >
                     <Plus className="w-4 h-4" />
                     <span>+ Tambah Layanan</span>
@@ -1483,15 +1483,15 @@ export default function AdminPage() {
                 {filteredProducts.map((p) => (
                   <div
                     key={p.id}
-                    className="bg-[#0b120e] border border-[#16271e] hover:border-[#00df82]/40 rounded-2xl p-4 flex flex-col justify-between transition-all"
+                    className="bg-[#232428] border border-[#2e3036] hover:border-[#3058ae]/40 rounded-2xl p-4 flex flex-col justify-between transition-all"
                   >
                     <div>
                       <div className="flex items-start justify-between gap-2 mb-2">
-                        <span className="text-[9px] font-mono font-bold uppercase px-2 py-0.5 rounded bg-[#060a08] border border-[#14231a] text-zinc-400">
+                        <span className="text-[9px] font-mono font-bold uppercase px-2 py-0.5 rounded bg-[#1c1c21] border border-[#2e3036] text-zinc-400">
                           {p.category}
                         </span>
                         {p.is_discount && (
-                          <span className="text-[9px] font-bold uppercase px-2 py-0.5 rounded bg-[#00df82] text-[#03140d]">
+                          <span className="text-[9px] font-bold uppercase px-2 py-0.5 rounded bg-[#3058ae] text-white">
                             PROMO
                           </span>
                         )}
@@ -1500,7 +1500,7 @@ export default function AdminPage() {
                         {p.name}
                       </h4>
                       <div className="flex items-baseline gap-2 mb-3">
-                        <span className="text-lg font-black text-[#00df82] font-mono">
+                        <span className="text-lg font-black text-[#60a5fa] font-mono">
                           {formatRupiah(p.price)}
                         </span>
                         {p.original_price && (
@@ -1511,14 +1511,14 @@ export default function AdminPage() {
                       </div>
                     </div>
 
-                    <div className="pt-3 border-t border-[#14231a] flex items-center justify-between">
+                    <div className="pt-3 border-t border-[#2e3036] flex items-center justify-between">
                       <span className="text-xs font-mono text-zinc-400">
                         Stok: <strong className="text-white">{p.stock}</strong>
                       </span>
                       <div className="flex items-center gap-1.5">
                         <button
                           onClick={() => openProductModal(p)}
-                          className="px-2.5 py-1 rounded-lg bg-[#060a08] border border-[#14231a] hover:border-zinc-700 text-zinc-300 text-xs font-semibold"
+                          className="px-2.5 py-1 rounded-lg bg-[#1c1c21] border border-[#2e3036] hover:border-zinc-700 text-zinc-300 text-xs font-semibold"
                         >
                           Edit
                         </button>
@@ -1554,7 +1554,7 @@ export default function AdminPage() {
 
                 <button
                   onClick={() => openTrxModal()}
-                  className="px-4 py-2 rounded-xl bg-[#00df82] text-[#03140d] hover:bg-[#00c774] font-black text-xs flex items-center gap-2 shadow-md transition-all uppercase tracking-wide self-start sm:self-auto"
+                  className="px-4 py-2 rounded-xl bg-[#3058ae] text-white hover:bg-[#2563eb] font-black text-xs flex items-center gap-2 shadow-md transition-all uppercase tracking-wide self-start sm:self-auto"
                 >
                   <Plus className="w-4 h-4" />
                   <span>+ Tambah Bukti Transaksi</span>
@@ -1566,11 +1566,11 @@ export default function AdminPage() {
                 {transactions.map((trx) => (
                   <div
                     key={trx.id}
-                    className="bg-[#0b120e] border border-[#16271e] rounded-2xl p-4 flex flex-col justify-between"
+                    className="bg-[#232428] border border-[#2e3036] rounded-2xl p-4 flex flex-col justify-between"
                   >
                     <div>
                       {trx.image_url ? (
-                        <div className="w-full h-36 rounded-xl bg-black overflow-hidden mb-3 border border-[#14231a]">
+                        <div className="w-full h-36 rounded-xl bg-black overflow-hidden mb-3 border border-[#2e3036]">
                           <img
                             src={trx.image_url}
                             alt={trx.service_name}
@@ -1578,7 +1578,7 @@ export default function AdminPage() {
                           />
                         </div>
                       ) : (
-                        <div className="w-full h-24 rounded-xl bg-[#060a08] border border-[#14231a] flex items-center justify-center text-zinc-600 mb-3">
+                        <div className="w-full h-24 rounded-xl bg-[#1c1c21] border border-[#2e3036] flex items-center justify-center text-zinc-600 mb-3">
                           <ImageIcon className="w-6 h-6" />
                         </div>
                       )}
@@ -1587,17 +1587,17 @@ export default function AdminPage() {
                         <span className="font-bold text-white text-sm truncate">
                           {trx.buyer_name}
                         </span>
-                        <div className="flex items-center gap-0.5 text-[#00df82]">
+                        <div className="flex items-center gap-0.5 text-[#60a5fa]">
                           {[1, 2, 3, 4, 5].map((s) => (
                             <Star
                               key={s}
-                              className={`w-3 h-3 ${s <= (trx.rating || 5) ? 'fill-[#00df82] text-[#00df82]' : 'text-zinc-700'}`}
+                              className={`w-3 h-3 ${s <= (trx.rating || 5) ? 'fill-[#3058ae] text-[#60a5fa]' : 'text-zinc-700'}`}
                             />
                           ))}
                         </div>
                       </div>
 
-                      <p className="text-xs text-[#00df82] font-semibold font-mono truncate">
+                      <p className="text-xs text-[#60a5fa] font-semibold font-mono truncate">
                         {trx.service_name}
                       </p>
                       {trx.notes && (
@@ -1607,7 +1607,7 @@ export default function AdminPage() {
                       )}
                     </div>
 
-                    <div className="mt-4 pt-3 border-t border-[#14231a] flex items-center justify-between text-xs">
+                    <div className="mt-4 pt-3 border-t border-[#2e3036] flex items-center justify-between text-xs">
                       <span className="text-zinc-500 font-mono text-[10px]">
                         {formatReviewDate(trx.date, trx.created_at, trx.id)}
                       </span>
@@ -1629,8 +1629,8 @@ export default function AdminPage() {
           {/* TAB 5: PENGATURAN TOKO & PIN                                  */}
           {/* ============================================================== */}
           {activeTab === 'settings' && (
-            <div className="max-w-2xl bg-[#0b120e] border border-[#16271e] rounded-2xl p-6 sm:p-7">
-              <div className="mb-6 pb-4 border-b border-[#14231a]">
+            <div className="max-w-2xl bg-[#232428] border border-[#2e3036] rounded-2xl p-6 sm:p-7">
+              <div className="mb-6 pb-4 border-b border-[#2e3036]">
                 <h2 className="text-xl font-bold text-white uppercase font-mono">
                   Pengaturan Toko &amp; Keamanan
                 </h2>
@@ -1648,7 +1648,7 @@ export default function AdminPage() {
                     type="text"
                     value={settings.store_name}
                     onChange={(e) => setSettings({ ...settings, store_name: e.target.value })}
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-[#060a08] border border-[#14231a] text-white text-xs font-mono focus:outline-none focus:border-[#00df82]"
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-[#1c1c21] border border-[#2e3036] text-white text-xs font-mono focus:outline-none focus:border-[#3058ae]"
                   />
                 </div>
 
@@ -1660,7 +1660,7 @@ export default function AdminPage() {
                     type="text"
                     value={settings.tagline}
                     onChange={(e) => setSettings({ ...settings, tagline: e.target.value })}
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-[#060a08] border border-[#14231a] text-white text-xs font-mono focus:outline-none focus:border-[#00df82]"
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-[#1c1c21] border border-[#2e3036] text-white text-xs font-mono focus:outline-none focus:border-[#3058ae]"
                   />
                 </div>
 
@@ -1672,7 +1672,7 @@ export default function AdminPage() {
                     type="text"
                     value={settings.wa_number}
                     onChange={(e) => setSettings({ ...settings, wa_number: e.target.value })}
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-[#060a08] border border-[#14231a] text-white text-xs font-mono focus:outline-none focus:border-[#00df82]"
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-[#1c1c21] border border-[#2e3036] text-white text-xs font-mono focus:outline-none focus:border-[#3058ae]"
                   />
                 </div>
 
@@ -1684,7 +1684,7 @@ export default function AdminPage() {
                     rows={2}
                     value={settings.announcement}
                     onChange={(e) => setSettings({ ...settings, announcement: e.target.value })}
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-[#060a08] border border-[#14231a] text-white text-xs focus:outline-none focus:border-[#00df82]"
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-[#1c1c21] border border-[#2e3036] text-white text-xs focus:outline-none focus:border-[#3058ae]"
                   />
                 </div>
 
@@ -1697,14 +1697,14 @@ export default function AdminPage() {
                     value={settings.admin_pin || ''}
                     onChange={(e) => setSettings({ ...settings, admin_pin: e.target.value })}
                     placeholder="Masukkan PIN baru jika ingin mengganti..."
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-[#060a08] border border-[#14231a] text-white text-xs font-mono tracking-widest focus:outline-none focus:border-[#00df82]"
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-[#1c1c21] border border-[#2e3036] text-white text-xs font-mono tracking-widest focus:outline-none focus:border-[#3058ae]"
                   />
                 </div>
 
-                <div className="pt-4 border-t border-[#14231a] flex justify-end">
+                <div className="pt-4 border-t border-[#2e3036] flex justify-end">
                   <button
                     type="submit"
-                    className="px-5 py-2.5 rounded-xl bg-[#00df82] text-[#03140d] hover:bg-[#00c774] font-black text-xs uppercase tracking-wide shadow-md transition-all"
+                    className="px-5 py-2.5 rounded-xl bg-[#3058ae] text-white hover:bg-[#2563eb] font-black text-xs uppercase tracking-wide shadow-md transition-all"
                   >
                     Simpan Pengaturan
                   </button>
@@ -1717,7 +1717,7 @@ export default function AdminPage() {
         {/* ============================================================== */}
         {/* 4. MOBILE BOTTOM NAVIGATION BAR                                */}
         {/* ============================================================== */}
-        <nav className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-[#080d0a]/95 border-t border-[#14231a] backdrop-blur-xl px-1 py-1.5 flex justify-around items-center select-none">
+        <nav className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-[#18181c]/95 border-t border-[#2e3036] backdrop-blur-xl px-1 py-1.5 flex justify-around items-center select-none">
           {navItems.map((item) => {
             const Icon = item.icon;
             const isActive = activeTab === item.id;
@@ -1726,10 +1726,10 @@ export default function AdminPage() {
                 key={`mobile-nav-${item.id}`}
                 onClick={() => setActiveTab(item.id as any)}
                 className={`flex flex-col items-center justify-center py-1 px-2 rounded-xl text-[10px] font-bold transition-all ${
-                  isActive ? 'text-[#00df82]' : 'text-zinc-500 hover:text-zinc-300'
+                  isActive ? 'text-[#60a5fa]' : 'text-zinc-500 hover:text-zinc-300'
                 }`}
               >
-                <Icon className={`w-4 h-4 mb-0.5 ${isActive ? 'text-[#00df82]' : 'text-zinc-500'}`} />
+                <Icon className={`w-4 h-4 mb-0.5 ${isActive ? 'text-[#60a5fa]' : 'text-zinc-500'}`} />
                 <span className="truncate max-w-[60px]">{item.label.split(' ')[0]}</span>
               </button>
             );
@@ -1742,8 +1742,8 @@ export default function AdminPage() {
       {/* ============================================================== */}
       {isProductModalOpen && editingProduct && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-sm">
-          <div className="relative w-full max-w-md bg-[#0b120e] border border-[#16271e] rounded-2xl p-6 shadow-2xl max-h-[90vh] overflow-y-auto">
-            <div className="flex items-center justify-between pb-3 mb-4 border-b border-[#14231a]">
+          <div className="relative w-full max-w-md bg-[#232428] border border-[#2e3036] rounded-2xl p-6 shadow-2xl max-h-[90vh] overflow-y-auto">
+            <div className="flex items-center justify-between pb-3 mb-4 border-b border-[#2e3036]">
               <h3 className="font-mono font-black text-base text-white uppercase">
                 {editingProduct.id ? 'Edit Layanan' : 'Tambah Layanan Baru'}
               </h3>
@@ -1764,7 +1764,7 @@ export default function AdminPage() {
                   value={editingProduct.name || ''}
                   onChange={(e) => setEditingProduct({ ...editingProduct, name: e.target.value })}
                   placeholder="Contoh: Joki Quest Godhuman Blox Fruit"
-                  className="w-full px-3 py-2 rounded-xl bg-[#060a08] border border-[#14231a] text-white focus:outline-none focus:border-[#00df82]"
+                  className="w-full px-3 py-2 rounded-xl bg-[#1c1c21] border border-[#2e3036] text-white focus:outline-none focus:border-[#3058ae]"
                 />
               </div>
 
@@ -1773,7 +1773,7 @@ export default function AdminPage() {
                 <select
                   value={editingProduct.category}
                   onChange={(e) => setEditingProduct({ ...editingProduct, category: e.target.value as ProductCategory })}
-                  className="w-full px-3 py-2 rounded-xl bg-[#060a08] border border-[#14231a] text-white focus:outline-none"
+                  className="w-full px-3 py-2 rounded-xl bg-[#1c1c21] border border-[#2e3036] text-white focus:outline-none"
                 >
                   {CATEGORIES.map((cat) => (
                     <option key={cat} value={cat}>
@@ -1791,7 +1791,7 @@ export default function AdminPage() {
                     required
                     value={editingProduct.price || 0}
                     onChange={(e) => setEditingProduct({ ...editingProduct, price: Number(e.target.value) })}
-                    className="w-full px-3 py-2 rounded-xl bg-[#060a08] border border-[#14231a] text-white font-mono focus:outline-none focus:border-[#00df82]"
+                    className="w-full px-3 py-2 rounded-xl bg-[#1c1c21] border border-[#2e3036] text-white font-mono focus:outline-none focus:border-[#3058ae]"
                   />
                 </div>
                 <div>
@@ -1801,7 +1801,7 @@ export default function AdminPage() {
                     value={editingProduct.original_price || ''}
                     onChange={(e) => setEditingProduct({ ...editingProduct, original_price: e.target.value ? Number(e.target.value) : null })}
                     placeholder="Rp..."
-                    className="w-full px-3 py-2 rounded-xl bg-[#060a08] border border-[#14231a] text-white font-mono focus:outline-none focus:border-[#00df82]"
+                    className="w-full px-3 py-2 rounded-xl bg-[#1c1c21] border border-[#2e3036] text-white font-mono focus:outline-none focus:border-[#3058ae]"
                   />
                 </div>
               </div>
@@ -1813,7 +1813,7 @@ export default function AdminPage() {
                     type="number"
                     value={editingProduct.stock || 0}
                     onChange={(e) => setEditingProduct({ ...editingProduct, stock: Number(e.target.value) })}
-                    className="w-full px-3 py-2 rounded-xl bg-[#060a08] border border-[#14231a] text-white font-mono focus:outline-none focus:border-[#00df82]"
+                    className="w-full px-3 py-2 rounded-xl bg-[#1c1c21] border border-[#2e3036] text-white font-mono focus:outline-none focus:border-[#3058ae]"
                   />
                 </div>
                 <div className="flex items-center pt-5">
@@ -1822,24 +1822,24 @@ export default function AdminPage() {
                       type="checkbox"
                       checked={Boolean(editingProduct.is_discount)}
                       onChange={(e) => setEditingProduct({ ...editingProduct, is_discount: e.target.checked })}
-                      className="rounded bg-[#060a08] border-[#14231a] text-[#00df82] focus:ring-0"
+                      className="rounded bg-[#1c1c21] border-[#2e3036] text-[#60a5fa] focus:ring-0"
                     />
                     <span className="font-bold text-zinc-200">Tandai Promo</span>
                   </label>
                 </div>
               </div>
 
-              <div className="flex justify-end gap-2.5 pt-4 border-t border-[#14231a]">
+              <div className="flex justify-end gap-2.5 pt-4 border-t border-[#2e3036]">
                 <button
                   type="button"
                   onClick={() => setIsProductModalOpen(false)}
-                  className="px-4 py-2 rounded-xl bg-[#060a08] text-zinc-300 font-bold"
+                  className="px-4 py-2 rounded-xl bg-[#1c1c21] text-zinc-300 font-bold"
                 >
                   Batal
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 rounded-xl bg-[#00df82] text-[#03140d] font-black uppercase tracking-wide"
+                  className="px-5 py-2 rounded-xl bg-[#3058ae] text-white font-black uppercase tracking-wide"
                 >
                   Simpan Produk
                 </button>
@@ -1854,8 +1854,8 @@ export default function AdminPage() {
       {/* ============================================================== */}
       {isTrxModalOpen && editingTrx && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-sm">
-          <div className="relative w-full max-w-md bg-[#0b120e] border border-[#16271e] rounded-2xl p-6 shadow-2xl max-h-[90vh] overflow-y-auto">
-            <div className="flex items-center justify-between pb-3 mb-4 border-b border-[#14231a]">
+          <div className="relative w-full max-w-md bg-[#232428] border border-[#2e3036] rounded-2xl p-6 shadow-2xl max-h-[90vh] overflow-y-auto">
+            <div className="flex items-center justify-between pb-3 mb-4 border-b border-[#2e3036]">
               <h3 className="font-mono font-black text-base text-white uppercase">
                 {editingTrx.id ? 'Edit Bukti' : 'Tambah Bukti Transaksi'}
               </h3>
@@ -1876,7 +1876,7 @@ export default function AdminPage() {
                   value={editingTrx.buyer_name || ''}
                   onChange={(e) => setEditingTrx({ ...editingTrx, buyer_name: e.target.value })}
                   placeholder="Contoh: Budi Santoso"
-                  className="w-full px-3 py-2 rounded-xl bg-[#060a08] border border-[#14231a] text-white focus:outline-none focus:border-[#00df82]"
+                  className="w-full px-3 py-2 rounded-xl bg-[#1c1c21] border border-[#2e3036] text-white focus:outline-none focus:border-[#3058ae]"
                 />
               </div>
 
@@ -1886,7 +1886,7 @@ export default function AdminPage() {
                   <select
                     value={editingTrx.category || 'JOKI FISCH'}
                     onChange={(e) => setEditingTrx({ ...editingTrx, category: e.target.value as ProductCategory })}
-                    className="w-full px-3 py-2 rounded-xl bg-[#060a08] border border-[#14231a] text-white focus:outline-none"
+                    className="w-full px-3 py-2 rounded-xl bg-[#1c1c21] border border-[#2e3036] text-white focus:outline-none"
                   >
                     {CATEGORIES.map((cat) => (
                       <option key={cat} value={cat}>
@@ -1900,7 +1900,7 @@ export default function AdminPage() {
                   <select
                     value={editingTrx.rating || 5}
                     onChange={(e) => setEditingTrx({ ...editingTrx, rating: Number(e.target.value) })}
-                    className="w-full px-3 py-2 rounded-xl bg-[#060a08] border border-[#14231a] text-white focus:outline-none"
+                    className="w-full px-3 py-2 rounded-xl bg-[#1c1c21] border border-[#2e3036] text-white focus:outline-none"
                   >
                     <option value={5}>5 Bintang (Puas Banget)</option>
                     <option value={4}>4 Bintang</option>
@@ -1918,7 +1918,7 @@ export default function AdminPage() {
                     value={editingTrx.service_name || ''}
                     onChange={(e) => setEditingTrx({ ...editingTrx, service_name: e.target.value })}
                     placeholder="Contoh: Rod of The Depths"
-                    className="w-full px-3 py-2 rounded-xl bg-[#060a08] border border-[#14231a] text-white focus:outline-none focus:border-[#00df82]"
+                    className="w-full px-3 py-2 rounded-xl bg-[#1c1c21] border border-[#2e3036] text-white focus:outline-none focus:border-[#3058ae]"
                   />
                 </div>
                 <div>
@@ -1928,7 +1928,7 @@ export default function AdminPage() {
                     value={editingTrx.amount || 50000}
                     onChange={(e) => setEditingTrx({ ...editingTrx, amount: Number(e.target.value) })}
                     placeholder="50000"
-                    className="w-full px-3 py-2 rounded-xl bg-[#060a08] border border-[#14231a] text-white font-mono focus:outline-none focus:border-[#00df82]"
+                    className="w-full px-3 py-2 rounded-xl bg-[#1c1c21] border border-[#2e3036] text-white font-mono focus:outline-none focus:border-[#3058ae]"
                   />
                 </div>
               </div>
@@ -1945,7 +1945,7 @@ export default function AdminPage() {
                 />
 
                 {editingTrx.image_url ? (
-                  <div className="relative rounded-xl overflow-hidden border border-[#14231a] bg-black">
+                  <div className="relative rounded-xl overflow-hidden border border-[#2e3036] bg-black">
                     <img
                       src={editingTrx.image_url}
                       alt="Preview"
@@ -1971,16 +1971,16 @@ export default function AdminPage() {
                 ) : (
                   <div
                     onClick={() => trxFileInputRef.current?.click()}
-                    className="border-2 border-dashed border-[#14231a] hover:border-[#00df82] rounded-xl p-5 text-center cursor-pointer bg-[#060a08] transition-colors flex flex-col items-center justify-center gap-2"
+                    className="border-2 border-dashed border-[#2e3036] hover:border-[#3058ae] rounded-xl p-5 text-center cursor-pointer bg-[#1c1c21] transition-colors flex flex-col items-center justify-center gap-2"
                   >
                     {isProcessingTrxImage ? (
                       <>
-                        <Loader2 className="w-5 h-5 text-[#00df82] animate-spin" />
+                        <Loader2 className="w-5 h-5 text-[#60a5fa] animate-spin" />
                         <span className="text-zinc-400">Mengompres gambar...</span>
                       </>
                     ) : (
                       <>
-                        <Upload className="w-5 h-5 text-[#00df82]" />
+                        <Upload className="w-5 h-5 text-[#60a5fa]" />
                         <span className="text-zinc-300 font-bold">Pilih Screenshot Bukti</span>
                       </>
                     )}
@@ -1995,22 +1995,22 @@ export default function AdminPage() {
                   value={editingTrx.notes || ''}
                   onChange={(e) => setEditingTrx({ ...editingTrx, notes: e.target.value })}
                   placeholder="Komentar kepuasan pembeli..."
-                  className="w-full px-3 py-2 rounded-xl bg-[#060a08] border border-[#14231a] text-white focus:outline-none focus:border-[#00df82]"
+                  className="w-full px-3 py-2 rounded-xl bg-[#1c1c21] border border-[#2e3036] text-white focus:outline-none focus:border-[#3058ae]"
                 />
               </div>
 
-              <div className="flex justify-end gap-2.5 pt-4 border-t border-[#14231a]">
+              <div className="flex justify-end gap-2.5 pt-4 border-t border-[#2e3036]">
                 <button
                   type="button"
                   onClick={() => setIsTrxModalOpen(false)}
-                  className="px-4 py-2 rounded-xl bg-[#060a08] text-zinc-300 font-bold"
+                  className="px-4 py-2 rounded-xl bg-[#1c1c21] text-zinc-300 font-bold"
                 >
                   Batal
                 </button>
                 <button
                   type="submit"
                   disabled={isProcessingTrxImage}
-                  className="px-5 py-2 rounded-xl bg-[#00df82] text-[#03140d] font-black uppercase tracking-wide"
+                  className="px-5 py-2 rounded-xl bg-[#3058ae] text-white font-black uppercase tracking-wide"
                 >
                   Simpan Bukti
                 </button>
@@ -2025,9 +2025,9 @@ export default function AdminPage() {
       {/* ============================================================== */}
       {isSchemaModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-sm">
-          <div className="relative w-full max-w-md bg-[#0b120e] border border-[#16271e] rounded-2xl p-6 shadow-2xl">
+          <div className="relative w-full max-w-md bg-[#232428] border border-[#2e3036] rounded-2xl p-6 shadow-2xl">
             <div className="flex items-center gap-3 mb-4">
-              <div className="w-10 h-10 rounded-xl bg-[#061d14] border border-[#143e2d] flex items-center justify-center text-[#00df82]">
+              <div className="w-10 h-10 rounded-xl bg-[#1c1c1f] border border-[#2e3036] flex items-center justify-center text-[#60a5fa]">
                 <Database className="w-5 h-5" />
               </div>
               <div>
@@ -2041,14 +2041,14 @@ export default function AdminPage() {
             </div>
 
             <p className="text-xs text-zinc-300 leading-relaxed mb-5">
-              Skema SQL otomatis tersedia di file <code className="text-[#00df82] bg-black px-1 rounded">supabase-schema.sql</code>. Jalankan di SQL Editor Supabase untuk sinkronisasi cloud realtime.
+              Skema SQL otomatis tersedia di file <code className="text-[#60a5fa] bg-black px-1 rounded">supabase-schema.sql</code>. Jalankan di SQL Editor Supabase untuk sinkronisasi cloud realtime.
             </p>
 
             <div className="flex justify-end">
               <button
                 type="button"
                 onClick={() => setIsSchemaModalOpen(false)}
-                className="px-4 py-2 rounded-xl bg-[#00df82] text-[#03140d] font-black text-xs"
+                className="px-4 py-2 rounded-xl bg-[#3058ae] text-white font-black text-xs"
               >
                 Tutup
               </button>

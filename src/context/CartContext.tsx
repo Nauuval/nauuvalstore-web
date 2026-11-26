@@ -158,8 +158,8 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       {/* Floating Animated Toast Notification when item added */}
       {toastMessage && (
         <div className="fixed top-20 right-4 sm:right-6 z-50 animate-in slide-in-from-top-4 fade-in duration-300 pointer-events-none">
-          <div className="px-4 py-2.5 rounded-xl bg-[#091510] border border-[#00df82] text-white text-xs font-semibold shadow-[0_8px_30px_rgba(0,223,130,0.25)] flex items-center gap-2.5 backdrop-blur-md">
-            <span className="w-2 h-2 rounded-full bg-[#00df82] animate-ping shrink-0" />
+          <div className="px-4 py-2.5 rounded-xl bg-[#252629] border border-[#3058ae] text-white text-xs font-semibold shadow-[0_8px_30px_rgba(48,88,174,0.35)] flex items-center gap-2.5 backdrop-blur-md">
+            <span className="w-2 h-2 rounded-full bg-[#3058ae] animate-ping shrink-0" />
             <span className="font-tech tracking-wide">{toastMessage}</span>
           </div>
         </div>

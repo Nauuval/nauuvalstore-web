@@ -175,16 +175,16 @@ export default function Catalog({
   }, [currentPage, totalPages]);
 
   return (
-    <section id="catalog" className="py-14 sm:py-20 relative bg-[#08090d] scroll-mt-20">
+    <section id="catalog" className="py-14 sm:py-20 relative bg-[#1c1c21] scroll-mt-20">
       {/* Subtle Topo Grid Background */}
-      <div className="absolute inset-0 bg-topo-grid opacity-20 pointer-events-none" />
+      <div className="absolute inset-0 bg-topo-grid opacity-25 pointer-events-none" />
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
         {/* Section Header */}
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-8 gsap-section-header">
           <div>
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-zinc-900 border border-zinc-700 text-zinc-300 text-xs font-bold mb-3 tracking-widest uppercase">
-              <span className="w-2 h-2 rounded-full bg-[#00df82]" />
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#232428] border border-[#2e3036] text-zinc-300 text-xs font-bold mb-3 tracking-widest uppercase">
+              <span className="w-2 h-2 rounded-full bg-[#3058ae]" />
               <span>KATALOG PRODUK & LAYANAN</span>
             </div>
             <h2 className="text-3xl sm:text-4xl font-black text-white uppercase tracking-tight font-mono">
@@ -197,8 +197,8 @@ export default function Catalog({
 
           <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl metallic-card text-xs font-semibold self-start md:self-auto">
             <span className="relative flex h-2 w-2">
-              <span className="animate-radar-blip-fast absolute inline-flex h-full w-full rounded-full bg-[#00df82] opacity-80" />
-              <span className="relative inline-flex rounded-full h-2 w-2 bg-[#00df82]" />
+              <span className="animate-radar-blip-fast absolute inline-flex h-full w-full rounded-full bg-[#3058ae] opacity-80" />
+              <span className="relative inline-flex rounded-full h-2 w-2 bg-[#3058ae]" />
             </span>
             <span className="text-zinc-300 font-mono text-[11px]">
               {isRealtimeActive ? 'Realtime Supabase Sync' : 'Realtime Live Sync'}
@@ -241,9 +241,9 @@ export default function Catalog({
                   className={`text-[10px] font-mono px-1.5 py-0.5 rounded-md ${
                     isSelected
                       ? tab === 'PROMO'
-                        ? 'bg-black text-[#00df82]'
+                        ? 'bg-[#1c1c1f] text-white'
                         : 'bg-zinc-800 text-white'
-                      : 'bg-zinc-900 border border-zinc-800 text-zinc-400'
+                      : 'bg-[#1c1c1f] border border-[#2e3036] text-zinc-400'
                   }`}
                 >
                   <CountUp to={count} duration={500} />
@@ -262,7 +262,7 @@ export default function Catalog({
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Cari layanan (contoh: 'Depths', 'Godhuman', 'Level 1-2550', 'Fruit')..."
-              className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-black/70 border border-zinc-800 text-white placeholder:text-zinc-600 text-xs sm:text-sm focus:outline-none focus:border-[#00df82] transition-all font-mono"
+              className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-black/70 border border-[#2e3036] text-white placeholder:text-zinc-600 text-xs sm:text-sm focus:outline-none focus:border-[#3058ae] transition-all font-mono"
             />
             {searchQuery && (
               <button
@@ -280,10 +280,10 @@ export default function Catalog({
               className={`px-3 py-2 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-all border ${
                 onlyReadyStock
                   ? 'bg-white text-black border-white'
-                  : 'bg-black/60 text-zinc-400 border-zinc-800 hover:text-white'
+                  : 'bg-[#252629] text-zinc-400 border-[#2e3036] hover:text-white'
               }`}
             >
-              <span className={`w-2 h-2 rounded-full ${onlyReadyStock ? 'bg-black' : 'bg-[#00df82]'}`} />
+              <span className={`w-2 h-2 rounded-full ${onlyReadyStock ? 'bg-black' : 'bg-[#3058ae]'}`} />
               <span>Hanya Ready Stok</span>
             </button>
 
@@ -343,13 +343,13 @@ export default function Catalog({
                         <CountUp to={filteredProducts.length} duration={400} />
                       </strong> Layanan
                     </span>
-                    <span className="text-[#00df82] font-bold font-price">
+                    <span className="text-[#60a5fa] font-bold font-price">
                       {progressPercent}%
                     </span>
                   </div>
-                  <div className="w-full h-1.5 rounded-full bg-zinc-950 overflow-hidden border border-[#143e2d]">
+                  <div className="w-full h-1.5 rounded-full bg-black overflow-hidden border border-[#2e3036]">
                     <div
-                      className="h-full bg-gradient-to-r from-zinc-600 via-[#00df82]/60 to-[#00df82] transition-all duration-300 rounded-full"
+                      className="h-full bg-gradient-to-r from-zinc-600 via-[#3058ae]/60 to-[#3058ae] transition-all duration-300 rounded-full"
                       style={{
                         width: `${progressPercent}%`,
                       }}
@@ -363,16 +363,16 @@ export default function Catalog({
                     type="button"
                     onClick={() => handlePageChange(currentPage - 1)}
                     disabled={currentPage === 1}
-                    className="flex-1 py-2 px-3 rounded-xl bg-[#071610] border border-[#143d2c] text-xs font-bold text-zinc-300 hover:text-white disabled:opacity-30 disabled:pointer-events-none active:scale-95 transition-all flex items-center justify-center gap-1 font-tech"
+                    className="flex-1 py-2 px-3 rounded-xl bg-[#252629] border border-[#2e3036] text-xs font-bold text-zinc-300 hover:text-white disabled:opacity-30 disabled:pointer-events-none active:scale-95 transition-all flex items-center justify-center gap-1 font-tech"
                     aria-label="Halaman Sebelumnya"
                   >
-                    <ChevronLeft className="w-4 h-4 text-[#00df82]" />
+                    <ChevronLeft className="w-4 h-4 text-[#60a5fa]" />
                     <span>Sebelumnya</span>
                   </button>
 
                   {/* Interactive Page Indicator with direct page picker */}
-                  <div className="relative px-3.5 py-2 rounded-xl bg-[#091a13] border border-[#174e35] text-center shrink-0 shadow-inner flex items-center justify-center gap-1.5 cursor-pointer hover:border-[#00df82]/60 transition-colors">
-                    <span className="text-xs font-mono font-bold text-[#00df82] font-price">
+                  <div className="relative px-3.5 py-2 rounded-xl bg-[#1c1c1f] border border-[#2e3036] text-center shrink-0 shadow-inner flex items-center justify-center gap-1.5 cursor-pointer hover:border-[#3058ae]/60 transition-colors">
+                    <span className="text-xs font-mono font-bold text-[#60a5fa] font-price">
                       Hal {currentPage}
                     </span>
                     <span className="text-[11px] text-zinc-500 font-mono">/</span>
@@ -386,7 +386,7 @@ export default function Catalog({
                       aria-label="Pilih Halaman Langsung"
                     >
                       {Array.from({ length: totalPages }, (_, i) => i + 1).map((p) => (
-                        <option key={p} value={p} className="bg-[#050a07] text-white">
+                        <option key={p} value={p} className="bg-[#1c1c21] text-white">
                           Halaman {p} dari {totalPages}
                         </option>
                       ))}
@@ -397,11 +397,11 @@ export default function Catalog({
                     type="button"
                     onClick={() => handlePageChange(currentPage + 1)}
                     disabled={currentPage === totalPages}
-                    className="flex-1 py-2 px-3 rounded-xl bg-[#071610] border border-[#143d2c] text-xs font-bold text-zinc-300 hover:text-white disabled:opacity-30 disabled:pointer-events-none active:scale-95 transition-all flex items-center justify-center gap-1 font-tech"
+                    className="flex-1 py-2 px-3 rounded-xl bg-[#252629] border border-[#2e3036] text-xs font-bold text-zinc-300 hover:text-white disabled:opacity-30 disabled:pointer-events-none active:scale-95 transition-all flex items-center justify-center gap-1 font-tech"
                     aria-label="Halaman Selanjutnya"
                   >
                     <span>Selanjutnya</span>
-                    <ChevronRight className="w-4 h-4 text-[#00df82]" />
+                    <ChevronRight className="w-4 h-4 text-[#60a5fa]" />
                   </button>
                 </div>
 
@@ -411,9 +411,9 @@ export default function Catalog({
                     type="button"
                     onClick={() => handlePageChange(currentPage - 1)}
                     disabled={currentPage === 1}
-                    className="px-4 py-2.5 rounded-xl bg-[#071610] border border-[#143d2c] text-xs font-bold text-zinc-300 hover:text-white hover:border-[#00df82]/50 disabled:opacity-30 disabled:pointer-events-none flex items-center gap-1.5 transition-all font-tech active:scale-95"
+                    className="px-4 py-2.5 rounded-xl bg-[#252629] border border-[#2e3036] text-xs font-bold text-zinc-300 hover:text-white hover:border-[#3058ae]/60 disabled:opacity-30 disabled:pointer-events-none flex items-center gap-1.5 transition-all font-tech active:scale-95"
                   >
-                    <ChevronLeft className="w-4 h-4 text-[#00df82]" />
+                    <ChevronLeft className="w-4 h-4 text-[#60a5fa]" />
                     <span>Sebelumnya</span>
                   </button>
 
@@ -438,8 +438,8 @@ export default function Catalog({
                           onClick={() => handlePageChange(pageNum)}
                           className={`w-9 h-9 rounded-xl text-xs font-mono font-bold transition-all ${
                             isActive
-                              ? 'bg-[#00df82] text-[#03140d] font-bold shadow-[0_0_12px_rgba(0,223,130,0.4)] scale-105'
-                              : 'bg-[#071610] border border-[#143d2c] text-zinc-400 hover:text-white hover:border-zinc-600'
+                              ? 'bg-[#3058ae] text-white font-bold shadow-[0_0_12px_rgba(48,88,174,0.5)] scale-105'
+                              : 'bg-[#252629] border border-[#2e3036] text-zinc-400 hover:text-white hover:border-zinc-500'
                           }`}
                         >
                           {pageNum}
@@ -452,15 +452,15 @@ export default function Catalog({
                     type="button"
                     onClick={() => handlePageChange(currentPage + 1)}
                     disabled={currentPage === totalPages}
-                    className="px-4 py-2.5 rounded-xl bg-[#071610] border border-[#143d2c] text-xs font-bold text-zinc-300 hover:text-white hover:border-[#00df82]/50 disabled:opacity-30 disabled:pointer-events-none flex items-center gap-1.5 transition-all font-tech active:scale-95"
+                    className="px-4 py-2.5 rounded-xl bg-[#252629] border border-[#2e3036] text-xs font-bold text-zinc-300 hover:text-white hover:border-[#3058ae]/60 disabled:opacity-30 disabled:pointer-events-none flex items-center gap-1.5 transition-all font-tech active:scale-95"
                   >
                     <span>Selanjutnya</span>
-                    <ChevronRight className="w-4 h-4 text-[#00df82]" />
+                    <ChevronRight className="w-4 h-4 text-[#60a5fa]" />
                   </button>
                 </div>
 
                 {/* Per Batch Size Option (Preserved per user request) */}
-                <div className="flex items-center gap-2 bg-[#06120c] px-3.5 py-1.5 rounded-xl border border-[#143d2c] shadow-sm">
+                <div className="flex items-center gap-2 bg-[#252629] px-3.5 py-1.5 rounded-xl border border-[#2e3036] shadow-sm">
                   <span className="text-[11px] text-zinc-400 font-mono uppercase tracking-wider">Per Batch:</span>
                   <select
                     value={pageSize}
@@ -469,12 +469,12 @@ export default function Catalog({
                       setPageSize(val);
                       setCurrentPage(1);
                     }}
-                    className="bg-transparent border-0 text-[#00df82] font-mono text-xs font-bold focus:outline-none cursor-pointer"
+                    className="bg-transparent border-0 text-[#60a5fa] font-mono text-xs font-bold focus:outline-none cursor-pointer"
                   >
-                    <option value="8" className="bg-[#050a07] text-white">8 Item</option>
-                    <option value="12" className="bg-[#050a07] text-white">12 Item</option>
-                    <option value="16" className="bg-[#050a07] text-white">16 Item</option>
-                    <option value="24" className="bg-[#050a07] text-white">24 Item</option>
+                    <option value="8" className="bg-[#1c1c21] text-white">8 Item</option>
+                    <option value="12" className="bg-[#1c1c21] text-white">12 Item</option>
+                    <option value="16" className="bg-[#1c1c21] text-white">16 Item</option>
+                    <option value="24" className="bg-[#1c1c21] text-white">24 Item</option>
                   </select>
                 </div>
               </div>

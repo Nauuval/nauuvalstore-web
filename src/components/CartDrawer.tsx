@@ -117,18 +117,18 @@ export default function CartDrawer({ settings }: CartDrawerProps) {
               exit={{ x: '100%' }}
               transition={{ type: 'spring', damping: 30, stiffness: 350 }}
               data-lenis-prevent
-              className="w-screen max-w-md bg-[#080d0a] border-l border-[#133c2a] shadow-2xl flex flex-col relative text-zinc-100"
+              className="w-screen max-w-md bg-[#1c1c21] border-l border-[#2e3036] shadow-2xl flex flex-col relative text-zinc-100"
             >
           {/* Header */}
-          <div className="p-4 sm:p-5 border-b border-[#143d2c] flex items-center justify-between bg-[#050a07]">
+          <div className="p-4 sm:p-5 border-b border-[#2e3036] flex items-center justify-between bg-[#1c1c21]">
             <div className="flex items-center gap-2.5">
-              <div className="w-9 h-9 rounded-xl bg-[#091f16] border border-[#174e35] text-[#00df82] flex items-center justify-center shrink-0">
+              <div className="w-9 h-9 rounded-xl bg-[#252629] border border-[#2e3036] text-[#60a5fa] flex items-center justify-center shrink-0">
                 <ShoppingCart className="w-5 h-5" />
               </div>
               <div>
                 <h3 className="font-bold text-white text-sm sm:text-base font-mono uppercase tracking-wide flex items-center gap-2">
                   <span>Keranjang Pesanan</span>
-                  <span className="text-[11px] px-2 py-0.5 rounded-full bg-[#00df82] text-[#03140d] font-bold font-price">
+                  <span className="text-[11px] px-2 py-0.5 rounded-full bg-[#3058ae] text-white font-bold font-price shadow-sm shadow-[#3058ae]/50">
                     {totalItems}
                   </span>
                 </h3>
@@ -162,7 +162,7 @@ export default function CartDrawer({ settings }: CartDrawerProps) {
           <div className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-3">
             {cart.length === 0 ? (
               <div className="h-full flex flex-col items-center justify-center text-center p-6 text-zinc-400">
-                <div className="w-16 h-16 rounded-2xl bg-[#081b13] border border-[#143e2c] text-[#00df82] flex items-center justify-center mb-4">
+                <div className="w-16 h-16 rounded-2xl bg-[#252629] border border-[#2e3036] text-[#60a5fa] flex items-center justify-center mb-4">
                   <ShoppingCart className="w-8 h-8 opacity-70" />
                 </div>
                 <h4 className="text-white font-bold text-base mb-1 font-mono">
@@ -173,7 +173,7 @@ export default function CartDrawer({ settings }: CartDrawerProps) {
                 </p>
                 <button
                   onClick={closeCart}
-                  className="px-5 py-2.5 rounded-xl bg-[#00df82] text-[#03140d] hover:bg-[#00c774] font-bold text-xs uppercase tracking-wider font-tech flex items-center gap-2 transition-all shadow-md shadow-[#00df82]/20"
+                  className="px-5 py-2.5 rounded-xl bg-[#3058ae] text-white hover:bg-[#2563eb] font-bold text-xs uppercase tracking-wider font-tech flex items-center gap-2 transition-all shadow-md shadow-[#3058ae]/25"
                 >
                   <span>Mulai Belanja</span>
                   <ArrowRight className="w-3.5 h-3.5" />
@@ -187,11 +187,11 @@ export default function CartDrawer({ settings }: CartDrawerProps) {
                 return (
                   <div
                     key={item.product.id}
-                    className="p-3.5 rounded-xl bg-[#06100c] border border-[#143a29] hover:border-[#00df82]/50 transition-all flex flex-col gap-2.5"
+                    className="p-3.5 rounded-xl bg-[#232428] border border-[#2e3036] hover:border-[#3058ae]/50 transition-all flex flex-col gap-2.5"
                   >
                     <div className="flex items-start justify-between gap-2">
                       <div>
-                        <span className="text-[9px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-[#0b2419] border border-[#174c34] text-[#00df82] font-mono">
+                        <span className="text-[9px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-[#1c1c1f] border border-[#2e3036] text-[#60a5fa] font-mono">
                           {item.product.category}
                         </span>
                         <h5 className="font-bold text-white text-xs sm:text-sm mt-1 leading-snug">
@@ -208,7 +208,7 @@ export default function CartDrawer({ settings }: CartDrawerProps) {
                       </button>
                     </div>
 
-                    <div className="flex items-center justify-between pt-1 border-t border-zinc-900">
+                    <div className="flex items-center justify-between pt-1 border-t border-[#2e3036]">
                       {/* Price per unit */}
                       <div>
                         <span className="text-xs font-bold text-zinc-300 font-price">
@@ -218,23 +218,23 @@ export default function CartDrawer({ settings }: CartDrawerProps) {
                       </div>
 
                       {/* Quantity Stepper */}
-                      <div className="flex items-center gap-1.5 bg-[#0a1b14] border border-[#153e2d] rounded-lg p-0.5">
+                      <div className="flex items-center gap-1.5 bg-[#1c1c1f] border border-[#2e3036] rounded-lg p-0.5">
                         <button
                           type="button"
                           onClick={() => updateQuantity(item.product.id, item.quantity - 1)}
-                          className="w-6 h-6 rounded bg-[#06140e] hover:bg-[#102d20] text-zinc-300 hover:text-white flex items-center justify-center transition-colors"
+                          className="w-6 h-6 rounded bg-[#252629] hover:bg-[#2e3036] text-zinc-300 hover:text-white flex items-center justify-center transition-colors"
                           aria-label="Kurang satu"
                         >
                           <Minus className="w-3 h-3" />
                         </button>
-                        <span className="w-8 text-center text-xs font-bold font-price text-[#00df82]">
+                        <span className="w-8 text-center text-xs font-bold font-price text-[#60a5fa]">
                           {item.quantity}
                         </span>
                         <button
                           type="button"
                           onClick={() => updateQuantity(item.product.id, item.quantity + 1)}
                           disabled={item.product.stock > 0 && item.quantity >= item.product.stock}
-                          className="w-6 h-6 rounded bg-[#06140e] hover:bg-[#102d20] disabled:opacity-30 disabled:pointer-events-none text-zinc-300 hover:text-white flex items-center justify-center transition-colors"
+                          className="w-6 h-6 rounded bg-[#252629] hover:bg-[#2e3036] disabled:opacity-30 disabled:pointer-events-none text-zinc-300 hover:text-white flex items-center justify-center transition-colors"
                           aria-label="Tambah satu"
                         >
                           <Plus className="w-3 h-3" />
@@ -243,7 +243,7 @@ export default function CartDrawer({ settings }: CartDrawerProps) {
 
                       {/* Subtotal */}
                       <div className="text-right">
-                        <span className="text-xs font-bold text-[#00df82] font-price">
+                        <span className="text-xs font-bold text-[#60a5fa] font-price">
                           {formatRupiah(subtotal)}
                         </span>
                       </div>
@@ -256,9 +256,9 @@ export default function CartDrawer({ settings }: CartDrawerProps) {
 
           {/* Checkout Footer */}
           {cart.length > 0 && (
-            <div className="p-4 sm:p-5 border-t border-[#143e2d] bg-[#050a07] space-y-3.5">
+            <div className="p-4 sm:p-5 border-t border-[#2e3036] bg-[#1c1c21] space-y-3.5">
               {/* Total Summary */}
-              <div className="p-3.5 rounded-xl bg-[#06100c] border border-[#143928] flex items-center justify-between">
+              <div className="p-3.5 rounded-xl bg-[#232428] border border-[#2e3036] flex items-center justify-between">
                 <div>
                   <span className="text-[10px] text-zinc-400 uppercase font-mono block">
                     Total Pembayaran:
@@ -268,7 +268,7 @@ export default function CartDrawer({ settings }: CartDrawerProps) {
                   </span>
                 </div>
                 <div className="text-right">
-                  <span className="text-xl sm:text-2xl font-bold text-[#00df82] font-price block tracking-tight drop-shadow-[0_0_12px_rgba(0,223,130,0.3)]">
+                  <span className="text-xl sm:text-2xl font-bold text-[#60a5fa] font-price block tracking-tight drop-shadow-[0_0_12px_rgba(48,88,174,0.4)]">
                     {formatRupiah(totalPrice)}
                   </span>
                 </div>
@@ -281,9 +281,9 @@ export default function CartDrawer({ settings }: CartDrawerProps) {
                   target="_blank"
                   rel="noopener noreferrer"
                   onClick={closeCart}
-                  className="w-full py-3 px-4 rounded-xl bg-[#00df82] text-[#03140d] hover:bg-[#00c774] font-bold font-tech text-xs sm:text-sm text-center flex items-center justify-center gap-2 shadow-[0_0_20px_rgba(0,223,130,0.35)] transition-all active:scale-[0.98] uppercase tracking-wider"
+                  className="w-full py-3 px-4 rounded-xl bg-[#3058ae] text-white hover:bg-[#2563eb] font-bold font-tech text-xs sm:text-sm text-center flex items-center justify-center gap-2 shadow-[0_0_20px_rgba(48,88,174,0.35)] transition-all active:scale-[0.98] uppercase tracking-wider"
                 >
-                  <MessageCircle className="w-4 h-4 text-[#03140d]" />
+                  <MessageCircle className="w-4 h-4 text-white" />
                   <span>Kirim Pesanan ke WhatsApp</span>
                 </a>
 
@@ -291,12 +291,12 @@ export default function CartDrawer({ settings }: CartDrawerProps) {
                   <button
                     onClick={handleCopyOrder}
                     type="button"
-                    className="flex-1 py-2 px-3 rounded-xl bg-[#071911] hover:bg-[#0e271c] border border-[#143e2d] text-white text-xs font-bold flex items-center justify-center gap-1.5 transition-all font-tech"
+                    className="flex-1 py-2 px-3 rounded-xl bg-[#252629] hover:bg-[#2e3036] border border-[#2e3036] text-white text-xs font-bold flex items-center justify-center gap-1.5 transition-all font-tech"
                   >
                     {copied ? (
                       <>
-                        <Check className="w-3.5 h-3.5 text-[#00df82]" />
-                        <span className="text-[#00df82]">Format Tersalin!</span>
+                        <Check className="w-3.5 h-3.5 text-[#60a5fa]" />
+                        <span className="text-[#60a5fa]">Format Tersalin!</span>
                       </>
                     ) : (
                       <>
@@ -318,7 +318,7 @@ export default function CartDrawer({ settings }: CartDrawerProps) {
 
               {/* Security Guarantee Badge */}
               <div className="flex items-center justify-center gap-1.5 text-[10px] text-zinc-500 font-mono pt-1">
-                <ShieldCheck className="w-3.5 h-3.5 text-[#00df82]" />
+                <ShieldCheck className="w-3.5 h-3.5 text-[#60a5fa]" />
                 <span>100% Anti Hackback • Transaksi Langsung dengan Admin Resmi</span>
               </div>
             </div>

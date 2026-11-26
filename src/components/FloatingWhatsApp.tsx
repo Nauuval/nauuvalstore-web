@@ -60,17 +60,17 @@ export default function FloatingWhatsApp({ settings }: FloatingWhatsAppProps) {
               exit={{ opacity: 0, scale: 0.9, y: 15 }}
               transition={{ type: 'spring', stiffness: 400, damping: 28 }}
               data-lenis-prevent
-              className="mb-2 w-[calc(100vw-2rem)] sm:w-80 max-w-sm rounded-2xl bg-[#0a0f0d] border border-[#1b4332] shadow-[0_12px_45px_rgba(0,0,0,0.9),0_0_20px_rgba(37,211,102,0.15)] p-4 text-xs backdrop-blur-xl relative overflow-hidden"
+              className="mb-2 w-[calc(100vw-2rem)] sm:w-80 max-w-sm rounded-2xl bg-[#1c1c21] border border-[#2e3036] shadow-[0_12px_45px_rgba(0,0,0,0.9),0_0_20px_rgba(48,88,174,0.25)] p-4 text-xs backdrop-blur-xl relative overflow-hidden"
             >
-            {/* Top WhatsApp Emerald Accent Line */}
-            <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-transparent via-[#25D366] to-transparent opacity-90" />
+            {/* Top Royal Blue Accent Line */}
+            <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-transparent via-[#3058ae] to-transparent opacity-90" />
 
             {/* Header */}
-            <div className="flex items-center justify-between pb-2.5 border-b border-[#143224] mb-3">
+            <div className="flex items-center justify-between pb-2.5 border-b border-[#2e3036] mb-3">
               <div className="flex items-center gap-2">
                 <span className="relative flex h-2.5 w-2.5">
-                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#25D366] opacity-75" />
-                  <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-[#25D366]" />
+                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#3058ae] opacity-75" />
+                  <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-[#3058ae]" />
                 </span>
                 <div>
                   <span className="font-bold text-white text-xs uppercase tracking-wide block font-mono">
@@ -83,7 +83,7 @@ export default function FloatingWhatsApp({ settings }: FloatingWhatsAppProps) {
               </div>
               <button
                 onClick={() => setOpenPopup(false)}
-                className="p-1 rounded-lg text-zinc-400 hover:text-white bg-[#0e1a14] border border-[#1b3d2c] transition-colors"
+                className="p-1 rounded-lg text-zinc-400 hover:text-white bg-[#252629] border border-[#2e3036] transition-colors"
                 aria-label="Tutup"
               >
                 <X className="w-4 h-4" />
@@ -91,27 +91,27 @@ export default function FloatingWhatsApp({ settings }: FloatingWhatsAppProps) {
             </div>
 
             <div className="space-y-2">
-              {/* Primary Action: Direct CS Order with Authentic WhatsApp Green */}
+              {/* Primary Action: Direct CS Order */}
               <a
                 href={buildWhatsAppConsultUrl(settings.wa_number)}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="p-3 rounded-xl bg-[#25D366] hover:bg-[#20ba59] text-[#051a0e] flex items-center justify-between shadow-[0_4px_16px_rgba(37,211,102,0.3)] transition-all hover:scale-[1.01] active:scale-[0.98] group"
+                className="p-3 rounded-xl bg-[#3058ae] hover:bg-[#2563eb] text-white flex items-center justify-between shadow-[0_4px_16px_rgba(48,88,174,0.35)] transition-all hover:scale-[1.01] active:scale-[0.98] group"
               >
                 <div className="flex items-center gap-2.5">
-                  <div className="w-8 h-8 rounded-lg bg-[#051a0e] text-[#25D366] flex items-center justify-center shrink-0">
-                    <MessageCircle className="w-4 h-4 text-[#25D366]" />
+                  <div className="w-8 h-8 rounded-lg bg-[#1c1c1f] text-white flex items-center justify-center shrink-0">
+                    <MessageCircle className="w-4 h-4 text-white" />
                   </div>
                   <div className="text-left">
-                    <p className="font-bold text-xs uppercase tracking-wide leading-tight text-[#051a0e] font-tech">
+                    <p className="font-bold text-xs uppercase tracking-wide leading-tight text-white font-tech">
                       Chat CS &amp; Konsultasi
                     </p>
-                    <p className="text-[10px] font-semibold text-[#0a2e1a] mt-0.5">
+                    <p className="text-[10px] font-semibold text-blue-200 mt-0.5">
                       Tanya antrean, nego &amp; cek slot kilat
                     </p>
                   </div>
                 </div>
-                <ArrowUpRight className="w-4 h-4 text-[#051a0e] group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
+                <ArrowUpRight className="w-4 h-4 text-white group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
               </a>
 
               {/* Secondary Action: Saluran WA */}
@@ -119,10 +119,10 @@ export default function FloatingWhatsApp({ settings }: FloatingWhatsAppProps) {
                 href={settings.wa_channel_url}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="p-2.5 rounded-xl bg-[#091510] hover:bg-[#0f241a] border border-[#143d2b] text-white flex items-center justify-between transition-colors group"
+                className="p-2.5 rounded-xl bg-[#252629] hover:bg-[#2e3036] border border-[#2e3036] text-white flex items-center justify-between transition-colors group"
               >
                 <div className="flex items-center gap-2.5">
-                  <div className="w-7 h-7 rounded-lg bg-[#050e0a] border border-[#1b4431] flex items-center justify-center text-[#25D366] shrink-0">
+                  <div className="w-7 h-7 rounded-lg bg-[#1c1c1f] border border-[#2e3036] flex items-center justify-center text-[#60a5fa] shrink-0">
                     <BellRing className="w-3.5 h-3.5" />
                   </div>
                   <div className="text-left">
@@ -140,10 +140,10 @@ export default function FloatingWhatsApp({ settings }: FloatingWhatsAppProps) {
                 href={settings.wa_group_url}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="p-2.5 rounded-xl bg-[#091510] hover:bg-[#0f241a] border border-[#143d2b] text-white flex items-center justify-between transition-colors group"
+                className="p-2.5 rounded-xl bg-[#252629] hover:bg-[#2e3036] border border-[#2e3036] text-white flex items-center justify-between transition-colors group"
               >
                 <div className="flex items-center gap-2.5">
-                  <div className="w-7 h-7 rounded-lg bg-[#050e0a] border border-[#1b4431] flex items-center justify-center text-zinc-300 shrink-0">
+                  <div className="w-7 h-7 rounded-lg bg-[#1c1c1f] border border-[#2e3036] flex items-center justify-center text-zinc-300 shrink-0">
                     <Users className="w-3.5 h-3.5" />
                   </div>
                   <div className="text-left">
@@ -158,7 +158,7 @@ export default function FloatingWhatsApp({ settings }: FloatingWhatsAppProps) {
             </div>
 
             {/* Bottom Direct Number Bar */}
-            <div className="mt-3 pt-2.5 border-t border-[#143224] flex items-center justify-between">
+            <div className="mt-3 pt-2.5 border-t border-[#2e3036] flex items-center justify-between">
               <div>
                 <span className="text-[9px] text-zinc-500 block uppercase font-mono">NOMOR RESMI:</span>
                 <span className="font-mono font-bold text-white text-xs">
@@ -167,12 +167,12 @@ export default function FloatingWhatsApp({ settings }: FloatingWhatsAppProps) {
               </div>
               <button
                 onClick={handleCopyNumber}
-                className="px-2.5 py-1 rounded-lg bg-[#0e1f17] hover:bg-[#153023] border border-[#1e4834] text-zinc-300 hover:text-white text-[11px] font-semibold flex items-center gap-1 transition-colors"
+                className="px-2.5 py-1 rounded-lg bg-[#252629] hover:bg-[#2e3036] border border-[#2e3036] text-zinc-300 hover:text-white text-[11px] font-semibold flex items-center gap-1 transition-colors"
               >
                 {copied ? (
                   <>
-                    <Check className="w-3 h-3 text-[#25D366]" />
-                    <span className="text-[#25D366]">Tersalin!</span>
+                    <Check className="w-3 h-3 text-[#60a5fa]" />
+                    <span className="text-[#60a5fa]">Tersalin!</span>
                   </>
                 ) : (
                   <>
@@ -199,12 +199,12 @@ export default function FloatingWhatsApp({ settings }: FloatingWhatsAppProps) {
                 whileTap={{ scale: 0.95 }}
                 onClick={openCart}
                 type="button"
-                className="flex items-center gap-2 h-11 px-3.5 rounded-full bg-[#081711] border-2 border-[#00df82] text-white shadow-[0_4px_20px_rgba(0,0,0,0.8),0_0_15px_rgba(0,223,130,0.25)] hover:bg-[#0e2c1e] transition-colors"
+                className="flex items-center gap-2 h-11 px-3.5 rounded-full bg-[#252629] border-2 border-[#3058ae] text-white shadow-[0_4px_20px_rgba(0,0,0,0.8),0_0_15px_rgba(48,88,174,0.35)] hover:bg-[#2e3036] transition-colors"
                 title="Buka Keranjang Pesanan"
               >
                 <div className="relative">
-                  <ShoppingCart className="w-4 h-4 text-[#00df82]" />
-                  <span className="absolute -top-1.5 -right-2 px-1 min-w-[1rem] h-4 rounded-full bg-[#00df82] text-black font-bold font-price text-[9px] flex items-center justify-center">
+                  <ShoppingCart className="w-4 h-4 text-[#60a5fa]" />
+                  <span className="absolute -top-1.5 -right-2 px-1 min-w-[1rem] h-4 rounded-full bg-[#3058ae] text-white font-bold font-price text-[9px] flex items-center justify-center shadow-sm">
                     {totalItems}
                   </span>
                 </div>
@@ -222,7 +222,7 @@ export default function FloatingWhatsApp({ settings }: FloatingWhatsAppProps) {
             whileHover={{ scale: 1.05 }}
             whileTap={{ scale: 0.95 }}
             onClick={() => setOpenPopup(!openPopup)}
-            className="group flex items-center gap-2 h-11 px-2.5 sm:px-3.5 rounded-full bg-[#071911] border-2 border-[#25D366] text-white shadow-[0_4px_22px_rgba(0,0,0,0.85),0_0_16px_rgba(37,211,102,0.25)] hover:bg-[#0c291c] transition-colors"
+            className="group flex items-center gap-2 h-11 px-2.5 sm:px-3.5 rounded-full bg-[#252629] border-2 border-[#25D366] text-white shadow-[0_4px_22px_rgba(0,0,0,0.85),0_0_16px_rgba(37,211,102,0.25)] hover:bg-[#2e3036] transition-colors"
             aria-label="Pusat Bantuan WhatsApp Resmi"
           >
             {/* WhatsApp Green Icon Circle */}

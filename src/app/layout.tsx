@@ -81,7 +81,7 @@ export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
   maximumScale: 5,
-  themeColor: '#060b08',
+  themeColor: '#1c1c21',
 };
 
 export default function RootLayout({
@@ -91,7 +91,7 @@ export default function RootLayout({
 }) {
   return (
     <html lang="id" className="dark">
-      <body className="min-h-screen bg-[#060b08] text-zinc-100 antialiased selection:bg-[#00df82] selection:text-[#03140d]">
+      <body className="min-h-screen bg-[#1c1c21] text-zinc-100 antialiased selection:bg-[#3058ae] selection:text-white">
         <JsonLd />
         <SmoothScrollProvider>
           <CartProvider>{children}</CartProvider>

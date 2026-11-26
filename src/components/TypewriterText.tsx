@@ -49,7 +49,7 @@ export default function TypewriterText({
       return (
         <>
           <span>{before}</span>
-          <span className="text-[#00df82] font-bold drop-shadow-[0_0_8px_rgba(0,223,130,0.4)]">
+          <span className="text-[#60a5fa] font-bold drop-shadow-[0_0_8px_rgba(48,88,174,0.5)]">
             {highlightedPart}
           </span>
         </>
@@ -61,7 +61,7 @@ export default function TypewriterText({
     return (
       <>
         <span>{before}</span>
-        <span className="text-[#00df82] font-bold drop-shadow-[0_0_8px_rgba(0,223,130,0.4)]">
+        <span className="text-[#60a5fa] font-bold drop-shadow-[0_0_8px_rgba(48,88,174,0.5)]">
           {highlightedPart}
         </span>
         <span>{after}</span>
@@ -73,7 +73,7 @@ export default function TypewriterText({
     <p className={className}>
       {renderFormattedText()}
       <span
-        className={`inline-block ml-1 w-1.5 h-3.5 bg-[#00df82] align-middle shadow-[0_0_8px_rgba(0,223,130,0.8)] ${
+        className={`inline-block ml-1 w-1.5 h-3.5 bg-[#3058ae] align-middle shadow-[0_0_8px_rgba(48,88,174,0.8)] ${
           isComplete ? 'animate-caret opacity-75' : 'animate-caret'
         }`}
         aria-hidden="true"

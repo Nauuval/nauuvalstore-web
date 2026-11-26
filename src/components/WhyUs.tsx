@@ -38,13 +38,13 @@ export default function WhyUs() {
   ];
 
   return (
-    <section id="why-us" className="py-14 sm:py-20 relative bg-[#060b08] border-b border-[#143224] scroll-mt-20">
+    <section id="why-us" className="py-14 sm:py-20 relative bg-[#1c1c21] border-b border-[#2e3036] scroll-mt-20">
       <div className="absolute inset-0 bg-topo-grid opacity-20 pointer-events-none" />
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
         <div className="text-center max-w-2xl mx-auto mb-12 gsap-section-header">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-zinc-900 border border-zinc-700 text-zinc-300 text-xs font-bold mb-3 tracking-widest uppercase">
-            <span className="w-2 h-2 rounded-full bg-white" />
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#252629] border border-[#2e3036] text-zinc-300 text-xs font-bold mb-3 tracking-widest uppercase">
+            <span className="w-2 h-2 rounded-full bg-[#3058ae]" />
             <span>STANDAR LAYANAN</span>
           </div>
           <h2 className="text-3xl sm:text-4xl font-black text-white uppercase tracking-tight font-mono">
@@ -62,9 +62,9 @@ export default function WhyUs() {
               <div
                 key={i}
                 style={{ animationDelay: `${i * 60}ms` }}
-                className="metallic-card rounded-2xl p-6 flex items-start gap-4 hover:border-[#00df82]/50 hover:scale-[1.015] transition-all animate-stagger-item"
+                className="metallic-card rounded-2xl p-6 flex items-start gap-4 hover:border-[#3058ae]/50 hover:scale-[1.015] transition-all animate-stagger-item"
               >
-                <div className="p-2.5 rounded-xl bg-zinc-900 border border-zinc-700 shrink-0 text-white">
+                <div className="p-2.5 rounded-xl bg-[#252629] border border-[#2e3036] shrink-0 text-[#60a5fa]">
                   <Icon className="w-5 h-5" />
                 </div>
                 <div>

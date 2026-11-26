@@ -94,17 +94,17 @@ export default function PromoCarousel({
       onMouseLeave={() => setIsPaused(false)}
       onTouchStart={() => setIsPaused(true)}
       onTouchEnd={() => setIsPaused(false)}
-      className="mb-10 p-5 sm:p-6 rounded-2xl bg-gradient-to-b from-zinc-900/90 via-zinc-950 to-black promo-lime-border relative overflow-hidden group shadow-[0_0_30px_rgba(0,223,130,0.15)] animate-promo-aura"
+      className="mb-10 p-5 sm:p-6 rounded-2xl bg-gradient-to-b from-[#252629] via-[#232428] to-[#1c1c21] promo-lime-border relative overflow-hidden group shadow-[0_0_30px_rgba(48,88,174,0.2)] animate-promo-aura"
     >
-      {/* Ambient neon lime background glow */}
-      <div className="absolute -top-12 -right-12 w-56 h-56 bg-[#00df82]/12 rounded-full blur-3xl pointer-events-none" />
-      <div className="absolute -bottom-12 -left-12 w-56 h-56 bg-[#00df82]/8 rounded-full blur-3xl pointer-events-none" />
+      {/* Ambient royal cobalt background glow */}
+      <div className="absolute -top-12 -right-12 w-56 h-56 bg-[#3058ae]/20 rounded-full blur-3xl pointer-events-none" />
+      <div className="absolute -bottom-12 -left-12 w-56 h-56 bg-[#3058ae]/15 rounded-full blur-3xl pointer-events-none" />
 
       {/* Header Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 mb-5 pb-3.5 border-b border-zinc-800/90 relative z-10">
+      <div className="flex flex-wrap items-center justify-between gap-3 mb-5 pb-3.5 border-b border-[#2e3036] relative z-10">
         <div className="flex items-center gap-2.5">
-          <span className="promo-lime-badge px-3 py-1.5 rounded-lg font-black text-xs flex items-center gap-1.5 uppercase tracking-wide font-tech shadow-md shadow-[#00df82]/20">
-            <Flame className="w-4 h-4 fill-black text-black shrink-0 animate-pulse" />
+          <span className="promo-lime-badge px-3 py-1.5 rounded-lg font-black text-xs flex items-center gap-1.5 uppercase tracking-wide font-tech shadow-md shadow-[#3058ae]/30">
+            <Flame className="w-4 h-4 fill-white text-white shrink-0 animate-pulse" />
             <span>⚡ PRODUK PROMO SPESIAL</span>
           </span>
           <span className="text-xs text-zinc-300 font-semibold hidden sm:inline">
@@ -115,12 +115,12 @@ export default function PromoCarousel({
         {/* Carousel Controls (Counter & Navigation Arrows) */}
         <div className="flex items-center gap-2">
           {/* Pause / Live indicator */}
-          <span className="text-[10px] font-mono font-bold text-zinc-400 bg-zinc-900/90 border border-zinc-800 px-2 py-1 rounded-md hidden md:flex items-center gap-1.5">
-            <span className={`w-1.5 h-1.5 rounded-full ${isPaused ? 'bg-amber-400' : 'bg-[#00df82] animate-ping'}`} />
+          <span className="text-[10px] font-mono font-bold text-zinc-400 bg-[#1c1c1f] border border-[#2e3036] px-2 py-1 rounded-md hidden md:flex items-center gap-1.5">
+            <span className={`w-1.5 h-1.5 rounded-full ${isPaused ? 'bg-amber-400' : 'bg-[#3058ae] animate-ping'}`} />
             <span>{isPaused ? 'Dijeda' : 'Auto-Rotate'}</span>
           </span>
 
-          <span className="text-xs font-mono font-bold text-black bg-[#00df82] px-2.5 py-1 rounded-lg shadow-sm">
+          <span className="text-xs font-mono font-bold text-white bg-[#3058ae] px-2.5 py-1 rounded-lg shadow-sm">
             {total} Layanan Promo
           </span>
 
@@ -131,22 +131,22 @@ export default function PromoCarousel({
                 whileTap={{ scale: 0.92 }}
                 type="button"
                 onClick={handlePrev}
-                className="w-8 h-8 rounded-lg bg-zinc-900 border border-zinc-700/80 hover:border-[#00df82] hover:bg-zinc-800 text-zinc-300 hover:text-white flex items-center justify-center transition-colors shadow-sm"
+                className="w-8 h-8 rounded-lg bg-[#252629] border border-[#2e3036] hover:border-[#3058ae] hover:bg-[#2e3036] text-zinc-300 hover:text-white flex items-center justify-center transition-colors shadow-sm"
                 aria-label="Promo Sebelumnya"
                 title="Lihat promo sebelumnya"
               >
-                <ChevronLeft className="w-4 h-4 text-[#00df82]" />
+                <ChevronLeft className="w-4 h-4 text-[#60a5fa]" />
               </motion.button>
               <motion.button
                 whileHover={{ scale: 1.08 }}
                 whileTap={{ scale: 0.92 }}
                 type="button"
                 onClick={handleNext}
-                className="w-8 h-8 rounded-lg bg-zinc-900 border border-zinc-700/80 hover:border-[#00df82] hover:bg-zinc-800 text-zinc-300 hover:text-white flex items-center justify-center transition-colors shadow-sm"
+                className="w-8 h-8 rounded-lg bg-[#252629] border border-[#2e3036] hover:border-[#3058ae] hover:bg-[#2e3036] text-zinc-300 hover:text-white flex items-center justify-center transition-colors shadow-sm"
                 aria-label="Promo Selanjutnya"
                 title="Lihat promo selanjutnya"
               >
-                <ChevronRight className="w-4 h-4 text-[#00df82]" />
+                <ChevronRight className="w-4 h-4 text-[#60a5fa]" />
               </motion.button>
             </div>
           )}
@@ -198,7 +198,7 @@ export default function PromoCarousel({
                   onClick={() => setStartIndex(idx)}
                   className={`h-1.5 rounded-full transition-all duration-300 ${
                     isActive
-                      ? 'w-6 bg-[#00df82] shadow-[0_0_8px_rgba(0,223,130,0.8)]'
+                      ? 'w-6 bg-[#3058ae] shadow-[0_0_8px_rgba(48,88,174,0.8)]'
                       : 'w-1.5 bg-zinc-700 hover:bg-zinc-500'
                   }`}
                   aria-label={`Beralih ke promo ${idx + 1}`}

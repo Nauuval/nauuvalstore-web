@@ -25,12 +25,12 @@ export default function Navbar({ settings }: NavbarProps) {
   ];
 
   return (
-    <nav className="sticky top-0 z-40 w-full backdrop-blur-xl bg-[#060b08]/90 border-b border-[#143224]">
+    <nav className="sticky top-0 z-40 w-full backdrop-blur-xl bg-[#1c1c21]/90 border-b border-[#2e3036]">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex items-center justify-between h-16 sm:h-20">
           {/* Logo & Brand */}
           <Link href="/" className="flex items-center gap-3 group">
-            <div className="relative w-10 h-10 sm:w-12 sm:h-12 rounded-xl bg-[#081711] border border-[#14402d] p-1 flex items-center justify-center overflow-hidden group-hover:border-[#00df82] transition-colors">
+            <div className="relative w-10 h-10 sm:w-12 sm:h-12 rounded-xl bg-[#252629] border border-[#2e3036] p-1 flex items-center justify-center overflow-hidden group-hover:border-[#3058ae] transition-colors">
               <img
                 src="/logo-store.png"
                 alt="nauuvalstore logo"
@@ -40,10 +40,10 @@ export default function Navbar({ settings }: NavbarProps) {
 
             <div>
               <div className="flex items-center gap-2">
-                <span className="font-black text-lg sm:text-xl tracking-tight text-white font-mono uppercase group-hover:text-emerald-300 transition-colors">
+                <span className="font-black text-lg sm:text-xl tracking-tight text-white font-mono uppercase group-hover:text-blue-400 transition-colors">
                   {settings.store_name || 'nauuvalstore'}
                 </span>
-                <span className="text-[10px] px-1.5 py-0.5 rounded bg-[#061d14] border border-[#14422e] text-[#00df82] font-bold font-tech uppercase tracking-wider hidden sm:inline-block">
+                <span className="text-[10px] px-1.5 py-0.5 rounded bg-[#1c1c1f] border border-[#3058ae]/50 text-[#60a5fa] font-bold font-tech uppercase tracking-wider hidden sm:inline-block">
                   OFFICIAL
                 </span>
               </div>
@@ -59,10 +59,10 @@ export default function Navbar({ settings }: NavbarProps) {
               <a
                 key={link.name}
                 href={link.href}
-                className="hover:text-[#00df82] transition-colors py-1 relative group"
+                className="hover:text-white transition-colors py-1 relative group"
               >
                 {link.name}
-                <span className="absolute bottom-0 left-0 w-0 h-0.5 bg-[#00df82] transition-all duration-200 group-hover:w-full" />
+                <span className="absolute bottom-0 left-0 w-0 h-0.5 bg-[#3058ae] transition-all duration-200 group-hover:w-full" />
               </a>
             ))}
           </div>
@@ -73,13 +73,13 @@ export default function Navbar({ settings }: NavbarProps) {
             <button
               onClick={openCart}
               type="button"
-              className="px-3.5 py-2 rounded-xl text-xs font-semibold text-white bg-[#071911] border border-[#143d2c] hover:border-[#00df82] transition-all flex items-center gap-2 relative group"
+              className="px-3.5 py-2 rounded-xl text-xs font-semibold text-white bg-[#252629] border border-[#2e3036] hover:border-[#3058ae] transition-all flex items-center gap-2 relative group"
               title="Buka Keranjang Pesanan"
             >
-              <ShoppingCart className="w-4 h-4 text-[#00df82] group-hover:scale-110 transition-transform" />
+              <ShoppingCart className="w-4 h-4 text-[#60a5fa] group-hover:scale-110 transition-transform" />
               <span className="font-tech uppercase tracking-wide">Keranjang</span>
               {totalItems > 0 && (
-                <span className="px-1.5 py-0.2 rounded-full bg-[#00df82] text-[#03140d] font-bold font-price text-[10px] animate-pulse">
+                <span className="px-1.5 py-0.2 rounded-full bg-[#3058ae] text-white font-bold font-price text-[10px] shadow-sm shadow-[#3058ae]/50 animate-pulse">
                   {totalItems}
                 </span>
               )}
@@ -87,10 +87,10 @@ export default function Navbar({ settings }: NavbarProps) {
 
             <Link
               href="/admin"
-              className="px-3 py-2 rounded-xl text-xs font-semibold text-zinc-400 hover:text-white bg-[#081711] border border-[#143929] hover:border-[#00df82]/50 transition-all flex items-center gap-1.5"
+              className="px-3 py-2 rounded-xl text-xs font-semibold text-zinc-300 hover:text-white bg-[#252629] border border-[#2e3036] hover:border-[#3058ae]/60 transition-all flex items-center gap-1.5"
               title="Admin Panel"
             >
-              <Shield className="w-3.5 h-3.5 text-[#00df82]" />
+              <Shield className="w-3.5 h-3.5 text-[#60a5fa]" />
               <span>Admin Panel</span>
             </Link>
 
@@ -98,9 +98,9 @@ export default function Navbar({ settings }: NavbarProps) {
               href={buildWhatsAppConsultUrl(settings.wa_number)}
               target="_blank"
               rel="noopener noreferrer"
-              className="px-4 py-2 rounded-xl bg-[#00df82] text-[#03140d] hover:bg-[#00c774] font-bold text-xs flex items-center gap-1.5 shadow-md shadow-[#00df82]/20 transition-all hover:scale-[1.02] active:scale-[0.98] font-tech uppercase tracking-wide"
+              className="px-4 py-2 rounded-xl bg-[#3058ae] text-white hover:bg-[#2563eb] font-bold text-xs flex items-center gap-1.5 shadow-md shadow-[#3058ae]/25 transition-all hover:scale-[1.02] active:scale-[0.98] font-tech uppercase tracking-wide"
             >
-              <MessageCircle className="w-3.5 h-3.5 text-[#03140d]" />
+              <MessageCircle className="w-3.5 h-3.5 text-white" />
               <span>Chat Admin WA</span>
             </a>
           </div>
@@ -111,12 +111,12 @@ export default function Navbar({ settings }: NavbarProps) {
             <button
               onClick={openCart}
               type="button"
-              className="p-2 rounded-xl text-white bg-[#071911] border border-[#143d2c] relative"
+              className="p-2 rounded-xl text-white bg-[#252629] border border-[#2e3036] relative"
               aria-label="Buka Keranjang"
             >
-              <ShoppingCart className="w-4 h-4 text-[#00df82]" />
+              <ShoppingCart className="w-4 h-4 text-[#60a5fa]" />
               {totalItems > 0 && (
-                <span className="absolute -top-1 -right-1 min-w-[1.1rem] h-[1.1rem] px-1 rounded-full bg-[#00df82] text-[#03140d] font-bold font-price text-[9px] flex items-center justify-center animate-pulse shadow-[0_0_8px_rgba(0,223,130,0.6)]">
+                <span className="absolute -top-1 -right-1 min-w-[1.1rem] h-[1.1rem] px-1 rounded-full bg-[#3058ae] text-white font-bold font-price text-[9px] flex items-center justify-center animate-pulse shadow-[0_0_8px_rgba(48,88,174,0.6)]">
                   {totalItems}
                 </span>
               )}
@@ -124,7 +124,7 @@ export default function Navbar({ settings }: NavbarProps) {
 
             <Link
               href="/admin"
-              className="p-2 rounded-xl text-zinc-400 hover:text-white bg-zinc-900 border border-zinc-800 text-xs"
+              className="p-2 rounded-xl text-zinc-400 hover:text-white bg-[#252629] border border-[#2e3036] text-xs"
               title="Admin"
             >
               <Shield className="w-4 h-4 text-zinc-300" />
@@ -132,7 +132,7 @@ export default function Navbar({ settings }: NavbarProps) {
 
             <button
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              className="p-2 rounded-xl text-zinc-400 hover:text-white bg-zinc-900 border border-zinc-800"
+              className="p-2 rounded-xl text-zinc-400 hover:text-white bg-[#252629] border border-[#2e3036]"
               aria-label="Toggle navigation"
             >
               {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
@@ -143,26 +143,26 @@ export default function Navbar({ settings }: NavbarProps) {
 
       {/* Mobile Menu Dropdown */}
       {mobileMenuOpen && (
-        <div className="md:hidden border-t border-zinc-800 bg-black/95 backdrop-blur-2xl px-4 pt-3 pb-6 space-y-3">
+        <div className="md:hidden border-t border-[#2e3036] bg-[#1c1c21]/95 backdrop-blur-2xl px-4 pt-3 pb-6 space-y-3">
           <div className="space-y-1">
             {navLinks.map((link) => (
               <a
                 key={link.name}
                 href={link.href}
                 onClick={() => setMobileMenuOpen(false)}
-                className="block px-3 py-2 rounded-xl text-sm font-semibold text-zinc-300 hover:bg-zinc-900 hover:text-white transition-colors"
+                className="block px-3 py-2 rounded-xl text-sm font-semibold text-zinc-300 hover:bg-[#252629] hover:text-white transition-colors"
               >
                 {link.name}
               </a>
             ))}
           </div>
 
-          <div className="pt-3 border-t border-zinc-800 flex flex-col gap-2.5">
+          <div className="pt-3 border-t border-[#2e3036] flex flex-col gap-2.5">
             <a
               href={buildWhatsAppConsultUrl(settings.wa_number)}
               target="_blank"
               rel="noopener noreferrer"
-              className="w-full py-2.5 px-4 rounded-xl bg-white text-black font-bold text-center flex items-center justify-center gap-2 text-xs"
+              className="w-full py-2.5 px-4 rounded-xl bg-[#3058ae] text-white font-bold text-center flex items-center justify-center gap-2 text-xs"
             >
               <MessageCircle className="w-4 h-4" />
               <span>Chat Admin WhatsApp</span>
@@ -170,9 +170,9 @@ export default function Navbar({ settings }: NavbarProps) {
             <Link
               href="/admin"
               onClick={() => setMobileMenuOpen(false)}
-              className="w-full py-2 px-4 rounded-xl bg-zinc-900 border border-zinc-800 text-zinc-300 font-semibold text-center flex items-center justify-center gap-2 text-xs"
+              className="w-full py-2 px-4 rounded-xl bg-[#252629] border border-[#2e3036] text-zinc-300 font-semibold text-center flex items-center justify-center gap-2 text-xs"
             >
-              <Shield className="w-4 h-4 text-zinc-400" />
+              <Shield className="w-4 h-4 text-[#60a5fa]" />
               <span>Buka Admin Panel</span>
             </Link>
           </div>

@@ -29,13 +29,13 @@ export default function Hero({
   const safeTotalReviews = (totalReviews && totalReviews > 0) ? totalReviews : 36;
 
   return (
-    <section className="relative overflow-hidden pt-12 pb-20 lg:pt-20 lg:pb-28 border-b border-zinc-800/80 bg-[#060b08]">
+    <section id="hero-section" className="relative overflow-hidden pt-12 pb-20 lg:pt-20 lg:pb-28 border-b border-zinc-800/80 bg-[#060b08]">
       {/* 1. Full-Bleed Singularity Cinematic Background Image (Vivid on Mobile & Desktop) */}
       <div className="absolute inset-0 z-0 pointer-events-none select-none overflow-hidden">
         <img
           src="/singularity-hero.jpg"
           alt="Singularity Event Horizon Background"
-          className="w-full h-full object-cover object-[50%_20%] sm:object-right md:object-center opacity-95 contrast-125 brightness-125 sm:brightness-115"
+          className="hero-singularity-img w-full h-full object-cover object-[50%_20%] sm:object-right md:object-center opacity-95 contrast-125 brightness-125 sm:brightness-115 will-change-transform"
         />
 
         {/* Directional Vignette: On mobile top remains translucent so singularity shines vibrantly; on desktop left-to-right vignette */}

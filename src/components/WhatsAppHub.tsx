@@ -17,7 +17,7 @@ export default function WhatsAppHub({ settings }: WhatsAppHubProps) {
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
         {/* Section Header */}
-        <div className="text-center max-w-2xl mx-auto mb-12">
+        <div className="text-center max-w-2xl mx-auto mb-12 gsap-section-header">
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-zinc-900 border border-zinc-700 text-zinc-300 text-xs font-bold mb-3 tracking-widest uppercase">
             <span className="w-2 h-2 rounded-full bg-white" />
             <span>PUSAT KOMUNIKASI RESMI</span>

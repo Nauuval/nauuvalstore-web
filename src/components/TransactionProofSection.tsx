@@ -69,7 +69,7 @@ export default function TransactionProofSection({
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
         {/* Section Header with Actions & Navigation */}
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-8">
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-8 gsap-section-header">
           <div>
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#061e14] border border-[#14422e] text-[#00df82] text-xs font-bold mb-3 tracking-widest uppercase font-mono">
               <ShieldCheck className="w-3.5 h-3.5 text-[#00df82]" />

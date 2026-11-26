@@ -12,6 +12,7 @@ import {
   Check,
   ShoppingCart,
 } from 'lucide-react';
+import { motion, AnimatePresence } from 'motion/react';
 import { StoreSettings } from '@/types';
 import { buildWhatsAppConsultUrl, formatRupiah } from '@/lib/store-service';
 import { useCart } from '@/context/CartContext';
@@ -37,17 +38,30 @@ export default function FloatingWhatsApp({ settings }: FloatingWhatsAppProps) {
   return (
     <>
       {/* Mobile Backdrop when popup is active */}
-      {openPopup && (
-        <div
-          onClick={() => setOpenPopup(false)}
-          className="fixed inset-0 bg-black/60 backdrop-blur-xs z-40 sm:hidden animate-in fade-in duration-200"
-        />
-      )}
+      <AnimatePresence>
+        {openPopup && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            onClick={() => setOpenPopup(false)}
+            className="fixed inset-0 bg-black/60 backdrop-blur-xs z-40 sm:hidden"
+          />
+        )}
+      </AnimatePresence>
 
       <div className="fixed bottom-4 sm:bottom-6 right-3 sm:right-6 z-40 flex flex-col items-end gap-2.5 animate-float-subtle">
         {/* Expandable Mini Hub with Authentic WhatsApp Branding (Distinct & Non-Intrusive) */}
-        {openPopup && (
-          <div className="mb-2 w-[calc(100vw-2rem)] sm:w-80 max-w-sm rounded-2xl bg-[#0a0f0d] border border-[#1b4332] shadow-[0_12px_45px_rgba(0,0,0,0.9),0_0_20px_rgba(37,211,102,0.15)] p-4 text-xs animate-in slide-in-from-bottom-3 duration-200 backdrop-blur-xl relative overflow-hidden">
+        <AnimatePresence>
+          {openPopup && (
+            <motion.div
+              initial={{ opacity: 0, scale: 0.9, y: 15 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.9, y: 15 }}
+              transition={{ type: 'spring', stiffness: 400, damping: 28 }}
+              data-lenis-prevent
+              className="mb-2 w-[calc(100vw-2rem)] sm:w-80 max-w-sm rounded-2xl bg-[#0a0f0d] border border-[#1b4332] shadow-[0_12px_45px_rgba(0,0,0,0.9),0_0_20px_rgba(37,211,102,0.15)] p-4 text-xs backdrop-blur-xl relative overflow-hidden"
+            >
             {/* Top WhatsApp Emerald Accent Line */}
             <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-transparent via-[#25D366] to-transparent opacity-90" />
 
@@ -168,37 +182,47 @@ export default function FloatingWhatsApp({ settings }: FloatingWhatsAppProps) {
                 )}
               </button>
             </div>
-          </div>
-        )}
+            </motion.div>
+          )}
+        </AnimatePresence>
 
         {/* Action Row: Floating Cart Pill (if items exist) + WhatsApp Trigger */}
         <div className="flex items-center gap-2">
           {/* Floating Cart Trigger Pill (Only shows when customer has items in cart) */}
-          {totalItems > 0 && (
-            <button
-              onClick={openCart}
-              type="button"
-              className="flex items-center gap-2 h-11 px-3.5 rounded-full bg-[#081711] border-2 border-[#00df82] text-white shadow-[0_4px_20px_rgba(0,0,0,0.8),0_0_15px_rgba(0,223,130,0.25)] hover:bg-[#0e2c1e] hover:scale-105 active:scale-95 transition-all duration-200 animate-in fade-in slide-in-from-bottom-2"
-              title="Buka Keranjang Pesanan"
-            >
-              <div className="relative">
-                <ShoppingCart className="w-4 h-4 text-[#00df82]" />
-                <span className="absolute -top-1.5 -right-2 px-1 min-w-[1rem] h-4 rounded-full bg-[#00df82] text-black font-bold font-price text-[9px] flex items-center justify-center">
-                  {totalItems}
-                </span>
-              </div>
-              <div className="text-left hidden xs:block">
-                <span className="text-xs font-bold text-white font-price block leading-none">
-                  {formatRupiah(totalPrice)}
-                </span>
-              </div>
-            </button>
-          )}
+          <AnimatePresence>
+            {totalItems > 0 && (
+              <motion.button
+                initial={{ opacity: 0, scale: 0.8, x: 20 }}
+                animate={{ opacity: 1, scale: 1, x: 0 }}
+                exit={{ opacity: 0, scale: 0.8, x: 20 }}
+                whileHover={{ scale: 1.05 }}
+                whileTap={{ scale: 0.95 }}
+                onClick={openCart}
+                type="button"
+                className="flex items-center gap-2 h-11 px-3.5 rounded-full bg-[#081711] border-2 border-[#00df82] text-white shadow-[0_4px_20px_rgba(0,0,0,0.8),0_0_15px_rgba(0,223,130,0.25)] hover:bg-[#0e2c1e] transition-colors"
+                title="Buka Keranjang Pesanan"
+              >
+                <div className="relative">
+                  <ShoppingCart className="w-4 h-4 text-[#00df82]" />
+                  <span className="absolute -top-1.5 -right-2 px-1 min-w-[1rem] h-4 rounded-full bg-[#00df82] text-black font-bold font-price text-[9px] flex items-center justify-center">
+                    {totalItems}
+                  </span>
+                </div>
+                <div className="text-left hidden xs:block">
+                  <span className="text-xs font-bold text-white font-price block leading-none">
+                    {formatRupiah(totalPrice)}
+                  </span>
+                </div>
+              </motion.button>
+            )}
+          </AnimatePresence>
 
           {/* Refined WhatsApp Button: Compact circle on mobile, sleek pill on desktop */}
-          <button
+          <motion.button
+            whileHover={{ scale: 1.05 }}
+            whileTap={{ scale: 0.95 }}
             onClick={() => setOpenPopup(!openPopup)}
-            className="group flex items-center gap-2 h-11 px-2.5 sm:px-3.5 rounded-full bg-[#071911] border-2 border-[#25D366] text-white shadow-[0_4px_22px_rgba(0,0,0,0.85),0_0_16px_rgba(37,211,102,0.25)] hover:bg-[#0c291c] hover:scale-105 active:scale-95 transition-all duration-300"
+            className="group flex items-center gap-2 h-11 px-2.5 sm:px-3.5 rounded-full bg-[#071911] border-2 border-[#25D366] text-white shadow-[0_4px_22px_rgba(0,0,0,0.85),0_0_16px_rgba(37,211,102,0.25)] hover:bg-[#0c291c] transition-colors"
             aria-label="Pusat Bantuan WhatsApp Resmi"
           >
             {/* WhatsApp Green Icon Circle */}
@@ -226,7 +250,7 @@ export default function FloatingWhatsApp({ settings }: FloatingWhatsAppProps) {
                 <ChevronUp className="w-3.5 h-3.5 group-hover:-translate-y-0.5 transition-transform" />
               )}
             </div>
-          </button>
+          </motion.button>
         </div>
       </div>
     </>

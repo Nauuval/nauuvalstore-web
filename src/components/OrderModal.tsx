@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { X, MessageCircle, Copy, Check, Zap, ShoppingCart, Plus, Minus } from 'lucide-react';
+import { motion, AnimatePresence } from 'motion/react';
 import { Product, StoreSettings } from '@/types';
 import { buildWhatsAppOrderUrl, formatRupiah } from '@/lib/store-service';
 import { useCart } from '@/context/CartContext';
@@ -60,8 +61,25 @@ export default function OrderModal({ product, settings, isOpen, onClose }: Order
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-md animate-in fade-in duration-200">
-      <div className="relative w-full max-w-lg rounded-2xl bg-[#09130f] border border-[#173e2d] shadow-2xl p-6 sm:p-7">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+      {/* Backdrop */}
+      <motion.div
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        exit={{ opacity: 0 }}
+        onClick={onClose}
+        className="fixed inset-0 bg-black/85 backdrop-blur-md"
+      />
+
+      {/* Modal Dialog with Spring Pop */}
+      <motion.div
+        initial={{ opacity: 0, scale: 0.92, y: 20 }}
+        animate={{ opacity: 1, scale: 1, y: 0 }}
+        exit={{ opacity: 0, scale: 0.92, y: 20 }}
+        transition={{ type: 'spring', stiffness: 420, damping: 28 }}
+        data-lenis-prevent
+        className="relative w-full max-w-lg rounded-2xl bg-[#09130f] border border-[#173e2d] shadow-2xl p-6 sm:p-7 z-10 max-h-[90vh] overflow-y-auto"
+      >
         {/* Close Button */}
         <button
           onClick={onClose}
@@ -259,7 +277,7 @@ export default function OrderModal({ product, settings, isOpen, onClose }: Order
             </button>
           </div>
         </div>
-      </div>
+      </motion.div>
     </div>
   );
 }

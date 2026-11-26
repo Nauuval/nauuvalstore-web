@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { Flame, ChevronLeft, ChevronRight, Sparkles, Pause, Play } from 'lucide-react';
+import { motion, AnimatePresence } from 'motion/react';
 import { Product } from '@/types';
 import ProductCard from './ProductCard';
 
@@ -125,24 +126,28 @@ export default function PromoCarousel({
 
           {total > itemsPerView && (
             <div className="flex items-center gap-1 ml-1">
-              <button
+              <motion.button
+                whileHover={{ scale: 1.08 }}
+                whileTap={{ scale: 0.92 }}
                 type="button"
                 onClick={handlePrev}
-                className="w-8 h-8 rounded-lg bg-zinc-900 border border-zinc-700/80 hover:border-[#00df82] hover:bg-zinc-800 text-zinc-300 hover:text-white flex items-center justify-center transition-all active:scale-95 shadow-sm"
+                className="w-8 h-8 rounded-lg bg-zinc-900 border border-zinc-700/80 hover:border-[#00df82] hover:bg-zinc-800 text-zinc-300 hover:text-white flex items-center justify-center transition-colors shadow-sm"
                 aria-label="Promo Sebelumnya"
                 title="Lihat promo sebelumnya"
               >
                 <ChevronLeft className="w-4 h-4 text-[#00df82]" />
-              </button>
-              <button
+              </motion.button>
+              <motion.button
+                whileHover={{ scale: 1.08 }}
+                whileTap={{ scale: 0.92 }}
                 type="button"
                 onClick={handleNext}
-                className="w-8 h-8 rounded-lg bg-zinc-900 border border-zinc-700/80 hover:border-[#00df82] hover:bg-zinc-800 text-zinc-300 hover:text-white flex items-center justify-center transition-all active:scale-95 shadow-sm"
+                className="w-8 h-8 rounded-lg bg-zinc-900 border border-zinc-700/80 hover:border-[#00df82] hover:bg-zinc-800 text-zinc-300 hover:text-white flex items-center justify-center transition-colors shadow-sm"
                 aria-label="Promo Selanjutnya"
                 title="Lihat promo selanjutnya"
               >
                 <ChevronRight className="w-4 h-4 text-[#00df82]" />
-              </button>
+              </motion.button>
             </div>
           )}
         </div>

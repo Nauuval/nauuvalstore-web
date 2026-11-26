@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from 'next';
 import './globals.css';
 import JsonLd from '@/components/JsonLd';
 import { CartProvider } from '@/context/CartContext';
+import SmoothScrollProvider from '@/components/SmoothScrollProvider';
 
 export const metadata: Metadata = {
   title: 'Nauuvalstore | Joki & Kebutuhan Roblox Fisch & Blox Fruit Terpercaya',
@@ -89,10 +90,12 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="id" className="dark scroll-smooth">
+    <html lang="id" className="dark">
       <body className="min-h-screen bg-[#060b08] text-zinc-100 antialiased selection:bg-[#00df82] selection:text-[#03140d]">
         <JsonLd />
-        <CartProvider>{children}</CartProvider>
+        <SmoothScrollProvider>
+          <CartProvider>{children}</CartProvider>
+        </SmoothScrollProvider>
       </body>
     </html>
   );

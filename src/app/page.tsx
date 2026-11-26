@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useState, useMemo } from 'react';
+import { AnimatePresence } from 'motion/react';
 import Navbar from '@/components/Navbar';
 import AnnouncementBar from '@/components/AnnouncementBar';
 import Hero from '@/components/Hero';
@@ -14,6 +15,7 @@ import Footer from '@/components/Footer';
 import FloatingWhatsApp from '@/components/FloatingWhatsApp';
 import OrderModal from '@/components/OrderModal';
 import CartDrawer from '@/components/CartDrawer';
+import GsapScrollEffects from '@/components/GsapScrollEffects';
 import { Product, StoreSettings, TransactionProof } from '@/types';
 import {
   getProducts,
@@ -110,6 +112,9 @@ export default function HomePage() {
 
   return (
     <main className="min-h-screen flex flex-col bg-[#08090d] text-zinc-100 relative overflow-hidden">
+      {/* GSAP & ScrollTrigger Animations Controller */}
+      <GsapScrollEffects />
+
       {/* Top Announcement Bar */}
       <AnnouncementBar
         text={settings.announcement}
@@ -161,15 +166,19 @@ export default function HomePage() {
       <FloatingWhatsApp settings={settings} />
 
       {/* Order Modal with Roblox Username & WhatsApp forwarder */}
-      <OrderModal
-        product={selectedProduct}
-        settings={settings}
-        isOpen={isModalOpen}
-        onClose={() => {
-          setIsModalOpen(false);
-          setSelectedProduct(null);
-        }}
-      />
+      <AnimatePresence>
+        {isModalOpen && (
+          <OrderModal
+            product={selectedProduct}
+            settings={settings}
+            isOpen={isModalOpen}
+            onClose={() => {
+              setIsModalOpen(false);
+              setSelectedProduct(null);
+            }}
+          />
+        )}
+      </AnimatePresence>
 
       {/* Multi-item Shopping Cart Drawer */}
       <CartDrawer settings={settings} />

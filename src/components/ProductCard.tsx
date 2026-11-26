@@ -2,6 +2,7 @@
 
 import React from 'react';
 import { MessageCircle, Flame, ArrowRight, ShoppingCart } from 'lucide-react';
+import { motion } from 'motion/react';
 import { Product } from '@/types';
 import { formatRupiah } from '@/lib/store-service';
 import { useCart } from '@/context/CartContext';
@@ -31,8 +32,10 @@ export default function ProductCard({ product, onOrder }: ProductCardProps) {
       : 0;
 
   return (
-    <div
-      className={`metallic-card rounded-2xl p-5 flex flex-col justify-between group relative transition-all duration-300 overflow-hidden hover:scale-[1.015] hover:shadow-[0_10px_30px_-5px_rgba(0,223,130,0.18)] ${
+    <motion.div
+      whileHover={{ y: -6, scale: 1.015, transition: { type: 'spring', stiffness: 350, damping: 22 } }}
+      whileTap={{ scale: 0.985 }}
+      className={`metallic-card rounded-2xl p-5 flex flex-col justify-between group relative transition-colors duration-300 overflow-hidden hover:shadow-[0_12px_35px_-5px_rgba(0,223,130,0.22)] ${
         isPromo ? 'promo-lime-border shadow-[0_0_20px_rgba(0,223,130,0.22)]' : ''
       }`}
     >
@@ -122,34 +125,38 @@ export default function ProductCard({ product, onOrder }: ProductCardProps) {
 
         {/* Action Buttons: Dual Action Grid (Add to Cart + Direct Buy) */}
         <div className="grid grid-cols-2 gap-2">
-          <button
+          <motion.button
+            whileHover={{ scale: 1.02 }}
+            whileTap={{ scale: 0.95 }}
             onClick={() => promptAddToCart(product)}
             disabled={isOutOfStock}
             type="button"
-            className="py-2.5 px-2 rounded-xl border border-[#1b4332] bg-[#071911] hover:bg-[#0e2c1e] hover:border-[#00df82]/60 text-zinc-200 hover:text-white font-tech text-xs font-bold flex items-center justify-center gap-1.5 transition-all active:scale-95 disabled:opacity-35 disabled:pointer-events-none"
+            className="py-2.5 px-2 rounded-xl border border-[#1b4332] bg-[#071911] hover:bg-[#0e2c1e] hover:border-[#00df82]/60 text-zinc-200 hover:text-white font-tech text-xs font-bold flex items-center justify-center gap-1.5 transition-colors disabled:opacity-35 disabled:pointer-events-none"
             title="Tentukan jumlah & tambah ke keranjang"
           >
             <ShoppingCart className="w-3.5 h-3.5 text-[#00df82]" />
             <span className="truncate">+ Keranjang</span>
-          </button>
+          </motion.button>
 
-          <button
+          <motion.button
+            whileHover={{ scale: 1.02 }}
+            whileTap={{ scale: 0.95 }}
             onClick={() => onOrder(product)}
             disabled={isOutOfStock}
             type="button"
-            className={`py-2.5 px-2.5 rounded-xl font-bold text-xs flex items-center justify-center gap-1.5 transition-all shadow-md font-tech tracking-wider uppercase active:scale-95 ${
+            className={`py-2.5 px-2.5 rounded-xl font-bold text-xs flex items-center justify-center gap-1.5 transition-colors shadow-md font-tech tracking-wider uppercase ${
               isOutOfStock
                 ? 'bg-zinc-900 text-zinc-600 cursor-not-allowed border border-zinc-800'
                 : isPromo
-                ? 'bg-[#00df82] hover:bg-[#00c774] text-[#03140d] shadow-[#00df82]/30 hover:scale-[1.01]'
-                : 'bg-[#00df82] text-[#03140d] hover:bg-[#00c774] hover:scale-[1.01]'
+                ? 'bg-[#00df82] hover:bg-[#00c774] text-[#03140d] shadow-[#00df82]/30'
+                : 'bg-[#00df82] text-[#03140d] hover:bg-[#00c774]'
             }`}
           >
             <span className="truncate">Beli Langsung</span>
             <ArrowRight className="w-3.5 h-3.5 shrink-0" />
-          </button>
+          </motion.button>
         </div>
       </div>
-    </div>
+    </motion.div>
   );
 }

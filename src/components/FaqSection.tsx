@@ -59,7 +59,7 @@ export default function FaqSection() {
     <section id="faq" className="py-14 sm:py-20 relative bg-[#060b08] border-b border-[#143224]">
       <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
         {/* Header */}
-        <div className="text-center max-w-2xl mx-auto mb-10">
+        <div className="text-center max-w-2xl mx-auto mb-10 gsap-section-header">
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#061e14] border border-[#14422e] text-[#00df82] text-xs font-bold mb-3 tracking-widest uppercase font-mono">
             <HelpCircle className="w-3.5 h-3.5 text-[#00df82]" />
             <span>PUSAT BANTUAN & FAQ</span>

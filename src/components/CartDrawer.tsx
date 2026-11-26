@@ -13,6 +13,7 @@ import {
   ArrowRight,
   ShieldCheck,
 } from 'lucide-react';
+import { motion, AnimatePresence } from 'motion/react';
 import { useCart } from '@/context/CartContext';
 import { StoreSettings } from '@/types';
 import { formatRupiah, buildWhatsAppCartOrderUrl } from '@/lib/store-service';
@@ -96,18 +97,28 @@ export default function CartDrawer({ settings }: CartDrawerProps) {
     }
   };
 
-  if (!isCartOpen) return null;
-
   return (
-    <div className="fixed inset-0 z-50 overflow-hidden">
-      {/* Backdrop */}
-      <div
-        onClick={closeCart}
-        className="absolute inset-0 bg-black/75 backdrop-blur-sm transition-opacity animate-in fade-in duration-200"
-      />
+    <AnimatePresence>
+      {isCartOpen && (
+        <div className="fixed inset-0 z-50 overflow-hidden">
+          {/* Backdrop */}
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            onClick={closeCart}
+            className="absolute inset-0 bg-black/75 backdrop-blur-sm"
+          />
 
-      <div className="fixed inset-y-0 right-0 max-w-full flex pl-6 sm:pl-10">
-        <div className="w-screen max-w-md bg-[#080d0a] border-l border-[#133c2a] shadow-2xl flex flex-col animate-in slide-in-from-right duration-300 relative text-zinc-100">
+          <div className="fixed inset-y-0 right-0 max-w-full flex pl-6 sm:pl-10">
+            <motion.div
+              initial={{ x: '100%' }}
+              animate={{ x: 0 }}
+              exit={{ x: '100%' }}
+              transition={{ type: 'spring', damping: 30, stiffness: 350 }}
+              data-lenis-prevent
+              className="w-screen max-w-md bg-[#080d0a] border-l border-[#133c2a] shadow-2xl flex flex-col relative text-zinc-100"
+            >
           {/* Header */}
           <div className="p-4 sm:p-5 border-b border-[#143d2c] flex items-center justify-between bg-[#050a07]">
             <div className="flex items-center gap-2.5">
@@ -312,8 +323,10 @@ export default function CartDrawer({ settings }: CartDrawerProps) {
               </div>
             </div>
           )}
-        </div>
+        </motion.div>
       </div>
     </div>
+  )}
+</AnimatePresence>
   );
 }

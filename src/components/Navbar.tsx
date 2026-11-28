@@ -30,8 +30,8 @@ export default function Navbar({ settings }: NavbarProps) {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex items-center justify-between h-16 sm:h-20">
           {/* Logo & Brand */}
-          <Link href="/" className="flex items-center gap-3 group">
-            <div className="relative w-10 h-10 sm:w-12 sm:h-12 rounded-xl bg-[#252629] border border-[#2e3036] p-1 flex items-center justify-center overflow-hidden group-hover:border-[#3058ae] transition-colors">
+          <Link href="/" className="flex items-center gap-2 sm:gap-3 group shrink min-w-0">
+            <div className="relative w-8 h-8 xs:w-9 xs:h-9 sm:w-12 sm:h-12 rounded-xl bg-[#252629] border border-[#2e3036] p-1 flex items-center justify-center overflow-hidden group-hover:border-[#3058ae] transition-colors shrink-0">
               <img
                 src="/logo-store.png"
                 alt="nauuvalstore logo"
@@ -39,16 +39,16 @@ export default function Navbar({ settings }: NavbarProps) {
               />
             </div>
 
-            <div>
-              <div className="flex items-center gap-2">
-                <span className="font-black text-lg sm:text-xl tracking-tight text-white font-mono uppercase group-hover:text-blue-400 transition-colors">
+            <div className="min-w-0">
+              <div className="flex items-center gap-1.5">
+                <span className="font-black text-sm xs:text-base sm:text-xl tracking-tight text-white font-mono uppercase group-hover:text-blue-400 transition-colors truncate">
                   {settings.store_name || 'nauuvalstore'}
                 </span>
-                <span className="text-[10px] px-1.5 py-0.5 rounded bg-[#1c1c1f] border border-[#3058ae]/50 text-[#60a5fa] font-bold font-tech uppercase tracking-wider hidden sm:inline-block">
+                <span className="text-[9px] px-1.5 py-0.2 rounded bg-[#1c1c1f] border border-[#3058ae]/50 text-[#60a5fa] font-bold font-tech uppercase tracking-wider hidden sm:inline-block">
                   OFFICIAL
                 </span>
               </div>
-              <p className="text-[10px] text-zinc-400 font-semibold tracking-wider uppercase">
+              <p className="text-[9px] sm:text-[10px] text-zinc-400 font-semibold tracking-wider uppercase truncate hidden xs:block">
                 {settings.tagline || 'TERMURAH - TERCEPAT - TERPERCAYA'}
               </p>
             </div>
@@ -112,8 +112,8 @@ export default function Navbar({ settings }: NavbarProps) {
             </a>
           </div>
 
-          {/* Mobile Header Elements (Target 44x44px for accessibility) */}
-          <div className="flex md:hidden items-center gap-1.5">
+          {/* Mobile Header Elements (Target 40-44px for ergonomics & spacious layout) */}
+          <div className="flex md:hidden items-center gap-1.5 shrink-0">
             {/* Mobile Currency Switcher */}
             <CurrencySwitcher />
 
@@ -121,7 +121,7 @@ export default function Navbar({ settings }: NavbarProps) {
             <button
               onClick={openCart}
               type="button"
-              className="w-11 h-11 rounded-xl text-white bg-[#252629] border border-[#2e3036] relative flex items-center justify-center cursor-pointer active:scale-95 transition-transform"
+              className="w-10 h-10 rounded-xl text-white bg-[#252629] border border-[#2e3036] relative flex items-center justify-center cursor-pointer active:scale-95 transition-transform"
               aria-label={`Buka Keranjang Pesanan (${totalItems} item)`}
             >
               <ShoppingCart className="w-4 h-4 text-[#60a5fa]" aria-hidden="true" />
@@ -132,18 +132,9 @@ export default function Navbar({ settings }: NavbarProps) {
               )}
             </button>
 
-            <Link
-              href="/admin"
-              className="w-11 h-11 rounded-xl text-zinc-400 hover:text-white bg-[#252629] border border-[#2e3036] flex items-center justify-center cursor-pointer active:scale-95 transition-transform text-xs"
-              title="Admin"
-              aria-label="Buka Admin Panel"
-            >
-              <Shield className="w-4 h-4 text-zinc-300" aria-hidden="true" />
-            </Link>
-
             <button
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              className="w-11 h-11 rounded-xl text-zinc-400 hover:text-white bg-[#252629] border border-[#2e3036] flex items-center justify-center cursor-pointer active:scale-95 transition-transform"
+              className="w-10 h-10 rounded-xl text-zinc-400 hover:text-white bg-[#252629] border border-[#2e3036] flex items-center justify-center cursor-pointer active:scale-95 transition-transform"
               aria-label={mobileMenuOpen ? 'Tutup navigasi menu' : 'Buka navigasi menu'}
             >
               {mobileMenuOpen ? <X className="w-5 h-5" aria-hidden="true" /> : <Menu className="w-5 h-5" aria-hidden="true" />}

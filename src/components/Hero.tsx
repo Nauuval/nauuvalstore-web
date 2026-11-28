@@ -108,12 +108,15 @@ export default function Hero({
             </div>
           </div>
 
-          {/* Main Headline - Bold & Assertive Sci-Fi Gaming Font (Requested by User) */}
-          <h1 className="text-4xl sm:text-6xl lg:text-7xl xl:text-8xl font-black tracking-wider text-white uppercase font-brand-bold leading-none drop-shadow-[0_4px_30px_rgba(0,0,0,0.95)]">
+          {/* Main Headline - Bold, Crisp & Guaranteed Single-Line Fit on Mobile & Desktop */}
+          <h1
+            className="text-[1.75rem] min-[380px]:text-[2rem] sm:text-5xl lg:text-[3.25rem] xl:text-[3.75rem] font-black tracking-tight sm:tracking-normal text-white uppercase font-brand-bold leading-none drop-shadow-[0_4px_30px_rgba(0,0,0,0.95)] whitespace-nowrap overflow-hidden text-ellipsis"
+            style={{ textWrap: 'nowrap' }}
+          >
             {settings.store_name?.toUpperCase() || 'NAUUVALSTORE'}
           </h1>
 
-          <p className="mt-4 text-base sm:text-lg font-bold tracking-wider text-zinc-200 uppercase font-tech">
+          <p className="mt-3 sm:mt-4 text-xs sm:text-base md:text-lg font-bold tracking-normal sm:tracking-wider text-zinc-200 uppercase font-tech leading-snug">
             Joki &amp; Kebutuhan Roblox Fisch &amp; Blox Fruit
           </p>
 

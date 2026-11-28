@@ -39,16 +39,16 @@ export default function CurrencySwitcher({
         aria-haspopup="listbox"
         aria-expanded={isOpen}
         aria-label={`Pilih Mata Uang: Saat ini ${activeConfig.name}`}
-        className="h-10 sm:h-11 px-2.5 sm:px-3 rounded-xl bg-[#232428] hover:bg-[#2e3036] border border-[#2e3036] hover:border-[#3058ae]/60 text-white flex items-center gap-1.5 sm:gap-2 transition-colors cursor-pointer select-none"
+        className="h-10 px-2 sm:px-2.5 rounded-xl bg-[#232428] hover:bg-[#2e3036] border border-[#2e3036] hover:border-[#3058ae]/60 text-white flex items-center gap-1 sm:gap-1.5 transition-colors cursor-pointer select-none text-xs"
       >
         <span className="text-sm leading-none" role="img" aria-label={activeConfig.name}>
           {activeConfig.flag}
         </span>
-        <span className="text-xs font-bold font-mono text-zinc-100">
+        <span className="font-bold font-mono text-zinc-100 text-[11px] sm:text-xs">
           {activeConfig.code}
         </span>
         <ChevronDown
-          className={`w-3.5 h-3.5 text-zinc-400 transition-transform ${
+          className={`w-3 h-3 text-zinc-400 transition-transform ${
             isOpen ? 'rotate-180 text-[#60a5fa]' : ''
           }`}
           aria-hidden="true"

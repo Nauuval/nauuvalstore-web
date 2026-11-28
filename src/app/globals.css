@@ -39,11 +39,9 @@ body {
 h1,
 h2,
 h3,
-h4,
-.font-brand-bold {
+h4 {
   overflow-wrap: break-word;
   min-width: 0;
-  text-wrap: balance;
 }
 
 /* UI/UX Pro Max: Touch & Interaction standards (elimination of 300ms tap delay) */
@@ -230,11 +228,11 @@ html.lenis body {
   animation: radar-blip-fast 1.3s cubic-bezier(0, 0.2, 0.8, 1) infinite;
 }
 
-/* Bold & Assertive Sci-Fi Gaming Headline (Requested by User) */
+/* Bold & Assertive Sci-Fi Gaming Headline (Calibrated letter-spacing for single-line fit) */
 .font-brand-bold {
   font-family: var(--font-display);
   font-weight: 900;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.01em;
 }
 
 /* Modern High-Tech Gaming & Esport Font: Chakra Petch + Space Grotesk (Sleek, sharp, clean tech aesthetics) */

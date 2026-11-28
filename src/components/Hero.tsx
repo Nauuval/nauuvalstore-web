@@ -95,6 +95,17 @@ export default function Hero({
               <span className="w-1.5 h-1.5 rounded-full bg-[#3058ae]" />
               <span>{settings.tagline || 'Termurah • Tercepat • Terpercaya'}</span>
             </div>
+
+            {/* Regional Support Cross-Border QR Badge */}
+            <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#232428]/80 border border-[#2e3036] text-xs font-semibold backdrop-blur-md">
+              <span className="text-xs">🌏</span>
+              <span className="text-zinc-300 font-mono text-[11px]">
+                🇮🇩 ID • 🇲🇾 MY • 🇸🇬 SG • 🇹🇭 TH
+              </span>
+              <span className="text-[10px] text-[#60a5fa] font-bold font-mono">
+                Cross-Border QR
+              </span>
+            </div>
           </div>
 
           {/* Main Headline - Bold & Assertive Sci-Fi Gaming Font (Requested by User) */}

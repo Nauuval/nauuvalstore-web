@@ -20,7 +20,7 @@ export default function HowToOrder() {
     {
       step: '03',
       title: 'Konfirmasi Pembayaran',
-      description: 'Admin memberikan nomor rekening / QRIS instan resmi. Pembayaran aman & verifikasi cepat.',
+      description: 'Admin memberikan QRIS resmi (Mendukung bank lokal Indonesia & Cross-Border QR: Malaysia DuitNow/TNG, Singapore NETS, Thailand PromptPay).',
       icon: CreditCard,
     },
     {
@@ -77,6 +77,28 @@ export default function HowToOrder() {
               </div>
             );
           })}
+        </div>
+
+        {/* Regional Cross-Border QR Highlight Card */}
+        <div className="mt-8 p-4 sm:p-5 rounded-2xl bg-[#232428] border border-[#2e3036] flex flex-col sm:flex-row items-center justify-between gap-4">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-[#3058ae]/20 border border-[#3058ae]/40 text-[#60a5fa] flex items-center justify-center shrink-0 text-xl">
+              🌏
+            </div>
+            <div>
+              <span className="font-bold text-white text-xs sm:text-sm block">
+                Menerima Pembayaran Cross-Border QR Lintas Negara
+              </span>
+              <span className="text-zinc-400 text-[11px] block mt-0.5">
+                🇲🇾 Malaysia (DuitNow / Maybank / TNG) • 🇸🇬 Singapore (NETS / DBS PayLah) • 🇹🇭 Thailand (PromptPay)
+              </span>
+            </div>
+          </div>
+          <div className="flex items-center gap-2 self-start sm:self-auto shrink-0">
+            <span className="px-3 py-1.5 rounded-full bg-[#3058ae]/20 border border-[#3058ae]/40 text-[#60a5fa] font-mono text-[11px] font-bold">
+              Konversi Instan via App Bank Lokal Anda
+            </span>
+          </div>
         </div>
       </div>
     </section>

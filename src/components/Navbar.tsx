@@ -7,6 +7,7 @@ import { MessageCircle, Shield, Menu, X, ArrowUpRight, ShoppingCart } from 'luci
 import { StoreSettings } from '@/types';
 import { buildWhatsAppConsultUrl } from '@/lib/store-service';
 import { useCart } from '@/context/CartContext';
+import CurrencySwitcher from '@/components/CurrencySwitcher';
 
 interface NavbarProps {
   settings: StoreSettings;
@@ -68,7 +69,10 @@ export default function Navbar({ settings }: NavbarProps) {
           </div>
 
           {/* Action Buttons */}
-          <div className="hidden sm:flex items-center gap-3">
+          <div className="hidden sm:flex items-center gap-2.5">
+            {/* Currency Switcher (IDR / MYR / SGD) */}
+            <CurrencySwitcher />
+
             {/* Shopping Cart Button */}
             <button
               onClick={openCart}
@@ -109,7 +113,10 @@ export default function Navbar({ settings }: NavbarProps) {
           </div>
 
           {/* Mobile Header Elements (Target 44x44px for accessibility) */}
-          <div className="flex md:hidden items-center gap-2">
+          <div className="flex md:hidden items-center gap-1.5">
+            {/* Mobile Currency Switcher */}
+            <CurrencySwitcher />
+
             {/* Mobile Cart Trigger */}
             <button
               onClick={openCart}

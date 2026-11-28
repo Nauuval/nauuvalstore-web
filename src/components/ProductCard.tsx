@@ -6,6 +6,7 @@ import { motion } from 'motion/react';
 import { Product } from '@/types';
 import { formatRupiah } from '@/lib/store-service';
 import { useCart } from '@/context/CartContext';
+import { useCurrency } from '@/context/CurrencyContext';
 
 interface ProductCardProps {
   product: Product;
@@ -14,6 +15,7 @@ interface ProductCardProps {
 
 export default function ProductCard({ product, onOrder }: ProductCardProps) {
   const { promptAddToCart } = useCart();
+  const { formatPrice, formatDualPrice } = useCurrency();
   const isOutOfStock = product.stock <= 0;
   const isLowStock = product.stock > 0 && product.stock <= 3;
 
@@ -105,22 +107,32 @@ export default function ProductCard({ product, onOrder }: ProductCardProps) {
         <div>
           {isPromo && product.original_price && (
             <div className="flex items-center gap-1 sm:gap-1.5 text-[9px] sm:text-xs text-zinc-500 font-mono mb-0.5">
-              <span className="line-through">{formatRupiah(product.original_price)}</span>
+              <span className="line-through">{formatPrice(product.original_price)}</span>
               {savingsAmount > 0 && (
                 <span className="text-[8px] sm:text-[11px] font-bold text-white bg-[#3058ae] px-1 py-0.5 rounded font-tech">
-                  Hemat {formatRupiah(savingsAmount)}
+                  Hemat {formatPrice(savingsAmount)}
                 </span>
               )}
             </div>
           )}
-          {/* Price displayed in crisp precision font (JetBrains Mono) */}
-          <div
-            className={`text-base sm:text-2xl font-bold font-price tracking-tight ${
-              isPromo ? 'text-[#60a5fa] drop-shadow-[0_0_10px_rgba(48,88,174,0.45)]' : 'text-white'
-            }`}
-          >
-            {formatRupiah(product.price)}
-          </div>
+          {/* Price displayed in crisp precision font with dual currency conversion */}
+          {(() => {
+            const dual = formatDualPrice(product.price);
+            return (
+              <div className="flex items-baseline gap-1.5 flex-wrap">
+                <span
+                  className={`text-base sm:text-2xl font-bold font-price tracking-tight ${
+                    isPromo ? 'text-[#60a5fa] drop-shadow-[0_0_10px_rgba(48,88,174,0.45)]' : 'text-white'
+                  }`}
+                >
+                  {dual.main}
+                </span>
+                <span className="text-[10px] sm:text-xs text-zinc-400 font-mono">
+                  {dual.sub}
+                </span>
+              </div>
+            );
+          })()}
         </div>
 
         {/* Action Buttons: Dual Action Grid (Add to Cart + Direct Buy) */}

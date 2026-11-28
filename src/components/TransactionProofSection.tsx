@@ -74,6 +74,8 @@ export default function TransactionProofSection({
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#252629] border border-[#2e3036] text-[#60a5fa] text-xs font-semibold mb-3">
               <ShieldCheck className="w-3.5 h-3.5 text-[#60a5fa]" />
               <span>Testimoni &amp; Bukti Transaksi</span>
+              <span className="text-zinc-600">•</span>
+              <span className="text-zinc-400 font-mono text-[11px]">🇮🇩 🇲🇾 🇸🇬 Verified Buyers</span>
             </div>
             <h2 className="text-3xl sm:text-4xl font-black text-white uppercase tracking-tight font-mono">
               Bukti Transaksi & Ulasan

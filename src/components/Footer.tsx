@@ -112,7 +112,7 @@ export default function Footer({ settings }: FooterProps) {
               </p>
               <p className="flex justify-between">
                 <span>Metode Bayar:</span>
-                <span className="text-zinc-200">QRIS / E-Wallet / Bank</span>
+                <span className="text-zinc-200">QRIS (ID, MY, SG, TH) • Bank</span>
               </p>
             </div>
           </div>

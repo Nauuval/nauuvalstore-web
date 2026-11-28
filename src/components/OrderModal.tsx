@@ -6,6 +6,7 @@ import { motion, AnimatePresence } from 'motion/react';
 import { Product, StoreSettings } from '@/types';
 import { buildWhatsAppOrderUrl, formatRupiah } from '@/lib/store-service';
 import { useCart } from '@/context/CartContext';
+import { useCurrency } from '@/context/CurrencyContext';
 
 interface OrderModalProps {
   product: Product | null;
@@ -16,8 +17,18 @@ interface OrderModalProps {
 
 export default function OrderModal({ product, settings, isOpen, onClose }: OrderModalProps) {
   const { addToCart } = useCart();
+  const { currency, formatPrice } = useCurrency();
   const [quantity, setQuantity] = useState<number>(1);
   const [copied, setCopied] = useState(false);
+  const [paymentRegion, setPaymentRegion] = useState<'ID' | 'MY' | 'SG' | 'TH'>(
+    currency === 'MYR' ? 'MY' : currency === 'SGD' ? 'SG' : 'ID'
+  );
+
+  // Sync region if currency changes
+  useEffect(() => {
+    if (currency === 'MYR') setPaymentRegion('MY');
+    else if (currency === 'SGD') setPaymentRegion('SG');
+  }, [currency]);
 
   // Reset quantity when modal opens with a product
   useEffect(() => {
@@ -34,13 +45,36 @@ export default function OrderModal({ product, settings, isOpen, onClose }: Order
   );
 
   const totalPrice = product.price * quantity;
-  const orderUrl = buildWhatsAppOrderUrl(settings.wa_number, product, { quantity });
+
+  const regionLabels = {
+    ID: 'Indonesia (QRIS / Bank / E-Wallet)',
+    MY: 'Malaysia (Cross-Border QR DuitNow / Maybank / TNG)',
+    SG: 'Singapore (Cross-Border QR NETS / DBS / PayNow)',
+    TH: 'Thailand (Cross-Border QR PromptPay)',
+  };
+
+  const convertedTotalText =
+    paymentRegion === 'MY' || currency === 'MYR'
+      ? `Estimasi: ± ${formatPrice(totalPrice, 'MYR')}`
+      : paymentRegion === 'SG' || currency === 'SGD'
+      ? `Estimasi: ± ${formatPrice(totalPrice, 'SGD')}`
+      : undefined;
+
+  const orderUrl = buildWhatsAppOrderUrl(settings.wa_number, product, {
+    quantity,
+    paymentRegion: regionLabels[paymentRegion],
+    convertedPriceText: convertedTotalText,
+  });
 
   const handleCopy = () => {
     const finalSinglePrice = formatRupiah(product.price);
     const discountText = isPromo && product.original_price
       ? ` (Diskon Promo dari ${formatRupiah(product.original_price)})`
       : '';
+
+    const totalLine = convertedTotalText
+      ? `- Total Pembayaran: ${formatRupiah(totalPrice)} (${convertedTotalText})`
+      : `- Total Pembayaran: ${formatRupiah(totalPrice)}`;
 
     const text = [
       `Halo Admin Nauuvalstore, saya ingin order:`,
@@ -50,9 +84,10 @@ export default function OrderModal({ product, settings, isOpen, onClose }: Order
       `- Kategori: ${product.category}`,
       `- Harga Satuan: ${finalSinglePrice}${discountText}`,
       `- Jumlah Pembelian: ${quantity}x`,
-      `- Total Pembayaran: ${formatRupiah(totalPrice)}`,
+      totalLine,
+      `- Metode / Asal Bayar: ${regionLabels[paymentRegion]}`,
       ``,
-      `Apakah pesanan ini bisa diproses sekarang? Terima kasih.`,
+      `Apakah pesanan ini bisa diproses sekarang? Mohon info kode QR untuk pembayaran. Terima kasih.`,
     ].join('\n');
 
     navigator.clipboard.writeText(text);
@@ -210,6 +245,79 @@ export default function OrderModal({ product, settings, isOpen, onClose }: Order
             </div>
           </div>
 
+          {/* Asal Negara & Metode Bayar */}
+          <div>
+            <label className="block font-bold text-zinc-300 mb-2 uppercase flex items-center justify-between">
+              <span>Metode Bayar / Asal Negara:</span>
+              <span className="text-[10px] text-[#60a5fa] font-mono">Cross-Border QR Ready</span>
+            </label>
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                onClick={() => setPaymentRegion('ID')}
+                className={`p-2 rounded-xl border text-left flex items-center gap-2 transition-colors cursor-pointer ${
+                  paymentRegion === 'ID'
+                    ? 'border-[#3058ae] bg-[#3058ae]/20 text-white font-bold'
+                    : 'border-[#2e3036] bg-[#232428] text-zinc-300 hover:text-white'
+                }`}
+              >
+                <span className="text-base">🇮🇩</span>
+                <div className="truncate">
+                  <span className="block text-xs font-bold leading-tight">Indonesia</span>
+                  <span className="block text-[10px] text-zinc-400">QRIS / Bank / E-Wallet</span>
+                </div>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setPaymentRegion('MY')}
+                className={`p-2 rounded-xl border text-left flex items-center gap-2 transition-colors cursor-pointer ${
+                  paymentRegion === 'MY'
+                    ? 'border-[#3058ae] bg-[#3058ae]/20 text-white font-bold'
+                    : 'border-[#2e3036] bg-[#232428] text-zinc-300 hover:text-white'
+                }`}
+              >
+                <span className="text-base">🇲🇾</span>
+                <div className="truncate">
+                  <span className="block text-xs font-bold leading-tight">Malaysia</span>
+                  <span className="block text-[10px] text-zinc-400">DuitNow QR / TNG</span>
+                </div>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setPaymentRegion('SG')}
+                className={`p-2 rounded-xl border text-left flex items-center gap-2 transition-colors cursor-pointer ${
+                  paymentRegion === 'SG'
+                    ? 'border-[#3058ae] bg-[#3058ae]/20 text-white font-bold'
+                    : 'border-[#2e3036] bg-[#232428] text-zinc-300 hover:text-white'
+                }`}
+              >
+                <span className="text-base">🇸🇬</span>
+                <div className="truncate">
+                  <span className="block text-xs font-bold leading-tight">Singapore</span>
+                  <span className="block text-[10px] text-zinc-400">NETS QR / DBS PayLah</span>
+                </div>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setPaymentRegion('TH')}
+                className={`p-2 rounded-xl border text-left flex items-center gap-2 transition-colors cursor-pointer ${
+                  paymentRegion === 'TH'
+                    ? 'border-[#3058ae] bg-[#3058ae]/20 text-white font-bold'
+                    : 'border-[#2e3036] bg-[#232428] text-zinc-300 hover:text-white'
+                }`}
+              >
+                <span className="text-base">🇹🇭</span>
+                <div className="truncate">
+                  <span className="block text-xs font-bold leading-tight">Thailand</span>
+                  <span className="block text-[10px] text-zinc-400">PromptPay QR</span>
+                </div>
+              </button>
+            </div>
+          </div>
+
           {/* Subtotal & Total Pembayaran Box */}
           <div className="p-4 rounded-xl bg-[#232428] border border-[#2e3036] flex items-center justify-between">
             <div>
@@ -217,13 +325,18 @@ export default function OrderModal({ product, settings, isOpen, onClose }: Order
                 Total Pembayaran:
               </span>
               <span className="text-xs text-zinc-500 font-mono mt-0.5 block">
-                {quantity}x @ {formatRupiah(product.price)}
+                {quantity}x @ {formatPrice(product.price)}
               </span>
             </div>
             <div className="text-right">
               <span className="text-2xl sm:text-3xl font-bold text-[#60a5fa] font-price block tracking-tight drop-shadow-[0_0_12px_rgba(48,88,174,0.4)]">
-                {formatRupiah(totalPrice)}
+                {formatPrice(totalPrice)}
               </span>
+              {convertedTotalText && (
+                <span className="text-[11px] text-zinc-400 font-mono block mt-0.5">
+                  ({formatRupiah(totalPrice)})
+                </span>
+              )}
             </div>
           </div>
         </div>

@@ -157,8 +157,19 @@ export default function FloatingWhatsApp({ settings }: FloatingWhatsAppProps) {
               </a>
             </div>
 
+            {/* Regional Cross-Border Payment Note */}
+            <div className="mt-2.5 p-2 rounded-xl bg-[#232428] border border-[#2e3036] flex items-center justify-between text-[10px]">
+              <div className="flex items-center gap-1.5 text-zinc-300">
+                <span>🌏</span>
+                <span>Customer Luar Negeri:</span>
+              </div>
+              <span className="text-[#60a5fa] font-mono font-bold">
+                Scan via DuitNow / NETS
+              </span>
+            </div>
+
             {/* Bottom Direct Number Bar */}
-            <div className="mt-3 pt-2.5 border-t border-[#2e3036] flex items-center justify-between">
+            <div className="mt-2.5 pt-2 border-t border-[#2e3036] flex items-center justify-between">
               <div>
                 <span className="text-[9px] text-zinc-500 block uppercase font-mono">NOMOR RESMI:</span>
                 <span className="font-mono font-bold text-white text-xs">

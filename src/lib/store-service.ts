@@ -483,7 +483,13 @@ export function subscribeToProducts(onUpdate: (products: Product[]) => void): ()
 export function buildWhatsAppOrderUrl(
   waNumber: string,
   product: Product,
-  details?: { quantity?: number; username?: string; notes?: string }
+  details?: {
+    quantity?: number;
+    username?: string;
+    notes?: string;
+    paymentRegion?: string;
+    convertedPriceText?: string;
+  }
 ): string {
   const cleanPhone = waNumber.replace(/[^0-9]/g, '');
   const qty = details?.quantity && details.quantity > 0 ? details.quantity : 1;
@@ -493,6 +499,14 @@ export function buildWhatsAppOrderUrl(
     ? ` (Diskon Promo dari ${formatRupiah(product.original_price)})`
     : '';
 
+  const totalDisplay = details?.convertedPriceText
+    ? `${formatRupiah(totalPrice)} (${details.convertedPriceText})`
+    : formatRupiah(totalPrice);
+
+  const regionLine = details?.paymentRegion
+    ? [`- Metode / Asal Bayar: ${details.paymentRegion}`]
+    : [];
+
   const message = [
     `Halo Admin Nauuvalstore, saya ingin order:`,
     ``,
@@ -501,9 +515,10 @@ export function buildWhatsAppOrderUrl(
     `- Kategori: ${product.category}`,
     `- Harga Satuan: ${finalSinglePrice}${discountText}`,
     `- Jumlah Pembelian: ${qty}x`,
-    `- Total Pembayaran: ${formatRupiah(totalPrice)}`,
+    `- Total Pembayaran: ${totalDisplay}`,
+    ...regionLine,
     ``,
-    `Apakah pesanan ini bisa diproses sekarang? Terima kasih.`,
+    `Apakah pesanan ini bisa diproses sekarang? Mohon info instruksi pembayaran / kode QR. Terima kasih.`,
   ].join('\n');
 
   return `https://wa.me/${cleanPhone}?text=${encodeURIComponent(message)}`;
@@ -522,7 +537,11 @@ export function buildWhatsAppConsultUrl(waNumber: string, context?: string): str
 export function buildWhatsAppCartOrderUrl(
   waNumber: string,
   items: CartItem[],
-  orderId?: string
+  orderId?: string,
+  options?: {
+    paymentRegion?: string;
+    convertedTotalText?: string;
+  }
 ): string {
   const cleanPhone = waNumber.replace(/[^0-9]/g, '');
   const totalPrice = items.reduce((sum, item) => sum + item.product.price * item.quantity, 0);
@@ -534,16 +553,25 @@ export function buildWhatsAppCartOrderUrl(
     })
     .join('\n\n');
 
+  const totalDisplay = options?.convertedTotalText
+    ? `${formatRupiah(totalPrice)} (${options.convertedTotalText})`
+    : formatRupiah(totalPrice);
+
+  const regionBlock = options?.paymentRegion
+    ? [``, `🌐 *ASAL NEGARA & PEMBAYARAN:* ${options.paymentRegion}`]
+    : [];
+
   const message = [
     `Halo Admin Nauuvalstore, saya ingin checkout pesanan dari Keranjang Belanja:`,
     ...(orderId ? [``, `🔖 *KODE PESANAN:* #${orderId}`] : []),
+    ...regionBlock,
     ``,
     `📋 *DAFTAR ITEM PESANAN:*`,
     itemsListText,
     ``,
-    `💰 *TOTAL PEMBAYARAN: ${formatRupiah(totalPrice)}*`,
+    `💰 *TOTAL PEMBAYARAN: ${totalDisplay}*`,
     ``,
-    `Mohon info ketersediaan antrean dan instruksi pembayaran via QRIS / Bank / E-Wallet. Terima kasih!`,
+    `Mohon info ketersediaan antrean dan instruksi pembayaran via QRIS / Cross-Border QR (DuitNow/NETS/PromptPay). Terima kasih!`,
   ].join('\n');
 
   return `https://wa.me/${cleanPhone}?text=${encodeURIComponent(message)}`;

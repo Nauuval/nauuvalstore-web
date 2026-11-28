@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { useCart } from '@/context/CartContext';
+import { useCurrency } from '@/context/CurrencyContext';
 import { StoreSettings } from '@/types';
 import { formatRupiah, buildWhatsAppCartOrderUrl } from '@/lib/store-service';
 
@@ -36,6 +37,16 @@ export default function CartDrawer({ settings }: CartDrawerProps) {
 
   const [copied, setCopied] = useState(false);
   const [orderId, setOrderId] = useState<string>('');
+  const { currency, formatPrice } = useCurrency();
+  const [paymentRegion, setPaymentRegion] = useState<'ID' | 'MY' | 'SG' | 'TH'>(
+    currency === 'MYR' ? 'MY' : currency === 'SGD' ? 'SG' : 'ID'
+  );
+
+  // Sync region if currency changes
+  useEffect(() => {
+    if (currency === 'MYR') setPaymentRegion('MY');
+    else if (currency === 'SGD') setPaymentRegion('SG');
+  }, [currency]);
 
   // Generate order id on client only (prevent SSR hydration mismatch)
   useEffect(() => {
@@ -66,28 +77,50 @@ export default function CartDrawer({ settings }: CartDrawerProps) {
     };
   }, [isCartOpen]);
 
-  const checkoutUrl = buildWhatsAppCartOrderUrl(settings.wa_number, cart, orderId);
+  const regionLabels = {
+    ID: 'Indonesia (QRIS / Bank / E-Wallet)',
+    MY: 'Malaysia (Cross-Border QR DuitNow / Maybank / TNG)',
+    SG: 'Singapore (Cross-Border QR NETS / DBS / PayNow)',
+    TH: 'Thailand (Cross-Border QR PromptPay)',
+  };
+
+  const convertedTotalText =
+    paymentRegion === 'MY' || currency === 'MYR'
+      ? `Estimasi: ± ${formatPrice(totalPrice, 'MYR')}`
+      : paymentRegion === 'SG' || currency === 'SGD'
+      ? `Estimasi: ± ${formatPrice(totalPrice, 'SGD')}`
+      : undefined;
+
+  const checkoutUrl = buildWhatsAppCartOrderUrl(settings.wa_number, cart, orderId, {
+    paymentRegion: regionLabels[paymentRegion],
+    convertedTotalText,
+  });
 
   const handleCopyOrder = () => {
     const currentOrderId = orderId || `NVL-${Math.floor(100000 + Math.random() * 900000)}`;
     const itemsListText = cart
       .map((item, index) => {
         const subtotal = item.product.price * item.quantity;
-        return `${index + 1}. *${item.product.name}*\n   • Kategori: ${item.product.category}\n   • Jumlah: ${item.quantity}x @ ${formatRupiah(item.product.price)}\n   • Subtotal: ${formatRupiah(subtotal)}`;
+        return `${index + 1}. *${item.product.name}*\n   • Kategori: ${item.product.category}\n   • Jumlah: ${item.quantity}x @ ${formatPrice(item.product.price)}\n   • Subtotal: ${formatPrice(subtotal)}`;
       })
       .join('\n\n');
+
+    const totalLine = convertedTotalText
+      ? `💰 *TOTAL PEMBAYARAN: ${formatRupiah(totalPrice)} (${convertedTotalText})*`
+      : `💰 *TOTAL PEMBAYARAN: ${formatRupiah(totalPrice)}*`;
 
     const text = [
       `Halo Admin Nauuvalstore, saya ingin checkout pesanan dari Keranjang Belanja:`,
       ``,
       `🔖 *KODE PESANAN:* #${currentOrderId}`,
+      `🌐 *ASAL NEGARA & PEMBAYARAN:* ${regionLabels[paymentRegion]}`,
       ``,
       `📋 *DAFTAR ITEM PESANAN:*`,
       itemsListText,
       ``,
-      `💰 *TOTAL PEMBAYARAN: ${formatRupiah(totalPrice)}*`,
+      totalLine,
       ``,
-      `Mohon info ketersediaan antrean dan instruksi pembayaran via QRIS / Bank / E-Wallet. Terima kasih!`,
+      `Mohon info ketersediaan antrean dan instruksi pembayaran via QRIS / Cross-Border QR (DuitNow/NETS/PromptPay). Terima kasih!`,
     ].join('\n');
 
     if (navigator.clipboard) {
@@ -258,6 +291,79 @@ export default function CartDrawer({ settings }: CartDrawerProps) {
           {/* Checkout Footer */}
           {cart.length > 0 && (
             <div className="p-4 sm:p-5 border-t border-[#2e3036] bg-[#1c1c21] pb-safe space-y-3.5">
+              {/* Regional Payment Selection */}
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between text-[10px] text-zinc-400 font-mono">
+                  <span className="uppercase">Asal Negara &amp; Metode Bayar:</span>
+                  <span className="text-[#60a5fa] font-semibold">Cross-Border QR Ready</span>
+                </div>
+                <div className="grid grid-cols-2 gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => setPaymentRegion('ID')}
+                    className={`p-2 rounded-xl border text-left flex items-center gap-2 transition-colors cursor-pointer ${
+                      paymentRegion === 'ID'
+                        ? 'border-[#3058ae] bg-[#3058ae]/20 text-white font-bold'
+                        : 'border-[#2e3036] bg-[#232428] text-zinc-300 hover:text-white'
+                    }`}
+                  >
+                    <span className="text-base">🇮🇩</span>
+                    <div className="truncate">
+                      <span className="block text-xs font-bold leading-tight">Indonesia</span>
+                      <span className="block text-[10px] text-zinc-400 truncate">QRIS / Bank / E-Wallet</span>
+                    </div>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setPaymentRegion('MY')}
+                    className={`p-2 rounded-xl border text-left flex items-center gap-2 transition-colors cursor-pointer ${
+                      paymentRegion === 'MY'
+                        ? 'border-[#3058ae] bg-[#3058ae]/20 text-white font-bold'
+                        : 'border-[#2e3036] bg-[#232428] text-zinc-300 hover:text-white'
+                    }`}
+                  >
+                    <span className="text-base">🇲🇾</span>
+                    <div className="truncate">
+                      <span className="block text-xs font-bold leading-tight">Malaysia</span>
+                      <span className="block text-[10px] text-zinc-400 truncate">DuitNow QR / TNG</span>
+                    </div>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setPaymentRegion('SG')}
+                    className={`p-2 rounded-xl border text-left flex items-center gap-2 transition-colors cursor-pointer ${
+                      paymentRegion === 'SG'
+                        ? 'border-[#3058ae] bg-[#3058ae]/20 text-white font-bold'
+                        : 'border-[#2e3036] bg-[#232428] text-zinc-300 hover:text-white'
+                    }`}
+                  >
+                    <span className="text-base">🇸🇬</span>
+                    <div className="truncate">
+                      <span className="block text-xs font-bold leading-tight">Singapore</span>
+                      <span className="block text-[10px] text-zinc-400 truncate">NETS / DBS PayLah</span>
+                    </div>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setPaymentRegion('TH')}
+                    className={`p-2 rounded-xl border text-left flex items-center gap-2 transition-colors cursor-pointer ${
+                      paymentRegion === 'TH'
+                        ? 'border-[#3058ae] bg-[#3058ae]/20 text-white font-bold'
+                        : 'border-[#2e3036] bg-[#232428] text-zinc-300 hover:text-white'
+                    }`}
+                  >
+                    <span className="text-base">🇹🇭</span>
+                    <div className="truncate">
+                      <span className="block text-xs font-bold leading-tight">Thailand</span>
+                      <span className="block text-[10px] text-zinc-400 truncate">PromptPay QR</span>
+                    </div>
+                  </button>
+                </div>
+              </div>
+
               {/* Total Summary */}
               <div className="p-3.5 rounded-xl bg-[#232428] border border-[#2e3036] flex items-center justify-between">
                 <div>
@@ -270,8 +376,13 @@ export default function CartDrawer({ settings }: CartDrawerProps) {
                 </div>
                 <div className="text-right">
                   <span className="text-xl sm:text-2xl font-bold text-[#60a5fa] font-price block tracking-tight drop-shadow-[0_0_12px_rgba(48,88,174,0.4)]">
-                    {formatRupiah(totalPrice)}
+                    {formatPrice(totalPrice)}
                   </span>
+                  {convertedTotalText && (
+                    <span className="text-[11px] text-zinc-400 font-mono block mt-0.5">
+                      ({formatRupiah(totalPrice)})
+                    </span>
+                  )}
                 </div>
               </div>
 

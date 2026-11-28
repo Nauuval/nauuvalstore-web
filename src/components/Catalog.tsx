@@ -195,14 +195,23 @@ export default function Catalog({
             </p>
           </div>
 
-          <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl metallic-card text-xs font-semibold self-start md:self-auto">
-            <span className="relative flex h-2 w-2">
-              <span className="animate-radar-blip-fast absolute inline-flex h-full w-full rounded-full bg-[#3058ae] opacity-80" />
-              <span className="relative inline-flex rounded-full h-2 w-2 bg-[#3058ae]" />
-            </span>
-            <span className="text-zinc-300 font-mono text-[11px]">
-              {isRealtimeActive ? 'Realtime Supabase Sync' : 'Realtime Live Sync'}
-            </span>
+          <div className="flex flex-wrap items-center gap-2 self-start md:self-auto">
+            <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl metallic-card text-xs font-semibold">
+              <span className="text-xs">🌏</span>
+              <span className="text-zinc-300 font-mono text-[11px]">
+                🇲🇾 🇸🇬 🇹🇭 Cross-Border QR
+              </span>
+            </div>
+
+            <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl metallic-card text-xs font-semibold">
+              <span className="relative flex h-2 w-2">
+                <span className="animate-radar-blip-fast absolute inline-flex h-full w-full rounded-full bg-[#3058ae] opacity-80" />
+                <span className="relative inline-flex rounded-full h-2 w-2 bg-[#3058ae]" />
+              </span>
+              <span className="text-zinc-300 font-mono text-[11px]">
+                {isRealtimeActive ? 'Realtime Supabase Sync' : 'Realtime Live Sync'}
+              </span>
+            </div>
           </div>
         </div>
 

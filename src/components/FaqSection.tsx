@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import { HelpCircle, ChevronDown, ShieldCheck, Zap, Clock, CreditCard, Lock } from 'lucide-react';
+import { HelpCircle, ChevronDown, ShieldCheck, Zap, Clock, CreditCard, Lock, Globe } from 'lucide-react';
 
 interface FaqItem {
   id: string;
@@ -30,17 +30,24 @@ const FAQS: FaqItem[] = [
     icon: <CreditCard className="w-4 h-4 text-[#60a5fa]" />,
     question: 'Metode pembayaran apa saja yang diterima?',
     answer:
-      'Kami menerima semua metode pembayaran modern: QRIS instan (BCA, Mandiri, BRI, BNI), E-Wallet (DANA, GoPay, OVO, ShopeePay), transfer bank, serta pulsa/alfamart (via e-wallet).',
+      'Kami menerima semua metode pembayaran modern: QRIS instan Indonesia (BCA, Mandiri, BRI, BNI, DANA, GoPay, OVO, ShopeePay), transfer bank, serta QRIS Antarnegara (Cross-Border QR) untuk pembeli luar negeri (Malaysia DuitNow / TNG eWallet, Singapore NETS / DBS PayLah, Thailand PromptPay).',
   },
   {
     id: 'faq-4',
+    icon: <Globe className="w-4 h-4 text-[#60a5fa]" />,
+    question: 'Bagaimana cara bayar bagi pembeli dari Malaysia, Singapura, atau Thailand?',
+    answer:
+      'Sangat mudah! Anda tidak perlu memiliki rekening bank Indonesia. Cukup buka aplikasi perbankan lokal Anda (seperti Maybank MAE, CIMB, Public Bank, Touch \'n Go eWallet untuk Malaysia; DBS PayLah / NETS untuk Singapura; K PLUS / PromptPay untuk Thailand), lalu pilih menu "Scan QR" dan arahkan kamera ke kode QRIS resmi yang dikirimkan Admin. Nominal pembayaran otomatis dikonversi ke mata uang lokal Anda.',
+  },
+  {
+    id: 'faq-5',
     icon: <Zap className="w-4 h-4 text-[#60a5fa]" />,
     question: 'Bisa request joki custom yang tidak ada di daftar katalog?',
     answer:
       'Tentu bisa! Silakan klik tombol "Chat Admin WA" dan konsultasikan kebutuhan joki atau item spesifik Anda. Admin kami siap melayani pesanan kustom dengan harga negosiasi terbaik.',
   },
   {
-    id: 'faq-5',
+    id: 'faq-6',
     icon: <ShieldCheck className="w-4 h-4 text-[#60a5fa]" />,
     question: 'Apakah ada garansi jika pesanan bermasalah?',
     answer:

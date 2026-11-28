@@ -58,7 +58,7 @@ export default function Footer({ settings }: FooterProps) {
 
           {/* Saluran & Komunitas */}
           <div>
-            <h4 className="font-bold text-white text-xs mb-3 uppercase tracking-wider">
+            <h4 className="font-bold text-white text-xs mb-3">
               Saluran & Komunitas
             </h4>
             <ul className="space-y-2 text-xs">
@@ -98,7 +98,7 @@ export default function Footer({ settings }: FooterProps) {
 
           {/* Jam Operasional */}
           <div>
-            <h4 className="font-bold text-white text-xs mb-3 uppercase tracking-wider">
+            <h4 className="font-bold text-white text-xs mb-3">
               Jam Operasional
             </h4>
             <div className="space-y-2 text-xs text-zinc-400">
@@ -121,7 +121,7 @@ export default function Footer({ settings }: FooterProps) {
         {/* Disclaimer & Copyright */}
         <div className="pt-8 border-t border-zinc-900 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-zinc-500">
           <p className="text-center sm:text-left">
-            © 2026 {settings.store_name}. All rights reserved. Game content and materials are trademarks of Roblox Corp.
+            © 2026 {settings.store_name}. Game content and materials are trademarks of Roblox Corp.
           </p>
 
           <button

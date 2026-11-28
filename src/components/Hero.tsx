@@ -91,9 +91,9 @@ export default function Hero({
             </a>
 
             {/* Slogan Pill */}
-            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#232428]/80 border border-[#2e3036] text-zinc-300 text-xs font-bold tracking-widest uppercase backdrop-blur-md">
-              <span className="w-2 h-2 rounded-full bg-[#3058ae]" />
-              <span>{settings.tagline || 'TERMURAH - TERCEPAT - TERPERCAYA'}</span>
+            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#232428]/80 border border-[#2e3036] text-zinc-300 text-xs font-semibold backdrop-blur-md">
+              <span className="w-1.5 h-1.5 rounded-full bg-[#3058ae]" />
+              <span>{settings.tagline || 'Termurah • Tercepat • Terpercaya'}</span>
             </div>
           </div>
 

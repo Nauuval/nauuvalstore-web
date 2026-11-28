@@ -60,9 +60,9 @@ export default function FaqSection() {
       <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
         {/* Header */}
         <div className="text-center max-w-2xl mx-auto mb-10 gsap-section-header">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#252629] border border-[#2e3036] text-[#60a5fa] text-xs font-bold mb-3 tracking-widest uppercase font-mono">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#252629] border border-[#2e3036] text-[#60a5fa] text-xs font-semibold mb-3">
             <HelpCircle className="w-3.5 h-3.5 text-[#60a5fa]" />
-            <span>PUSAT BANTUAN & FAQ</span>
+            <span>Pusat Bantuan &amp; FAQ</span>
           </div>
           <h2 className="text-3xl sm:text-4xl font-black text-white uppercase tracking-tight font-mono">
             Pertanyaan Sering Diajukan

@@ -183,9 +183,9 @@ export default function Catalog({
         {/* Section Header */}
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-8 gsap-section-header">
           <div>
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#232428] border border-[#2e3036] text-zinc-300 text-xs font-bold mb-3 tracking-widest uppercase">
-              <span className="w-2 h-2 rounded-full bg-[#3058ae]" />
-              <span>KATALOG PRODUK & LAYANAN</span>
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#232428] border border-[#2e3036] text-zinc-300 text-xs font-semibold mb-3">
+              <span className="w-1.5 h-1.5 rounded-full bg-[#3058ae]" />
+              <span>Katalog Layanan &amp; Stok</span>
             </div>
             <h2 className="text-3xl sm:text-4xl font-black text-white uppercase tracking-tight font-mono">
               Katalog Layanan & Stok Realtime

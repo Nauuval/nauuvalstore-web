@@ -18,9 +18,9 @@ export default function WhatsAppHub({ settings }: WhatsAppHubProps) {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
         {/* Section Header */}
         <div className="text-center max-w-2xl mx-auto mb-12 gsap-section-header">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#252629] border border-[#2e3036] text-zinc-300 text-xs font-bold mb-3 tracking-widest uppercase">
-            <span className="w-2 h-2 rounded-full bg-[#3058ae]" />
-            <span>PUSAT KOMUNIKASI RESMI</span>
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#252629] border border-[#2e3036] text-zinc-300 text-xs font-semibold mb-3">
+            <span className="w-1.5 h-1.5 rounded-full bg-[#3058ae]" />
+            <span>Pusat Komunikasi Resmi</span>
           </div>
           <h2 className="text-3xl sm:text-4xl font-black text-white uppercase tracking-tight font-mono">
             Saluran, Grup & Kontak WhatsApp

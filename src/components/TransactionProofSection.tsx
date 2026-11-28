@@ -71,9 +71,9 @@ export default function TransactionProofSection({
         {/* Section Header with Actions & Navigation */}
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-8 gsap-section-header">
           <div>
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#252629] border border-[#2e3036] text-[#60a5fa] text-xs font-bold mb-3 tracking-widest uppercase font-mono">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#252629] border border-[#2e3036] text-[#60a5fa] text-xs font-semibold mb-3">
               <ShieldCheck className="w-3.5 h-3.5 text-[#60a5fa]" />
-              <span>TESTIMONI & BUKTI REALTIME</span>
+              <span>Testimoni &amp; Bukti Transaksi</span>
             </div>
             <h2 className="text-3xl sm:text-4xl font-black text-white uppercase tracking-tight font-mono">
               Bukti Transaksi & Ulasan

@@ -18,10 +18,9 @@ export default function Navbar({ settings }: NavbarProps) {
   const { totalItems, openCart } = useCart();
 
   const navLinks = [
-    { name: 'Bukti & Ulasan', href: '#bukti-transaksi' },
-    { name: 'Pusat WhatsApp', href: '#whatsapp-hub' },
-    { name: 'Katalog & Promo', href: '#catalog' },
+    { name: 'Katalog', href: '#catalog' },
     { name: 'Cara Order', href: '#how-to-order' },
+    { name: 'Testimoni', href: '#bukti-transaksi' },
     { name: 'FAQ', href: '#faq' },
   ];
 
@@ -30,8 +29,8 @@ export default function Navbar({ settings }: NavbarProps) {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex items-center justify-between h-16 sm:h-20">
           {/* Logo & Brand */}
-          <Link href="/" className="flex items-center gap-2 sm:gap-3 group shrink min-w-0">
-            <div className="relative w-8 h-8 xs:w-9 xs:h-9 sm:w-12 sm:h-12 rounded-xl bg-[#252629] border border-[#2e3036] p-1 flex items-center justify-center overflow-hidden group-hover:border-[#3058ae] transition-colors shrink-0">
+          <Link href="/" className="flex items-center gap-2.5 sm:gap-3 group shrink-0">
+            <div className="relative w-8 h-8 sm:w-10 sm:h-10 rounded-xl bg-[#252629] border border-[#2e3036] p-1 flex items-center justify-center overflow-hidden group-hover:border-[#3058ae] transition-colors shrink-0">
               <img
                 src="/logo-store.png"
                 alt="nauuvalstore logo"
@@ -39,28 +38,28 @@ export default function Navbar({ settings }: NavbarProps) {
               />
             </div>
 
-            <div className="min-w-0">
+            <div className="flex flex-col">
               <div className="flex items-center gap-1.5">
-                <span className="font-black text-sm xs:text-base sm:text-xl tracking-tight text-white font-mono uppercase group-hover:text-blue-400 transition-colors truncate">
+                <span className="font-black text-sm sm:text-lg tracking-tight text-white font-mono uppercase group-hover:text-blue-400 transition-colors whitespace-nowrap">
                   {settings.store_name || 'nauuvalstore'}
                 </span>
                 <span className="text-[9px] px-1.5 py-0.2 rounded bg-[#1c1c1f] border border-[#3058ae]/50 text-[#60a5fa] font-bold font-tech uppercase tracking-wider hidden sm:inline-block">
                   OFFICIAL
                 </span>
               </div>
-              <p className="text-[9px] sm:text-[10px] text-zinc-400 font-semibold tracking-wider uppercase truncate hidden xs:block">
+              <p className="text-[9px] text-zinc-400 font-semibold tracking-wider uppercase whitespace-nowrap hidden xl:block">
                 {settings.tagline || 'TERMURAH - TERCEPAT - TERPERCAYA'}
               </p>
             </div>
           </Link>
 
           {/* Desktop Nav Links */}
-          <div className="hidden md:flex items-center gap-6 text-sm font-semibold text-zinc-400">
+          <div className="hidden lg:flex items-center gap-6 xl:gap-8 text-xs font-bold font-mono tracking-wider text-zinc-300 uppercase">
             {navLinks.map((link) => (
               <a
                 key={link.name}
                 href={link.href}
-                className="hover:text-white transition-colors py-1 relative group"
+                className="hover:text-white transition-colors py-1 relative group whitespace-nowrap"
               >
                 {link.name}
                 <span className="absolute bottom-0 left-0 w-0 h-0.5 bg-[#3058ae] transition-all duration-200 group-hover:w-full" />
@@ -69,7 +68,7 @@ export default function Navbar({ settings }: NavbarProps) {
           </div>
 
           {/* Action Buttons */}
-          <div className="hidden sm:flex items-center gap-2.5">
+          <div className="hidden sm:flex items-center gap-2">
             {/* Currency Switcher (IDR / MYR / SGD) */}
             <CurrencySwitcher />
 
@@ -77,7 +76,7 @@ export default function Navbar({ settings }: NavbarProps) {
             <button
               onClick={openCart}
               type="button"
-              className="px-3.5 py-2 min-h-[44px] rounded-xl text-xs font-semibold text-white bg-[#252629] border border-[#2e3036] hover:border-[#3058ae] transition-all flex items-center gap-2 relative group cursor-pointer"
+              className="h-10 px-3.5 rounded-xl text-xs font-semibold text-white bg-[#252629] border border-[#2e3036] hover:border-[#3058ae] transition-colors flex items-center gap-2 relative group cursor-pointer whitespace-nowrap"
               title="Buka Keranjang Pesanan"
               aria-label={`Buka Keranjang Pesanan, total ${totalItems} item`}
             >
@@ -90,26 +89,27 @@ export default function Navbar({ settings }: NavbarProps) {
               )}
             </button>
 
-            <Link
-              href="/admin"
-              className="px-3 py-2 min-h-[44px] rounded-xl text-xs font-semibold text-zinc-300 hover:text-white bg-[#252629] border border-[#2e3036] hover:border-[#3058ae]/60 transition-all flex items-center gap-1.5 cursor-pointer"
-              title="Admin Panel"
-              aria-label="Buka Admin Control Panel"
-            >
-              <Shield className="w-3.5 h-3.5 text-[#60a5fa]" aria-hidden="true" />
-              <span>Admin Panel</span>
-            </Link>
-
+            {/* WhatsApp Quick Chat */}
             <a
               href={buildWhatsAppConsultUrl(settings.wa_number)}
               target="_blank"
               rel="noopener noreferrer"
-              className="px-4 py-2 min-h-[44px] rounded-xl bg-[#3058ae] text-white hover:bg-[#2563eb] font-bold text-xs flex items-center gap-1.5 shadow-md shadow-[#3058ae]/25 transition-all hover:scale-[1.02] active:scale-[0.98] font-tech uppercase tracking-wide cursor-pointer"
+              className="h-10 px-3.5 rounded-xl bg-[#3058ae] text-white hover:bg-[#2563eb] font-bold text-xs flex items-center gap-1.5 shadow-md shadow-[#3058ae]/25 transition-all hover:scale-[1.02] active:scale-[0.98] font-tech uppercase tracking-wide cursor-pointer whitespace-nowrap"
               aria-label="Chat Admin WhatsApp Resmi"
             >
               <MessageCircle className="w-3.5 h-3.5 text-white" aria-hidden="true" />
-              <span>Chat Admin WA</span>
+              <span>Chat WA</span>
             </a>
+
+            {/* Discreet Admin Control Panel Icon */}
+            <Link
+              href="/admin"
+              className="w-10 h-10 rounded-xl text-zinc-400 hover:text-white bg-[#252629] hover:bg-[#2e3036] border border-[#2e3036] hover:border-[#3058ae]/60 flex items-center justify-center transition-colors cursor-pointer shrink-0"
+              title="Admin Panel"
+              aria-label="Buka Admin Control Panel"
+            >
+              <Shield className="w-4 h-4 text-zinc-400 hover:text-[#60a5fa] transition-colors" aria-hidden="true" />
+            </Link>
           </div>
 
           {/* Mobile Header Elements (Target 40-44px for ergonomics & spacious layout) */}

@@ -2,7 +2,7 @@
 
 import React from 'react';
 import Link from 'next/link';
-import { MessageCircle, Shield, ArrowUp } from 'lucide-react';
+import { MessageCircle, Shield, ArrowUp, Megaphone, Users } from 'lucide-react';
 import { StoreSettings } from '@/types';
 import { buildWhatsAppConsultUrl } from '@/lib/store-service';
 
@@ -67,9 +67,10 @@ export default function Footer({ settings }: FooterProps) {
                   href={settings.wa_channel_url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="hover:text-white transition-colors flex items-center gap-1.5"
+                  className="hover:text-white transition-colors flex items-center gap-2 cursor-pointer"
                 >
-                  <span>📢 Saluran Resmi WhatsApp</span>
+                  <Megaphone className="w-3.5 h-3.5 text-[#60a5fa]" aria-hidden="true" />
+                  <span>Saluran Resmi WhatsApp</span>
                 </a>
               </li>
               <li>
@@ -77,9 +78,10 @@ export default function Footer({ settings }: FooterProps) {
                   href={settings.wa_group_url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="hover:text-white transition-colors flex items-center gap-1.5"
+                  className="hover:text-white transition-colors flex items-center gap-2 cursor-pointer"
                 >
-                  <span>👥 Grup Komunitas Mabar</span>
+                  <Users className="w-3.5 h-3.5 text-[#60a5fa]" aria-hidden="true" />
+                  <span>Grup Komunitas Mabar</span>
                 </a>
               </li>
               <li>

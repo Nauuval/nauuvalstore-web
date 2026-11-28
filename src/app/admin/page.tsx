@@ -931,7 +931,7 @@ export default function AdminPage() {
         </header>
 
         {/* Dynamic Tab Body */}
-        <div className="p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto pb-24 lg:pb-12 space-y-6">
+        <div className="p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto pb-28 pb-safe lg:pb-12 space-y-6">
           {/* ============================================================== */}
           {/* TAB 1: RINGKASAN & TRAFIK (Findexa Reference 2 Dark Dashboard) */}
           {/* ============================================================== */}
@@ -1717,7 +1717,7 @@ export default function AdminPage() {
         {/* ============================================================== */}
         {/* 4. MOBILE BOTTOM NAVIGATION BAR                                */}
         {/* ============================================================== */}
-        <nav className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-[#18181c]/95 border-t border-[#2e3036] backdrop-blur-xl px-1 py-1.5 flex justify-around items-center select-none">
+        <nav className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-[#18181c]/95 border-t border-[#2e3036] backdrop-blur-xl px-1 py-1.5 pb-safe flex justify-around items-center select-none">
           {navItems.map((item) => {
             const Icon = item.icon;
             const isActive = activeTab === item.id;
@@ -1725,7 +1725,7 @@ export default function AdminPage() {
               <button
                 key={`mobile-nav-${item.id}`}
                 onClick={() => setActiveTab(item.id as any)}
-                className={`flex flex-col items-center justify-center py-1 px-2 rounded-xl text-[10px] font-bold transition-all ${
+                className={`flex flex-col items-center justify-center py-1.5 px-2 min-h-[44px] rounded-xl text-[10px] font-bold transition-all cursor-pointer ${
                   isActive ? 'text-[#60a5fa]' : 'text-zinc-500 hover:text-zinc-300'
                 }`}
               >

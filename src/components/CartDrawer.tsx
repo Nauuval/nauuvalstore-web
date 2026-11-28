@@ -142,15 +142,16 @@ export default function CartDrawer({ settings }: CartDrawerProps) {
               {cart.length > 0 && (
                 <button
                   onClick={clearCart}
-                  className="p-2 rounded-xl text-zinc-400 hover:text-rose-400 hover:bg-rose-950/40 border border-transparent hover:border-rose-900 transition-colors"
+                  className="w-10 h-10 flex items-center justify-center rounded-xl text-zinc-400 hover:text-rose-400 hover:bg-rose-950/40 border border-transparent hover:border-rose-900 transition-colors cursor-pointer"
                   title="Kosongkan Keranjang"
+                  aria-label="Kosongkan Keranjang"
                 >
                   <Trash2 className="w-4 h-4" />
                 </button>
               )}
               <button
                 onClick={closeCart}
-                className="p-2 rounded-xl text-zinc-400 hover:text-white hover:bg-zinc-900 border border-zinc-800 transition-colors"
+                className="w-10 h-10 sm:w-11 sm:h-11 flex items-center justify-center rounded-xl text-zinc-400 hover:text-white hover:bg-zinc-900 border border-zinc-800 transition-colors cursor-pointer"
                 aria-label="Tutup Keranjang"
               >
                 <X className="w-5 h-5" />
@@ -256,7 +257,7 @@ export default function CartDrawer({ settings }: CartDrawerProps) {
 
           {/* Checkout Footer */}
           {cart.length > 0 && (
-            <div className="p-4 sm:p-5 border-t border-[#2e3036] bg-[#1c1c21] space-y-3.5">
+            <div className="p-4 sm:p-5 border-t border-[#2e3036] bg-[#1c1c21] pb-safe space-y-3.5">
               {/* Total Summary */}
               <div className="p-3.5 rounded-xl bg-[#232428] border border-[#2e3036] flex items-center justify-between">
                 <div>
@@ -281,7 +282,7 @@ export default function CartDrawer({ settings }: CartDrawerProps) {
                   target="_blank"
                   rel="noopener noreferrer"
                   onClick={closeCart}
-                  className="w-full py-3 px-4 rounded-xl bg-[#3058ae] text-white hover:bg-[#2563eb] font-bold font-tech text-xs sm:text-sm text-center flex items-center justify-center gap-2 shadow-[0_0_20px_rgba(48,88,174,0.35)] transition-all active:scale-[0.98] uppercase tracking-wider"
+                  className="w-full py-3 px-4 rounded-xl bg-[#3058ae] text-white hover:bg-[#2563eb] font-bold font-tech text-xs sm:text-sm text-center flex items-center justify-center gap-2 shadow-[0_0_20px_rgba(48,88,174,0.35)] transition-all active:scale-[0.98] uppercase tracking-wider cursor-pointer"
                 >
                   <MessageCircle className="w-4 h-4 text-white" />
                   <span>Kirim Pesanan ke WhatsApp</span>
@@ -291,7 +292,7 @@ export default function CartDrawer({ settings }: CartDrawerProps) {
                   <button
                     onClick={handleCopyOrder}
                     type="button"
-                    className="flex-1 py-2 px-3 rounded-xl bg-[#252629] hover:bg-[#2e3036] border border-[#2e3036] text-white text-xs font-bold flex items-center justify-center gap-1.5 transition-all font-tech"
+                    className="flex-1 py-2 px-3 rounded-xl bg-[#252629] hover:bg-[#2e3036] border border-[#2e3036] text-white text-xs font-bold flex items-center justify-center gap-1.5 transition-all font-tech cursor-pointer"
                   >
                     {copied ? (
                       <>
@@ -309,7 +310,7 @@ export default function CartDrawer({ settings }: CartDrawerProps) {
                   <button
                     onClick={closeCart}
                     type="button"
-                    className="py-2 px-3 rounded-xl text-zinc-400 hover:text-white text-xs font-semibold transition-colors"
+                    className="py-2 px-3 rounded-xl text-zinc-400 hover:text-white text-xs font-semibold transition-colors cursor-pointer"
                   >
                     Lanjut Belanja
                   </button>

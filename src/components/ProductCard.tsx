@@ -131,10 +131,11 @@ export default function ProductCard({ product, onOrder }: ProductCardProps) {
             onClick={() => promptAddToCart(product)}
             disabled={isOutOfStock}
             type="button"
-            className="py-1.5 sm:py-2.5 px-1 sm:px-2 rounded-lg sm:rounded-xl border border-[#2e3036] bg-[#232428] hover:bg-[#2e3036] hover:border-[#3058ae]/60 text-zinc-200 hover:text-white font-tech text-[10px] sm:text-xs font-bold flex items-center justify-center gap-1 transition-colors disabled:opacity-35 disabled:pointer-events-none"
+            className="py-2 sm:py-2.5 px-1 sm:px-2 min-h-[38px] sm:min-h-[42px] rounded-lg sm:rounded-xl border border-[#2e3036] bg-[#232428] hover:bg-[#2e3036] hover:border-[#3058ae]/60 text-zinc-200 hover:text-white font-tech text-[10px] sm:text-xs font-bold flex items-center justify-center gap-1 transition-colors disabled:opacity-35 disabled:pointer-events-none cursor-pointer"
             title="Tentukan jumlah & tambah ke keranjang"
+            aria-label={`Tambah ${product.name} ke keranjang pesanan`}
           >
-            <ShoppingCart className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-[#60a5fa] shrink-0" />
+            <ShoppingCart className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-[#60a5fa] shrink-0" aria-hidden="true" />
             <span className="truncate hidden xs:inline">+ Keranjang</span>
             <span className="truncate xs:hidden">+ Cart</span>
           </motion.button>
@@ -145,17 +146,18 @@ export default function ProductCard({ product, onOrder }: ProductCardProps) {
             onClick={() => onOrder(product)}
             disabled={isOutOfStock}
             type="button"
-            className={`py-1.5 sm:py-2.5 px-1.5 sm:px-2.5 rounded-lg sm:rounded-xl font-bold text-[10px] sm:text-xs flex items-center justify-center gap-1 transition-colors shadow-md font-tech tracking-wider uppercase ${
+            className={`py-2 sm:py-2.5 px-1.5 sm:px-2.5 min-h-[38px] sm:min-h-[42px] rounded-lg sm:rounded-xl font-bold text-[10px] sm:text-xs flex items-center justify-center gap-1 transition-colors shadow-md font-tech tracking-wider uppercase cursor-pointer ${
               isOutOfStock
                 ? 'bg-zinc-900 text-zinc-600 cursor-not-allowed border border-zinc-800'
                 : isPromo
                 ? 'bg-[#3058ae] hover:bg-[#2563eb] text-white shadow-[#3058ae]/30'
                 : 'bg-[#3058ae] text-white hover:bg-[#2563eb]'
             }`}
+            aria-label={`Beli langsung ${product.name}`}
           >
             <span className="truncate hidden sm:inline">Beli Langsung</span>
             <span className="truncate sm:hidden">Beli</span>
-            <ArrowRight className="w-3 h-3 sm:w-3.5 sm:h-3.5 shrink-0" />
+            <ArrowRight className="w-3 h-3 sm:w-3.5 sm:h-3.5 shrink-0" aria-hidden="true" />
           </motion.button>
         </div>
       </div>

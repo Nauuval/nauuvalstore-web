@@ -104,8 +104,8 @@ export default function PromoCarousel({
       <div className="flex flex-wrap items-center justify-between gap-3 mb-5 pb-3.5 border-b border-[#2e3036] relative z-10">
         <div className="flex items-center gap-2.5">
           <span className="promo-lime-badge px-3 py-1.5 rounded-lg font-black text-xs flex items-center gap-1.5 uppercase tracking-wide font-tech shadow-md shadow-[#3058ae]/30">
-            <Flame className="w-4 h-4 fill-white text-white shrink-0 animate-pulse" />
-            <span>⚡ PRODUK PROMO SPESIAL</span>
+            <Flame className="w-4 h-4 fill-white text-white shrink-0 animate-pulse" aria-hidden="true" />
+            <span>PRODUK PROMO SPESIAL</span>
           </span>
           <span className="text-xs text-zinc-300 font-semibold hidden sm:inline">
             • Diskon Terbatas Sedang Berlangsung!
@@ -131,22 +131,22 @@ export default function PromoCarousel({
                 whileTap={{ scale: 0.92 }}
                 type="button"
                 onClick={handlePrev}
-                className="w-8 h-8 rounded-lg bg-[#252629] border border-[#2e3036] hover:border-[#3058ae] hover:bg-[#2e3036] text-zinc-300 hover:text-white flex items-center justify-center transition-colors shadow-sm"
-                aria-label="Promo Sebelumnya"
+                className="w-9 h-9 sm:w-8 sm:h-8 rounded-lg bg-[#252629] border border-[#2e3036] hover:border-[#3058ae] hover:bg-[#2e3036] text-zinc-300 hover:text-white flex items-center justify-center transition-colors shadow-sm cursor-pointer"
+                aria-label="Lihat promo sebelumnya"
                 title="Lihat promo sebelumnya"
               >
-                <ChevronLeft className="w-4 h-4 text-[#60a5fa]" />
+                <ChevronLeft className="w-4 h-4 text-[#60a5fa]" aria-hidden="true" />
               </motion.button>
               <motion.button
                 whileHover={{ scale: 1.08 }}
                 whileTap={{ scale: 0.92 }}
                 type="button"
                 onClick={handleNext}
-                className="w-8 h-8 rounded-lg bg-[#252629] border border-[#2e3036] hover:border-[#3058ae] hover:bg-[#2e3036] text-zinc-300 hover:text-white flex items-center justify-center transition-colors shadow-sm"
-                aria-label="Promo Selanjutnya"
+                className="w-9 h-9 sm:w-8 sm:h-8 rounded-lg bg-[#252629] border border-[#2e3036] hover:border-[#3058ae] hover:bg-[#2e3036] text-zinc-300 hover:text-white flex items-center justify-center transition-colors shadow-sm cursor-pointer"
+                aria-label="Lihat promo selanjutnya"
                 title="Lihat promo selanjutnya"
               >
-                <ChevronRight className="w-4 h-4 text-[#60a5fa]" />
+                <ChevronRight className="w-4 h-4 text-[#60a5fa]" aria-hidden="true" />
               </motion.button>
             </div>
           )}

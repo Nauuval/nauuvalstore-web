@@ -21,6 +21,60 @@ body {
   selection-color: #ffffff;
 }
 
+/* UI/UX Pro Max: Touch & Interaction standards (elimination of 300ms tap delay) */
+button,
+a,
+input,
+select,
+textarea {
+  touch-action: manipulation;
+}
+
+/* UI/UX Pro Max: Accessible focus rings for keyboard navigation (WCAG 2.2 AA) */
+:focus-visible {
+  outline: 2px solid #3058ae !important;
+  outline-offset: 2px !important;
+}
+
+/* UI/UX Pro Max: Safe Area insets for mobile gesture bars & notches */
+.pb-safe {
+  padding-bottom: max(1rem, env(safe-area-inset-bottom, 1rem));
+}
+.pt-safe {
+  padding-top: max(0.5rem, env(safe-area-inset-top, 0.5rem));
+}
+.mb-safe {
+  margin-bottom: max(0.5rem, env(safe-area-inset-bottom, 0.5rem));
+}
+
+/* Screen reader only utility with focusable skip-link support */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border-width: 0;
+}
+.sr-only.focus\:not-sr-only:focus {
+  position: fixed;
+  top: 1rem;
+  left: 1rem;
+  z-index: 9999;
+  width: auto;
+  height: auto;
+  padding: 0.75rem 1.25rem;
+  background-color: #3058ae;
+  color: #ffffff;
+  border-radius: 0.75rem;
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.6);
+  font-weight: 700;
+  outline: 2px solid #ffffff;
+}
+
 /* Custom Minimalist Scrollbar */
 ::-webkit-scrollbar {
   width: 6px;
@@ -300,5 +354,27 @@ html.lenis body {
 
 .animate-click-pop {
   animation: click-pop 0.22s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+}
+
+/* ==========================================================
+   UI/UX PRO MAX: PREFERS-REDUCED-MOTION SUPPORT (WCAG 2.2 AA)
+   ========================================================== */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+  .animate-radar-blip,
+  .animate-radar-blip-fast,
+  .animate-float-subtle,
+  .animate-promo-aura,
+  .animate-shimmer::after,
+  .animate-caret {
+    animation: none !important;
+  }
 }
 

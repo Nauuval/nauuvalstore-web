@@ -50,7 +50,7 @@ export default function FloatingWhatsApp({ settings }: FloatingWhatsAppProps) {
         )}
       </AnimatePresence>
 
-      <div className="fixed bottom-4 sm:bottom-6 right-3 sm:right-6 z-40 flex flex-col items-end gap-2.5 animate-float-subtle">
+      <div className="fixed bottom-4 sm:bottom-6 right-3 sm:right-6 mb-safe z-40 flex flex-col items-end gap-2.5 animate-float-subtle">
         {/* Expandable Mini Hub with Authentic WhatsApp Branding (Distinct & Non-Intrusive) */}
         <AnimatePresence>
           {openPopup && (
@@ -199,8 +199,9 @@ export default function FloatingWhatsApp({ settings }: FloatingWhatsAppProps) {
                 whileTap={{ scale: 0.95 }}
                 onClick={openCart}
                 type="button"
-                className="flex items-center gap-2 h-11 px-3.5 rounded-full bg-[#252629] border-2 border-[#3058ae] text-white shadow-[0_4px_20px_rgba(0,0,0,0.8),0_0_15px_rgba(48,88,174,0.35)] hover:bg-[#2e3036] transition-colors"
+                className="flex items-center gap-2 h-11 px-3.5 rounded-full bg-[#252629] border-2 border-[#3058ae] text-white shadow-[0_4px_20px_rgba(0,0,0,0.8),0_0_15px_rgba(48,88,174,0.35)] hover:bg-[#2e3036] transition-colors cursor-pointer"
                 title="Buka Keranjang Pesanan"
+                aria-label={`Buka Keranjang Pesanan, ${totalItems} item`}
               >
                 <div className="relative">
                   <ShoppingCart className="w-4 h-4 text-[#60a5fa]" />
@@ -222,7 +223,7 @@ export default function FloatingWhatsApp({ settings }: FloatingWhatsAppProps) {
             whileHover={{ scale: 1.05 }}
             whileTap={{ scale: 0.95 }}
             onClick={() => setOpenPopup(!openPopup)}
-            className="group flex items-center gap-2 h-11 px-2.5 sm:px-3.5 rounded-full bg-[#252629] border-2 border-[#25D366] text-white shadow-[0_4px_22px_rgba(0,0,0,0.85),0_0_16px_rgba(37,211,102,0.25)] hover:bg-[#2e3036] transition-colors"
+            className="group flex items-center gap-2 h-11 px-2.5 sm:px-3.5 rounded-full bg-[#252629] border-2 border-[#25D366] text-white shadow-[0_4px_22px_rgba(0,0,0,0.85),0_0_16px_rgba(37,211,102,0.25)] hover:bg-[#2e3036] transition-colors cursor-pointer"
             aria-label="Pusat Bantuan WhatsApp Resmi"
           >
             {/* WhatsApp Green Icon Circle */}

@@ -220,7 +220,7 @@ export default function Catalog({
             const isSelected = selectedTab === tab;
             let label: string = tab;
             if (tab === 'ALL') label = 'SEMUA LAYANAN';
-            if (tab === 'PROMO') label = '⚡ PRODUK PROMO';
+            if (tab === 'PROMO') label = 'PRODUK PROMO';
 
             const count = categoryCounts[tab] ?? 0;
 
@@ -228,14 +228,17 @@ export default function Catalog({
               <button
                 key={tab}
                 onClick={() => handleTabSelect(tab)}
-                className={`px-3.5 py-2 sm:px-4 sm:py-2.5 rounded-xl text-xs sm:text-sm font-bold tracking-wide transition-all whitespace-nowrap flex items-center gap-2 active:scale-95 ${
+                className={`px-3.5 py-2 sm:px-4 sm:py-2.5 min-h-[40px] rounded-xl text-xs sm:text-sm font-bold tracking-wide transition-all whitespace-nowrap flex items-center gap-2 active:scale-95 cursor-pointer ${
                   isSelected
                     ? tab === 'PROMO'
                       ? 'promo-lime-badge shadow-md scale-[1.02]'
                       : 'bg-white text-black shadow-md'
                     : 'metallic-card text-zinc-300 hover:text-white'
                 }`}
+                aria-selected={isSelected}
+                role="tab"
               >
+                {tab === 'PROMO' && <Zap className="w-3.5 h-3.5 text-white shrink-0" aria-hidden="true" />}
                 <span>{label}</span>
                 <span
                   className={`text-[10px] font-mono px-1.5 py-0.5 rounded-md ${

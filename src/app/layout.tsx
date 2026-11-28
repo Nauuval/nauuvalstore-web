@@ -82,6 +82,7 @@ export const viewport: Viewport = {
   initialScale: 1,
   maximumScale: 5,
   themeColor: '#1c1c21',
+  viewportFit: 'cover',
 };
 
 export default function RootLayout({
@@ -90,8 +91,12 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="id" className="dark">
+    <html lang="id" className="dark scroll-smooth">
       <body className="min-h-screen bg-[#1c1c21] text-zinc-100 antialiased selection:bg-[#3058ae] selection:text-white">
+        {/* UI/UX Pro Max: Accessible skip link for keyboard navigation */}
+        <a href="#catalog" className="sr-only focus:not-sr-only">
+          Lewati ke Katalog Produk &amp; Layanan
+        </a>
         <JsonLd />
         <SmoothScrollProvider>
           <CartProvider>{children}</CartProvider>

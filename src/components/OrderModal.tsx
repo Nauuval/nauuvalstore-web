@@ -17,18 +17,25 @@ interface OrderModalProps {
 
 export default function OrderModal({ product, settings, isOpen, onClose }: OrderModalProps) {
   const { addToCart } = useCart();
-  const { currency, formatPrice } = useCurrency();
+  const { currency, formatPrice, detectedCountry } = useCurrency();
   const [quantity, setQuantity] = useState<number>(1);
   const [copied, setCopied] = useState(false);
   const [paymentRegion, setPaymentRegion] = useState<'ID' | 'MY' | 'SG' | 'TH'>(
-    currency === 'MYR' ? 'MY' : currency === 'SGD' ? 'SG' : 'ID'
+    detectedCountry === 'MY' || currency === 'MYR'
+      ? 'MY'
+      : detectedCountry === 'SG' || currency === 'SGD'
+      ? 'SG'
+      : detectedCountry === 'TH'
+      ? 'TH'
+      : 'ID'
   );
 
-  // Sync region if currency changes
+  // Sync region if currency or detected country changes
   useEffect(() => {
-    if (currency === 'MYR') setPaymentRegion('MY');
-    else if (currency === 'SGD') setPaymentRegion('SG');
-  }, [currency]);
+    if (detectedCountry === 'MY' || currency === 'MYR') setPaymentRegion('MY');
+    else if (detectedCountry === 'SG' || currency === 'SGD') setPaymentRegion('SG');
+    else if (detectedCountry === 'TH') setPaymentRegion('TH');
+  }, [currency, detectedCountry]);
 
   // Reset quantity when modal opens with a product
   useEffect(() => {

@@ -37,16 +37,23 @@ export default function CartDrawer({ settings }: CartDrawerProps) {
 
   const [copied, setCopied] = useState(false);
   const [orderId, setOrderId] = useState<string>('');
-  const { currency, formatPrice } = useCurrency();
+  const { currency, formatPrice, detectedCountry } = useCurrency();
   const [paymentRegion, setPaymentRegion] = useState<'ID' | 'MY' | 'SG' | 'TH'>(
-    currency === 'MYR' ? 'MY' : currency === 'SGD' ? 'SG' : 'ID'
+    detectedCountry === 'MY' || currency === 'MYR'
+      ? 'MY'
+      : detectedCountry === 'SG' || currency === 'SGD'
+      ? 'SG'
+      : detectedCountry === 'TH'
+      ? 'TH'
+      : 'ID'
   );
 
-  // Sync region if currency changes
+  // Sync region if currency or detected country changes
   useEffect(() => {
-    if (currency === 'MYR') setPaymentRegion('MY');
-    else if (currency === 'SGD') setPaymentRegion('SG');
-  }, [currency]);
+    if (detectedCountry === 'MY' || currency === 'MYR') setPaymentRegion('MY');
+    else if (detectedCountry === 'SG' || currency === 'SGD') setPaymentRegion('SG');
+    else if (detectedCountry === 'TH') setPaymentRegion('TH');
+  }, [currency, detectedCountry]);
 
   // Generate order id on client only (prevent SSR hydration mismatch)
   useEffect(() => {

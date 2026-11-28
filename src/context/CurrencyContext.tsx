@@ -46,6 +46,8 @@ export const CURRENCIES: Record<CurrencyCode, CurrencyConfig> = {
 
 interface CurrencyContextType {
   currency: CurrencyCode;
+  detectedCountry: string; // e.g. 'ID' | 'MY' | 'SG' | 'TH'
+  isAutoDetected: boolean;
   setCurrency: (code: CurrencyCode) => void;
   formatPrice: (priceInIdr: number, targetCurrency?: CurrencyCode) => string;
   formatDualPrice: (priceInIdr: number) => { main: string; sub: string };
@@ -55,27 +57,109 @@ interface CurrencyContextType {
 const CurrencyContext = createContext<CurrencyContextType | undefined>(undefined);
 
 const STORAGE_KEY = 'nauuvalstore_currency_v1';
+const MANUAL_OVERRIDE_KEY = 'nauuvalstore_currency_manual_override_v1';
 
 export function CurrencyProvider({ children }: { children: React.ReactNode }) {
   const [currency, setCurrencyState] = useState<CurrencyCode>('IDR');
+  const [detectedCountry, setDetectedCountry] = useState<string>('ID');
+  const [isAutoDetected, setIsAutoDetected] = useState<boolean>(false);
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
     setMounted(true);
+
+    let hasManualOverride = false;
     try {
+      hasManualOverride = localStorage.getItem(MANUAL_OVERRIDE_KEY) === 'true';
       const saved = localStorage.getItem(STORAGE_KEY);
-      if (saved && (saved === 'IDR' || saved === 'MYR' || saved === 'SGD')) {
+      if (hasManualOverride && saved && (saved === 'IDR' || saved === 'MYR' || saved === 'SGD')) {
         setCurrencyState(saved as CurrencyCode);
+        return; // User explicitly set this, respect their choice
       }
     } catch {
       // Ignore localStorage errors
     }
+
+    // --- STEP 1: Instant 0ms Timezone Heuristic (Zero network latency) ---
+    try {
+      const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone || '';
+      if (timeZone.includes('Kuala_Lumpur') || timeZone.includes('Kuching')) {
+        setCurrencyState('MYR');
+        setDetectedCountry('MY');
+        setIsAutoDetected(true);
+      } else if (timeZone.includes('Singapore')) {
+        setCurrencyState('SGD');
+        setDetectedCountry('SG');
+        setIsAutoDetected(true);
+      } else if (timeZone.includes('Bangkok')) {
+        setDetectedCountry('TH');
+      } else if (
+        timeZone.includes('Jakarta') ||
+        timeZone.includes('Makassar') ||
+        timeZone.includes('Jayapura') ||
+        timeZone.includes('Pontianak')
+      ) {
+        setCurrencyState('IDR');
+        setDetectedCountry('ID');
+      }
+    } catch {
+      // Ignore Intl errors
+    }
+
+    // --- STEP 2: Asynchronous IP Geolocation Detection ---
+    const detectIpCountry = async () => {
+      try {
+        // Query our server /api/geo endpoint (checks Vercel edge x-vercel-ip-country header)
+        const res = await fetch('/api/geo');
+        if (res.ok) {
+          const data = await res.json();
+          if (data?.country) {
+            setDetectedCountry(data.country);
+            // If user hasn't manually overridden, set the currency
+            const isManual = localStorage.getItem(MANUAL_OVERRIDE_KEY) === 'true';
+            if (!isManual && data.currency && (data.currency === 'IDR' || data.currency === 'MYR' || data.currency === 'SGD')) {
+              setCurrencyState(data.currency);
+              setIsAutoDetected(true);
+              return;
+            }
+          }
+        }
+      } catch {
+        // Fallback to public client-side IP lookup if local dev or API fail
+        try {
+          const clientRes = await fetch('https://api.country.is/');
+          if (clientRes.ok) {
+            const clientData = await clientRes.json();
+            const country = (clientData.country || '').toUpperCase();
+            if (country) {
+              setDetectedCountry(country);
+              const isManual = localStorage.getItem(MANUAL_OVERRIDE_KEY) === 'true';
+              if (!isManual) {
+                if (country === 'MY') {
+                  setCurrencyState('MYR');
+                  setIsAutoDetected(true);
+                } else if (country === 'SG') {
+                  setCurrencyState('SGD');
+                  setIsAutoDetected(true);
+                }
+              }
+            }
+          }
+        } catch {
+          // Keep current state
+        }
+      }
+    };
+
+    detectIpCountry();
   }, []);
 
   const setCurrency = (code: CurrencyCode) => {
     setCurrencyState(code);
+    setIsAutoDetected(false);
     try {
       localStorage.setItem(STORAGE_KEY, code);
+      localStorage.setItem(MANUAL_OVERRIDE_KEY, 'true');
     } catch {
       // Ignore localStorage errors
     }
@@ -130,6 +214,8 @@ export function CurrencyProvider({ children }: { children: React.ReactNode }) {
     <CurrencyContext.Provider
       value={{
         currency,
+        detectedCountry,
+        isAutoDetected,
         setCurrency,
         formatPrice,
         formatDualPrice,

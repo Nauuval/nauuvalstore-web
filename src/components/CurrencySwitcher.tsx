@@ -13,7 +13,7 @@ export default function CurrencySwitcher({
   className = '',
   isCompact = false,
 }: CurrencySwitcherProps) {
-  const { currency, setCurrency } = useCurrency();
+  const { currency, setCurrency, isAutoDetected, detectedCountry } = useCurrency();
   const [isOpen, setIsOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
 
@@ -65,7 +65,7 @@ export default function CurrencySwitcher({
           {/* Header Note */}
           <div className="px-2.5 py-1.5 border-b border-[#2e3036] mb-1">
             <span className="text-[10px] text-zinc-400 font-mono block">
-              PILIH MATA UANG
+              PILIH MATA UANG {isAutoDetected && `(Auto: ${detectedCountry})`}
             </span>
             <span className="text-[10px] text-[#60a5fa] block font-semibold mt-0.5">
               Support QRIS Antarnegara

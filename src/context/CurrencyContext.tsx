@@ -49,6 +49,7 @@ interface CurrencyContextType {
   detectedCountry: string; // e.g. 'ID' | 'MY' | 'SG' | 'TH'
   isAutoDetected: boolean;
   setCurrency: (code: CurrencyCode) => void;
+  resetToAutoDetect: () => void;
   formatPrice: (priceInIdr: number, targetCurrency?: CurrencyCode) => string;
   formatDualPrice: (priceInIdr: number) => { main: string; sub: string };
   convertFromIdr: (priceInIdr: number, targetCurrency?: CurrencyCode) => number;
@@ -58,6 +59,7 @@ const CurrencyContext = createContext<CurrencyContextType | undefined>(undefined
 
 const STORAGE_KEY = 'nauuvalstore_currency_v1';
 const MANUAL_OVERRIDE_KEY = 'nauuvalstore_currency_manual_override_v1';
+const DETECTED_COUNTRY_KEY = 'nauuvalstore_detected_country_v1';
 
 export function CurrencyProvider({ children }: { children: React.ReactNode }) {
   const [currency, setCurrencyState] = useState<CurrencyCode>('IDR');
@@ -68,85 +70,189 @@ export function CurrencyProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     setMounted(true);
 
-    let hasManualOverride = false;
+    // 1. URL Query Parameter Support (?currency=MYR or ?country=MY or ?geo=MY)
     try {
+      if (typeof window !== 'undefined') {
+        const searchParams = new URLSearchParams(window.location.search);
+        const urlCurrency = searchParams.get('currency')?.toUpperCase();
+        const urlCountry = (searchParams.get('country') || searchParams.get('geo'))?.toUpperCase();
+
+        if (urlCurrency && (urlCurrency === 'IDR' || urlCurrency === 'MYR' || urlCurrency === 'SGD')) {
+          setCurrencyState(urlCurrency as CurrencyCode);
+          setDetectedCountry(urlCurrency === 'MYR' ? 'MY' : urlCurrency === 'SGD' ? 'SG' : 'ID');
+          setIsAutoDetected(true);
+          console.log(`[CurrencyDetector] Forced by ?currency=${urlCurrency}`);
+          return;
+        }
+
+        if (urlCountry) {
+          const mapped = urlCountry === 'MY' ? 'MYR' : urlCountry === 'SG' ? 'SGD' : 'IDR';
+          setCurrencyState(mapped);
+          setDetectedCountry(urlCountry);
+          setIsAutoDetected(true);
+          console.log(`[CurrencyDetector] Forced by ?country=${urlCountry} -> ${mapped}`);
+          return;
+        }
+      }
+    } catch {
+      // Ignore URL parsing errors
+    }
+
+    // 2. Read existing saved state
+    let savedCurrency: CurrencyCode | null = null;
+    let hasManualOverride = false;
+    let lastCountry = '';
+    try {
+      savedCurrency = localStorage.getItem(STORAGE_KEY) as CurrencyCode;
       hasManualOverride = localStorage.getItem(MANUAL_OVERRIDE_KEY) === 'true';
-      const saved = localStorage.getItem(STORAGE_KEY);
-      if (hasManualOverride && saved && (saved === 'IDR' || saved === 'MYR' || saved === 'SGD')) {
-        setCurrencyState(saved as CurrencyCode);
-        return; // User explicitly set this, respect their choice
+      lastCountry = localStorage.getItem(DETECTED_COUNTRY_KEY) || '';
+
+      if (savedCurrency && (savedCurrency === 'IDR' || savedCurrency === 'MYR' || savedCurrency === 'SGD')) {
+        setCurrencyState(savedCurrency);
       }
     } catch {
       // Ignore localStorage errors
     }
 
-    // --- STEP 1: Instant 0ms Timezone Heuristic (Zero network latency) ---
+    // 3. Fast Timezone heuristic (immediate initial hint before IP completes)
     try {
       const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone || '';
       if (timeZone.includes('Kuala_Lumpur') || timeZone.includes('Kuching')) {
-        setCurrencyState('MYR');
-        setDetectedCountry('MY');
-        setIsAutoDetected(true);
+        if (!hasManualOverride || lastCountry !== 'MY') {
+          setCurrencyState('MYR');
+          setDetectedCountry('MY');
+          setIsAutoDetected(true);
+        }
       } else if (timeZone.includes('Singapore')) {
-        setCurrencyState('SGD');
-        setDetectedCountry('SG');
-        setIsAutoDetected(true);
-      } else if (timeZone.includes('Bangkok')) {
-        setDetectedCountry('TH');
-      } else if (
-        timeZone.includes('Jakarta') ||
-        timeZone.includes('Makassar') ||
-        timeZone.includes('Jayapura') ||
-        timeZone.includes('Pontianak')
-      ) {
-        setCurrencyState('IDR');
-        setDetectedCountry('ID');
+        if (!hasManualOverride || lastCountry !== 'SG') {
+          setCurrencyState('SGD');
+          setDetectedCountry('SG');
+          setIsAutoDetected(true);
+        }
       }
     } catch {
       // Ignore Intl errors
     }
 
-    // --- STEP 2: Asynchronous IP Geolocation Detection ---
+    // 4. Live Client-Side Direct IP Lookup (Goes directly through user's VPN tunnel)
     const detectIpCountry = async () => {
+      let resolvedCountry = '';
+
+      // Direct client check 1: GeoJS (super fast, full CORS, accurate with VPN)
       try {
-        // Query our server /api/geo endpoint (checks Vercel edge x-vercel-ip-country header)
-        const res = await fetch('/api/geo');
+        const res = await fetch('https://get.geojs.io/v1/ip/country.json', {
+          cache: 'no-store',
+          signal: AbortSignal.timeout(3000),
+        });
         if (res.ok) {
           const data = await res.json();
-          if (data?.country) {
-            setDetectedCountry(data.country);
-            // If user hasn't manually overridden, set the currency
-            const isManual = localStorage.getItem(MANUAL_OVERRIDE_KEY) === 'true';
-            if (!isManual && data.currency && (data.currency === 'IDR' || data.currency === 'MYR' || data.currency === 'SGD')) {
-              setCurrencyState(data.currency);
-              setIsAutoDetected(true);
-              return;
-            }
+          if (data?.country && typeof data.country === 'string') {
+            resolvedCountry = data.country.trim().toUpperCase();
+            console.log('[CurrencyDetector] Detected country via GeoJS:', resolvedCountry);
           }
         }
       } catch {
-        // Fallback to public client-side IP lookup if local dev or API fail
+        // Fallback to Service 2
+      }
+
+      // Direct client check 2: Country.is
+      if (!resolvedCountry) {
         try {
-          const clientRes = await fetch('https://api.country.is/');
-          if (clientRes.ok) {
-            const clientData = await clientRes.json();
-            const country = (clientData.country || '').toUpperCase();
-            if (country) {
-              setDetectedCountry(country);
-              const isManual = localStorage.getItem(MANUAL_OVERRIDE_KEY) === 'true';
-              if (!isManual) {
-                if (country === 'MY') {
-                  setCurrencyState('MYR');
-                  setIsAutoDetected(true);
-                } else if (country === 'SG') {
-                  setCurrencyState('SGD');
-                  setIsAutoDetected(true);
-                }
-              }
+          const res = await fetch('https://api.country.is/', {
+            cache: 'no-store',
+            signal: AbortSignal.timeout(3000),
+          });
+          if (res.ok) {
+            const data = await res.json();
+            if (data?.country && typeof data.country === 'string') {
+              resolvedCountry = data.country.trim().toUpperCase();
+              console.log('[CurrencyDetector] Detected country via Country.is:', resolvedCountry);
             }
           }
         } catch {
-          // Keep current state
+          // Fallback to internal route
+        }
+      }
+
+      // Direct client check 3: Internal /api/geo
+      if (!resolvedCountry) {
+        try {
+          const res = await fetch('/api/geo', {
+            cache: 'no-store',
+            signal: AbortSignal.timeout(3000),
+          });
+          if (res.ok) {
+            const data = await res.json();
+            if (data?.country && typeof data.country === 'string') {
+              resolvedCountry = data.country.trim().toUpperCase();
+              console.log('[CurrencyDetector] Detected country via /api/geo:', resolvedCountry);
+            }
+          }
+        } catch {
+          // Ignore
+        }
+      }
+
+      if (!resolvedCountry) return;
+
+      setDetectedCountry(resolvedCountry);
+
+      // If location changed (e.g. user turned on VPN to Malaysia, or came back to Indonesia),
+      // we ALWAYS auto-switch currency and clear previous manual lock.
+      const locationChanged = lastCountry !== resolvedCountry;
+
+      try {
+        localStorage.setItem(DETECTED_COUNTRY_KEY, resolvedCountry);
+      } catch {}
+
+      if (locationChanged) {
+        try {
+          localStorage.removeItem(MANUAL_OVERRIDE_KEY);
+        } catch {}
+
+        if (resolvedCountry === 'MY') {
+          setCurrencyState('MYR');
+          setIsAutoDetected(true);
+          try {
+            localStorage.setItem(STORAGE_KEY, 'MYR');
+          } catch {}
+          console.log('[CurrencyDetector] Location changed to Malaysia -> Currency set to MYR (RM)');
+          return;
+        }
+
+        if (resolvedCountry === 'SG') {
+          setCurrencyState('SGD');
+          setIsAutoDetected(true);
+          try {
+            localStorage.setItem(STORAGE_KEY, 'SGD');
+          } catch {}
+          console.log('[CurrencyDetector] Location changed to Singapore -> Currency set to SGD (S$)');
+          return;
+        }
+
+        if (resolvedCountry === 'ID') {
+          setCurrencyState('IDR');
+          setIsAutoDetected(true);
+          try {
+            localStorage.setItem(STORAGE_KEY, 'IDR');
+          } catch {}
+          console.log('[CurrencyDetector] Location changed to Indonesia -> Currency set to IDR (Rp)');
+          return;
+        }
+      }
+
+      // If location is the same and user hasn't explicitly overridden currency
+      const manualOverrideActive = localStorage.getItem(MANUAL_OVERRIDE_KEY) === 'true';
+      if (!manualOverrideActive) {
+        if (resolvedCountry === 'MY') {
+          setCurrencyState('MYR');
+          setIsAutoDetected(true);
+        } else if (resolvedCountry === 'SG') {
+          setCurrencyState('SGD');
+          setIsAutoDetected(true);
+        } else if (resolvedCountry === 'ID') {
+          setCurrencyState('IDR');
+          setIsAutoDetected(true);
         }
       }
     };
@@ -162,6 +268,27 @@ export function CurrencyProvider({ children }: { children: React.ReactNode }) {
       localStorage.setItem(MANUAL_OVERRIDE_KEY, 'true');
     } catch {
       // Ignore localStorage errors
+    }
+  };
+
+  const resetToAutoDetect = () => {
+    try {
+      localStorage.removeItem(MANUAL_OVERRIDE_KEY);
+      localStorage.removeItem(DETECTED_COUNTRY_KEY);
+      localStorage.removeItem(STORAGE_KEY);
+    } catch {
+      // Ignore
+    }
+    // Re-trigger auto switch based on currently detected country
+    if (detectedCountry === 'MY') {
+      setCurrencyState('MYR');
+      setIsAutoDetected(true);
+    } else if (detectedCountry === 'SG') {
+      setCurrencyState('SGD');
+      setIsAutoDetected(true);
+    } else {
+      setCurrencyState('IDR');
+      setIsAutoDetected(true);
     }
   };
 
@@ -217,6 +344,7 @@ export function CurrencyProvider({ children }: { children: React.ReactNode }) {
         detectedCountry,
         isAutoDetected,
         setCurrency,
+        resetToAutoDetect,
         formatPrice,
         formatDualPrice,
         convertFromIdr,

@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useRef, useEffect } from 'react';
-import { ChevronDown, Globe, Check } from 'lucide-react';
+import { ChevronDown, Check, RotateCcw } from 'lucide-react';
 import { useCurrency, CURRENCIES, CurrencyCode } from '@/context/CurrencyContext';
 
 interface CurrencySwitcherProps {
@@ -13,7 +13,7 @@ export default function CurrencySwitcher({
   className = '',
   isCompact = false,
 }: CurrencySwitcherProps) {
-  const { currency, setCurrency, isAutoDetected, detectedCountry } = useCurrency();
+  const { currency, setCurrency, resetToAutoDetect, isAutoDetected, detectedCountry } = useCurrency();
   const [isOpen, setIsOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
 
@@ -47,6 +47,12 @@ export default function CurrencySwitcher({
         <span className="font-bold font-mono text-zinc-100 text-[11px] sm:text-xs">
           {activeConfig.code}
         </span>
+        {isAutoDetected && (
+          <span
+            className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse shrink-0"
+            title={`Otomatis terdeteksi dari lokasi (${detectedCountry})`}
+          />
+        )}
         <ChevronDown
           className={`w-3 h-3 text-zinc-400 transition-transform ${
             isOpen ? 'rotate-180 text-[#60a5fa]' : ''
@@ -60,16 +66,23 @@ export default function CurrencySwitcher({
         <div
           role="listbox"
           aria-label="Pilihan Mata Uang"
-          className="absolute right-0 mt-1.5 w-52 rounded-xl bg-[#1c1c21] border border-[#2e3036] shadow-[0_10px_35px_rgba(0,0,0,0.85),0_0_15px_rgba(48,88,174,0.2)] p-1.5 z-50 text-xs backdrop-blur-xl animate-in fade-in zoom-in-95 duration-150"
+          className="absolute right-0 mt-1.5 w-56 rounded-xl bg-[#1c1c21] border border-[#2e3036] shadow-[0_10px_35px_rgba(0,0,0,0.85),0_0_15px_rgba(48,88,174,0.2)] p-1.5 z-50 text-xs backdrop-blur-xl animate-in fade-in zoom-in-95 duration-150"
         >
           {/* Header Note */}
-          <div className="px-2.5 py-1.5 border-b border-[#2e3036] mb-1">
-            <span className="text-[10px] text-zinc-400 font-mono block">
-              PILIH MATA UANG {isAutoDetected && `(Auto: ${detectedCountry})`}
-            </span>
-            <span className="text-[10px] text-[#60a5fa] block font-semibold mt-0.5">
-              Support QRIS Antarnegara
-            </span>
+          <div className="px-2.5 py-1.5 border-b border-[#2e3036] mb-1 flex items-center justify-between">
+            <div>
+              <span className="text-[10px] text-zinc-400 font-mono block">
+                MATA UANG {isAutoDetected ? `(IP: ${detectedCountry})` : ''}
+              </span>
+              <span className="text-[10px] text-[#60a5fa] block font-semibold mt-0.5">
+                Support QRIS Antarnegara
+              </span>
+            </div>
+            {isAutoDetected && (
+              <span className="text-[9px] px-1.5 py-0.5 rounded bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 font-mono font-semibold">
+                Auto
+              </span>
+            )}
           </div>
 
           {(Object.keys(CURRENCIES) as CurrencyCode[]).map((code) => {
@@ -114,6 +127,21 @@ export default function CurrencySwitcher({
               </button>
             );
           })}
+
+          {/* Reset button to clear manual lock and re-detect */}
+          <div className="pt-1 mt-1 border-t border-[#2e3036]">
+            <button
+              onClick={() => {
+                resetToAutoDetect();
+                setIsOpen(false);
+              }}
+              className="w-full px-2.5 py-1.5 rounded-lg text-[10px] text-zinc-400 hover:text-white hover:bg-[#252629] flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+              title="Reset ke deteksi otomatis sesuai IP perangkat/VPN"
+            >
+              <RotateCcw className="w-3 h-3 text-zinc-400" />
+              <span>Reset Deteksi Otomatis (IP)</span>
+            </button>
+          </div>
         </div>
       )}
     </div>

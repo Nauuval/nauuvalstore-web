@@ -222,7 +222,7 @@ export default function WhatsAppManager({
     // Send through live gateway if online
     if (isGatewayOnline && connectionStatus === 'CONNECTED') {
       try {
-        await sendLiveWhatsAppMessage(currentChat.phone_number, text);
+        await sendLiveWhatsAppMessage(currentChat.phone_number, text, mediaUrl);
       } catch (err) {
         console.error('Error sending message via gateway:', err);
       }
@@ -234,7 +234,7 @@ export default function WhatsAppManager({
       sender_name: settings.store_name?.toUpperCase() || 'NAUUVALSTORE',
       sender_number: connectedNumber,
       country_code: 'ID',
-      text: text || (mediaUrl ? 'Foto Terkirim' : ''),
+      text: text || (mediaUrl ? 'Foto QR Terkirim' : ''),
       media_url: mediaUrl,
       media_type: mediaUrl ? 'image' : undefined,
       is_from_me: true,
@@ -262,21 +262,21 @@ export default function WhatsAppManager({
 
   // Quick Action Buttons
   const sendDanaQr = () => {
-    const qrUrl = settings.qr_dana_url || '/logo-store.png';
+    const qrUrl = settings.qr_dana_url || '/qris-dana.jpg';
     const caption =
       botConfig.qr_dana_caption ||
-      '📦 PESANAN DIPROSES // NAUUVALSTORE\n\nSilakan scan QR DANA Bisnis di atas untuk pembayaran via QRIS semua Bank & E-Wallet.\nSetelah transfer, kirimkan bukti transfer ya kak! 🙏';
+      '📦 PESANAN DIPROSES // NAUUVALSTORE\n\nSilakan scan QR DANA Bisnis (a.n Nauval Store) di atas untuk pembayaran via QRIS semua Bank & E-Wallet.\nSetelah transfer, kirimkan bukti transfer ya kak! 🙏';
     handleSendMessage(caption, qrUrl);
-    showNotify('success', 'QR DANA Bisnis terkirim ke customer!');
+    showNotify('success', 'QR DANA Bisnis (a.n Nauval Store) terkirim ke customer!');
   };
 
   const sendGoPayQr = () => {
-    const qrUrl = settings.qr_gopay_url || '/logo-store.png';
+    const qrUrl = settings.qr_gopay_url || '/qris-gopay.jpg';
     const caption =
       botConfig.qr_gopay_caption ||
-      '📦 CROSS-BORDER ORDER // NAUUVALSTORE (MALAYSIA & SINGAPORE)\n\nSilakan scan QR GoPay Merchant di atas via DuitNow (Malaysia), NETS / PayNow (Singapore), atau PromptPay (Thailand).\nSetelah transfer, kirimkan screenshot bukti bayar ya kak! 🇲🇾 🇸🇬';
+      '📦 CROSS-BORDER ORDER // NAUUVALSTORE (MALAYSIA & SINGAPORE)\n\nSilakan scan QR GoPay Merchant (a.n M. Nauval Piqhan Viyana, Gaming) di atas via DuitNow (Malaysia), NETS / PayNow (Singapore), atau PromptPay (Thailand).\nSetelah transfer, kirimkan screenshot bukti bayar ya kak! 🇲🇾 🇸🇬';
     handleSendMessage(caption, qrUrl);
-    showNotify('success', 'QR GoPay Merchant (Cross-Border) terkirim ke customer!');
+    showNotify('success', 'QR GoPay Merchant (a.n M. Nauval Piqhan Viyana) terkirim ke customer!');
   };
 
   const sendQueueNotice = () => {

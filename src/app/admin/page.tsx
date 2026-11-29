@@ -1873,33 +1873,79 @@ export default function AdminPage() {
 
                 {/* QR Code Payments */}
                 <div className="pt-4 border-t border-[#2e3036] space-y-3">
-                  <h3 className="text-xs font-bold text-white uppercase font-mono tracking-wider flex items-center gap-1.5">
-                    💳 Foto QR Pembayaran (Lokal &amp; Mancanegara)
-                  </h3>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <div>
-                      <label className="block text-[11px] font-bold text-zinc-300 mb-1">
-                        🇮🇩 QR DANA Bisnis (Untuk Pembeli Lokal Indonesia):
-                      </label>
+                  <div className="flex items-center justify-between flex-wrap gap-2">
+                    <h3 className="text-xs font-bold text-white uppercase font-mono tracking-wider flex items-center gap-1.5">
+                      💳 Foto QR Pembayaran (Lokal &amp; Mancanegara)
+                    </h3>
+                    <span className="text-[10px] text-zinc-400 font-mono">
+                      DANA (Lokal) • GoPay Merchant (Luar Negeri)
+                    </span>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    {/* DANA Bisnis */}
+                    <div className="p-3 bg-[#19191d] border border-[#2e3036] rounded-xl space-y-2">
+                      <div className="flex items-center justify-between">
+                        <label className="block text-[11px] font-bold text-zinc-200">
+                          🇮🇩 QR DANA Bisnis (Nauval Store):
+                        </label>
+                        <span className="text-[9px] font-mono px-1.5 py-0.5 rounded bg-blue-500/10 text-blue-400">
+                          NMID: ID1023265300765
+                        </span>
+                      </div>
                       <input
                         type="text"
-                        value={settings.qr_dana_url || ''}
+                        value={settings.qr_dana_url || '/qris-dana.jpg'}
                         onChange={(e) => setSettings({ ...settings, qr_dana_url: e.target.value })}
-                        placeholder="/logo-store.png atau URL gambar"
+                        placeholder="/qris-dana.jpg"
                         className="w-full px-3 py-2 rounded-xl bg-[#1c1c21] border border-[#2e3036] text-white text-xs font-mono focus:outline-none focus:border-[#3058ae]"
                       />
+                      <div className="flex items-center gap-3 pt-1">
+                        <img
+                          src={settings.qr_dana_url || '/qris-dana.jpg'}
+                          alt="QR DANA Preview"
+                          className="w-16 h-20 object-cover rounded-lg border border-[#2e3036] bg-white p-0.5"
+                          onError={(e) => {
+                            (e.target as HTMLImageElement).src = '/qris-dana.jpg';
+                          }}
+                        />
+                        <div className="text-[10px] text-zinc-400 space-y-0.5">
+                          <p className="font-bold text-white">Nauval Store</p>
+                          <p>Otomatis dikirim untuk customer nomor <span className="font-mono text-emerald-400">+62</span></p>
+                        </div>
+                      </div>
                     </div>
-                    <div>
-                      <label className="block text-[11px] font-bold text-zinc-300 mb-1">
-                        🇲🇾 🇸🇬 QR GoPay Merchant (Untuk Luar Negeri / Cross-Border):
-                      </label>
+
+                    {/* GoPay Merchant */}
+                    <div className="p-3 bg-[#19191d] border border-[#2e3036] rounded-xl space-y-2">
+                      <div className="flex items-center justify-between">
+                        <label className="block text-[11px] font-bold text-zinc-200">
+                          🇲🇾 🇸🇬 QR GoPay Merchant (Cross-Border):
+                        </label>
+                        <span className="text-[9px] font-mono px-1.5 py-0.5 rounded bg-purple-500/10 text-purple-400">
+                          NMID: ID1026555508633
+                        </span>
+                      </div>
                       <input
                         type="text"
-                        value={settings.qr_gopay_url || ''}
+                        value={settings.qr_gopay_url || '/qris-gopay.jpg'}
                         onChange={(e) => setSettings({ ...settings, qr_gopay_url: e.target.value })}
-                        placeholder="/logo-store.png atau URL gambar"
+                        placeholder="/qris-gopay.jpg"
                         className="w-full px-3 py-2 rounded-xl bg-[#1c1c21] border border-[#2e3036] text-white text-xs font-mono focus:outline-none focus:border-[#3058ae]"
                       />
+                      <div className="flex items-center gap-3 pt-1">
+                        <img
+                          src={settings.qr_gopay_url || '/qris-gopay.jpg'}
+                          alt="QR GoPay Preview"
+                          className="w-16 h-20 object-cover rounded-lg border border-[#2e3036] bg-white p-0.5"
+                          onError={(e) => {
+                            (e.target as HTMLImageElement).src = '/qris-gopay.jpg';
+                          }}
+                        />
+                        <div className="text-[10px] text-zinc-400 space-y-0.5">
+                          <p className="font-bold text-white">M. NAUVAL PIQHAN VIYANA, GAMING</p>
+                          <p>Otomatis dikirim untuk customer nomor <span className="font-mono text-purple-400">+60 / +65</span> (DuitNow/NETS)</p>
+                        </div>
+                      </div>
                     </div>
                   </div>
                 </div>

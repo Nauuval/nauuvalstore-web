@@ -19,9 +19,9 @@ export const DEFAULT_BOT_CONFIG: WhatsAppBotConfig = {
   greeting_text:
     'Halo kak! Selamat datang di NauuvalStore (Joki & Kebutuhan Roblox Fisch & Blox Fruit). Ada yang bisa kami bantu?',
   qr_dana_caption:
-    '📦 PESANAN DIPROSES // NAUUVALSTORE\n\nSilakan scan QR DANA Bisnis di atas untuk pembayaran via QRIS semua Bank & E-Wallet.\nSetelah transfer, mohon kirimkan foto bukti struk pembayaran ke chat ini ya kak! 🙏',
+    '📦 PESANAN DIPROSES // NAUUVALSTORE\n\nSilakan scan QR DANA Bisnis (a.n Nauval Store) di atas untuk pembayaran via QRIS semua Bank & E-Wallet.\nSetelah transfer, mohon kirimkan foto bukti struk pembayaran ke chat ini ya kak! 🙏',
   qr_gopay_caption:
-    '📦 CROSS-BORDER ORDER // NAUUVALSTORE (MALAYSIA & SINGAPORE)\n\nSilakan scan QR GoPay Merchant di atas via DuitNow (Malaysia), NETS / PayNow (Singapore), atau PromptPay (Thailand).\nSetelah transfer, kirimkan screenshot bukti pembayaran ya kak! Terima kasih! 🇲🇾 🇸🇬',
+    '📦 CROSS-BORDER ORDER // NAUUVALSTORE (MALAYSIA & SINGAPORE)\n\nSilakan scan QR GoPay Merchant (a.n M. Nauval Piqhan Viyana, Gaming) di atas via DuitNow (Malaysia), NETS / PayNow (Singapore), atau PromptPay (Thailand).\nSetelah transfer, kirimkan screenshot bukti pembayaran ya kak! Terima kasih! 🇲🇾 🇸🇬',
 };
 
 // Initial Seed Conversations (digunakan saat offline/preview)
@@ -77,8 +77,8 @@ export const INITIAL_MESSAGES: Record<string, WhatsAppMessage[]> = {
       sender_name: 'NauuvalStore Bot',
       sender_number: '6281234567890',
       country_code: 'ID',
-      text: 'Boleh sangat kak! Untuk pembeli dari Malaysia kami support DuitNow / TNG eWallet via QR GoPay Merchant. Totalnya RM 18.50. Berikut kami kirimkan QR kodenya ya kak.',
-      media_url: '/logo-store.png',
+      text: 'Boleh sangat kak! Untuk pembeli dari Malaysia kami support DuitNow / TNG eWallet via QR GoPay Merchant (a.n M. Nauval Piqhan Viyana). Totalnya RM 18.50. Berikut kami kirimkan QR kodenya ya kak.',
+      media_url: '/qris-gopay.jpg',
       media_type: 'image',
       is_from_me: true,
       timestamp: new Date(Date.now() - 15 * 60 * 1000).toISOString(),
@@ -103,8 +103,8 @@ export const INITIAL_MESSAGES: Record<string, WhatsAppMessage[]> = {
       sender_name: 'NauuvalStore Bot',
       sender_number: '6281234567890',
       country_code: 'ID',
-      text: 'Halo kak Bintang! Slot joki level ready. Silakan scan QR DANA Bisnis kami untuk nominal Rp 35.000 ya.',
-      media_url: '/logo-store.png',
+      text: 'Halo kak Bintang! Slot joki level ready. Silakan scan QR DANA Bisnis kami (a.n Nauval Store) untuk nominal Rp 35.000 ya.',
+      media_url: '/qris-dana.jpg',
       media_type: 'image',
       is_from_me: true,
       timestamp: new Date(Date.now() - 55 * 60 * 1000).toISOString(),
@@ -218,12 +218,16 @@ export async function fetchLiveWhatsAppMessages(chatId: string): Promise<WhatsAp
   }
 }
 
-export async function sendLiveWhatsAppMessage(phone: string, text: string): Promise<{ success: boolean; message?: any }> {
+export async function sendLiveWhatsAppMessage(
+  phone: string,
+  text: string,
+  mediaUrl?: string
+): Promise<{ success: boolean; message?: any }> {
   try {
     const res = await fetch('/api/whatsapp', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ action: 'send', phone, text }),
+      body: JSON.stringify({ action: 'send', phone, text, mediaUrl }),
     });
     const data = await res.json();
     return data;

@@ -41,9 +41,9 @@ let botConfig = {
   greeting_text:
     'Halo kak! Selamat datang di NauuvalStore (Joki & Kebutuhan Roblox Fisch & Blox Fruit). Ada yang bisa kami bantu?',
   qr_dana_caption:
-    '📦 PESANAN DIPROSES // NAUUVALSTORE\n\nSilakan scan QR DANA Bisnis di atas untuk pembayaran via QRIS semua Bank & E-Wallet.\nSetelah transfer, mohon kirimkan foto bukti struk pembayaran ke chat ini ya kak! 🙏',
+    '📦 PESANAN DIPROSES // NAUUVALSTORE\n\nSilakan scan QR DANA Bisnis (a.n Nauval Store) di atas untuk pembayaran via QRIS semua Bank & E-Wallet.\nSetelah transfer, mohon kirimkan foto bukti struk pembayaran ke chat ini ya kak! 🙏',
   qr_gopay_caption:
-    '📦 CROSS-BORDER ORDER // NAUUVALSTORE (MALAYSIA & SINGAPORE)\n\nSilakan scan QR GoPay Merchant di atas via DuitNow (Malaysia), NETS / PayNow (Singapore), atau PromptPay (Thailand).\nSetelah transfer, kirimkan screenshot bukti pembayaran ya kak! Terima kasih! 🇲🇾 🇸🇬',
+    '📦 CROSS-BORDER ORDER // NAUUVALSTORE (MALAYSIA & SINGAPORE)\n\nSilakan scan QR GoPay Merchant (a.n M. Nauval Piqhan Viyana, Gaming) di atas via DuitNow (Malaysia), NETS / PayNow (Singapore), atau PromptPay (Thailand).\nSetelah transfer, kirimkan screenshot bukti pembayaran ya kak! Terima kasih! 🇲🇾 🇸🇬',
 };
 
 // Data Store (Conversations & Messages)
@@ -290,11 +290,27 @@ async function handleAutoReply(remoteJid, senderPhone, pushName, country, text) 
     
     // Pilih instruksi pembayaran sesuai negara
     if (country === 'MY' || country === 'SG') {
+      const gopayImgPath = path.resolve(process.cwd(), 'public/qris-gopay.jpg');
       const replyText = `Halo kak ${pushName}! 🇲🇾 🇸🇬\n\n${botConfig.qr_gopay_caption}\n\n*Format Order Joki Roblox:*\n- Username Roblox:\n- Layanan/Paket:\n- Catatan Khusus:`;
-      await sock.sendMessage(remoteJid, { text: replyText });
+      if (fs.existsSync(gopayImgPath)) {
+        await sock.sendMessage(remoteJid, {
+          image: fs.readFileSync(gopayImgPath),
+          caption: replyText,
+        });
+      } else {
+        await sock.sendMessage(remoteJid, { text: replyText });
+      }
     } else {
+      const danaImgPath = path.resolve(process.cwd(), 'public/qris-dana.jpg');
       const replyText = `Halo kak ${pushName}! 🇮🇩\n\n${botConfig.qr_dana_caption}\n\n*Format Order Joki Roblox:*\n- Username Roblox:\n- Layanan/Paket:\n- Catatan Khusus:`;
-      await sock.sendMessage(remoteJid, { text: replyText });
+      if (fs.existsSync(danaImgPath)) {
+        await sock.sendMessage(remoteJid, {
+          image: fs.readFileSync(danaImgPath),
+          caption: replyText,
+        });
+      } else {
+        await sock.sendMessage(remoteJid, { text: replyText });
+      }
     }
   } else if (isGreeting && !isOrderQuery) {
     console.log(`[Bot] Mengirimkan salam pembuka ke +${senderPhone}...`);
@@ -356,10 +372,10 @@ const server = http.createServer(async (req, res) => {
     req.on('data', (chunk) => (body += chunk));
     req.on('end', async () => {
       try {
-        const { phone, text } = JSON.parse(body);
-        if (!phone || !text) {
+        const { phone, text, mediaUrl } = JSON.parse(body);
+        if (!phone || (!text && !mediaUrl)) {
           res.writeHead(400, { 'Content-Type': 'application/json' });
-          res.end(JSON.stringify({ error: 'Phone dan text diperlukan.' }));
+          res.end(JSON.stringify({ error: 'Phone dan text/mediaUrl diperlukan.' }));
           return;
         }
 
@@ -372,7 +388,21 @@ const server = http.createServer(async (req, res) => {
           return;
         }
 
-        await sock.sendMessage(jid, { text });
+        let localMediaFile = null;
+        if (mediaUrl) {
+          const cleanMedia = mediaUrl.replace(/^\//, '');
+          const candidatePath = path.resolve(process.cwd(), 'public', cleanMedia);
+          if (fs.existsSync(candidatePath)) localMediaFile = candidatePath;
+        }
+
+        if (localMediaFile) {
+          await sock.sendMessage(jid, {
+            image: fs.readFileSync(localMediaFile),
+            caption: text || '',
+          });
+        } else {
+          await sock.sendMessage(jid, { text: text || '' });
+        }
 
         // Simpan ke local store
         const chatId = `chat_${cleanPhone}`;
@@ -382,7 +412,9 @@ const server = http.createServer(async (req, res) => {
           sender_name: 'Admin NauuvalStore',
           sender_number: connectedUser || '',
           country_code: detectCountry(cleanPhone),
-          text,
+          text: text || '',
+          media_url: mediaUrl,
+          media_type: mediaUrl ? 'image' : undefined,
           is_from_me: true,
           timestamp: new Date().toISOString(),
           status: 'SENT',

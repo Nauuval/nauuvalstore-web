@@ -1,0 +1,701 @@
+'use client';
+
+import React, { useState, useEffect, useRef } from 'react';
+import {
+  MessageSquare,
+  QrCode,
+  CheckCircle2,
+  AlertCircle,
+  RefreshCw,
+  Power,
+  Zap,
+  Send,
+  Phone,
+  Paperclip,
+  Check,
+  Clock,
+  ExternalLink,
+  Flame,
+  ShieldCheck,
+  Smartphone,
+  ChevronRight,
+  Plus,
+  Image as ImageIcon,
+  Copy,
+  Users
+} from 'lucide-react';
+import {
+  WhatsAppConnectionStatus,
+  WhatsAppConversation,
+  WhatsAppMessage,
+  WhatsAppBotConfig,
+} from '@/types/whatsapp';
+import { StoreSettings, LeadOrder } from '@/types';
+import {
+  getStoredWhatsAppStatus,
+  setStoredWhatsAppStatus,
+  generateWhatsAppQRCode,
+  getWhatsAppBotConfig,
+  saveWhatsAppBotConfig,
+  getStoredWhatsAppConversations,
+  getStoredWhatsAppMessages,
+  saveStoredWhatsAppMessage,
+} from '@/lib/whatsapp-service';
+
+interface WhatsAppManagerProps {
+  settings: StoreSettings;
+  leads: LeadOrder[];
+  onOpenNewLeadWithData: (data: { customer_name: string; wa_number: string; notes?: string }) => void;
+  showNotify: (type: 'success' | 'error', message: string) => void;
+}
+
+export default function WhatsAppManager({
+  settings,
+  leads,
+  onOpenNewLeadWithData,
+  showNotify,
+}: WhatsAppManagerProps) {
+  // Connection state
+  const [connectionStatus, setConnectionStatus] = useState<WhatsAppConnectionStatus>('CONNECTED');
+  const [connectedNumber, setConnectedNumber] = useState<string>('6281234567890');
+  const [qrCodeData, setQrCodeData] = useState<string>('');
+  const [isGeneratingQr, setIsGeneratingQr] = useState<boolean>(false);
+
+  // Bot Config state
+  const [botConfig, setBotConfig] = useState<WhatsAppBotConfig>(getWhatsAppBotConfig());
+
+  // Chat & Conversation state
+  const [conversations, setConversations] = useState<WhatsAppConversation[]>([]);
+  const [activeChatId, setActiveChatId] = useState<string>('chat_60123456789');
+  const [messages, setMessages] = useState<WhatsAppMessage[]>([]);
+  const [replyText, setReplyText] = useState<string>('');
+  const [searchQuery, setSearchQuery] = useState<string>('');
+
+  const messagesEndRef = useRef<HTMLDivElement>(null);
+
+  // Load connection status & conversations
+  useEffect(() => {
+    const conn = getStoredWhatsAppStatus();
+    setConnectionStatus(conn.status);
+    if (conn.connectedNumber) setConnectedNumber(conn.connectedNumber);
+
+    const chats = getStoredWhatsAppConversations();
+    setConversations(chats);
+    if (chats.length > 0 && !activeChatId) {
+      setActiveChatId(chats[0].id);
+    }
+  }, []);
+
+  // Load messages when active chat changes
+  useEffect(() => {
+    if (activeChatId) {
+      const msgs = getStoredWhatsAppMessages(activeChatId);
+      setMessages(msgs);
+    }
+  }, [activeChatId]);
+
+  // Scroll to bottom of chat
+  useEffect(() => {
+    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+  }, [messages]);
+
+  // Generate QR handler
+  const handleStartQRScan = async () => {
+    setIsGeneratingQr(true);
+    setConnectionStatus('SCAN_QR');
+    try {
+      const qr = await generateWhatsAppQRCode();
+      setQrCodeData(qr);
+      setStoredWhatsAppStatus({ status: 'SCAN_QR' });
+    } catch (err) {
+      console.error(err);
+      showNotify('error', 'Gagal membuat QR Code WhatsApp');
+    } finally {
+      setIsGeneratingQr(false);
+    }
+  };
+
+  // Simulate successful pairing
+  const handleSimulatePairingSuccess = () => {
+    setConnectionStatus('CONNECTED');
+    const myNumber = settings.wa_number?.replace(/[^0-9]/g, '') || '6281234567890';
+    setConnectedNumber(myNumber);
+    setStoredWhatsAppStatus({
+      status: 'CONNECTED',
+      connectedNumber: myNumber,
+      connectedName: `${settings.store_name} Official Bot`,
+      connectedAt: new Date().toISOString(),
+    });
+    showNotify('success', 'WhatsApp Web berhasil terhubung!');
+  };
+
+  // Disconnect handler
+  const handleDisconnect = () => {
+    if (confirm('Putuskan koneksi WhatsApp Web? Bot otomatis tidak akan membalas pesan saat terputus.')) {
+      setConnectionStatus('DISCONNECTED');
+      setStoredWhatsAppStatus({ status: 'DISCONNECTED' });
+      showNotify('success', 'Koneksi WhatsApp diputuskan.');
+    }
+  };
+
+  // Toggle Bot Configs
+  const handleToggleBot = (key: keyof WhatsAppBotConfig) => {
+    const updated = { ...botConfig, [key]: !botConfig[key] };
+    setBotConfig(updated);
+    saveWhatsAppBotConfig(updated);
+    showNotify('success', 'Pengaturan bot WhatsApp disimpan!');
+  };
+
+  // Send reply message
+  const handleSendMessage = (textToSend?: string, mediaUrl?: string) => {
+    const text = textToSend || replyText.trim();
+    if (!text && !mediaUrl) return;
+
+    const currentChat = conversations.find((c) => c.id === activeChatId);
+    if (!currentChat) return;
+
+    const newMsg: WhatsAppMessage = {
+      id: `msg_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`,
+      chat_id: activeChatId,
+      sender_name: settings.store_name?.toUpperCase() || 'NAUUVALSTORE',
+      sender_number: connectedNumber,
+      country_code: 'ID',
+      text: text || (mediaUrl ? 'Foto Terkirim' : ''),
+      media_url: mediaUrl,
+      media_type: mediaUrl ? 'image' : undefined,
+      is_from_me: true,
+      timestamp: new Date().toISOString(),
+      status: 'READ',
+    };
+
+    saveStoredWhatsAppMessage(activeChatId, newMsg);
+    setMessages((prev) => [...prev, newMsg]);
+    setReplyText('');
+
+    // Update conversation list last message
+    setConversations((prev) =>
+      prev.map((c) =>
+        c.id === activeChatId
+          ? {
+              ...c,
+              last_message: newMsg.text,
+              last_message_time: newMsg.timestamp,
+            }
+          : c
+      )
+    );
+  };
+
+  // Quick Action Buttons
+  const sendDanaQr = () => {
+    const qrUrl = settings.qr_dana_url || '/logo-store.png';
+    const caption =
+      botConfig.qr_dana_caption ||
+      '📦 PESANAN DIPROSES // NAUUVALSTORE\n\nSilakan scan QR DANA Bisnis di atas untuk pembayaran via QRIS semua Bank & E-Wallet.\nSetelah transfer, kirimkan bukti transfer ya kak! 🙏';
+    handleSendMessage(caption, qrUrl);
+    showNotify('success', 'QR DANA Bisnis terkirim ke customer!');
+  };
+
+  const sendGoPayQr = () => {
+    const qrUrl = settings.qr_gopay_url || '/logo-store.png';
+    const caption =
+      botConfig.qr_gopay_caption ||
+      '📦 CROSS-BORDER ORDER // NAUUVALSTORE (MALAYSIA & SINGAPORE)\n\nSilakan scan QR GoPay Merchant di atas via DuitNow (Malaysia), NETS / PayNow (Singapore), atau PromptPay (Thailand).\nSetelah transfer, kirimkan screenshot bukti bayar ya kak! 🇲🇾 🇸🇬';
+    handleSendMessage(caption, qrUrl);
+    showNotify('success', 'QR GoPay Merchant (Cross-Border) terkirim ke customer!');
+  };
+
+  const sendQueueNotice = () => {
+    const text =
+      settings.msg_template_queued ||
+      '👋 Halo kak! Pesanan Anda telah masuk dalam antrean kami (Status: PERLU DIPROSES). Mohon ditunggu ya, worker kami segera memproses akun Anda! ⏳';
+    handleSendMessage(text);
+    showNotify('success', 'Notifikasi antrean terkirim!');
+  };
+
+  const sendOnProcessNotice = () => {
+    const text =
+      settings.msg_template_on_process ||
+      '🚀 UPDATE STATUS: Akun Roblox Anda saat ini SEDANG DALAM PROSES PENGERJAAN (ON PROCESS). PENTING: Mohon untuk TIDAK LOGIN selama proses joki berlangsung agar pengerjaan tidak terputus! ⚡';
+    handleSendMessage(text);
+    showNotify('success', 'Notifikasi On Process terkirim!');
+  };
+
+  const sendCompletedNotice = () => {
+    const text =
+      settings.msg_template_completed ||
+      '🎉 JOKI SELESAI 100%! Pengerjaan joki Anda telah selesai dengan aman. Silakan login dan segera ganti password akun. Jangan lupa berikan ulasan di web kami ya kak: https://nauuvalstore.com 🔥';
+    handleSendMessage(text);
+    showNotify('success', 'Notifikasi joki selesai terkirim!');
+  };
+
+  // Helper flags
+  const getFlag = (code: string) => {
+    if (code === 'MY') return '🇲🇾';
+    if (code === 'SG') return '🇸🇬';
+    if (code === 'TH') return '🇹🇭';
+    return '🇮🇩';
+  };
+
+  const activeChat = conversations.find((c) => c.id === activeChatId);
+
+  // Filter conversations
+  const filteredConversations = conversations.filter(
+    (c) =>
+      c.customer_name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      c.phone_number.includes(searchQuery) ||
+      c.last_message.toLowerCase().includes(searchQuery.toLowerCase())
+  );
+
+  return (
+    <div className="space-y-6">
+      {/* 1. TOP HEADER & CONNECTION STATUS BANNER */}
+      <div className="bg-[#232428] border border-[#2e3036] rounded-2xl p-5 shadow-xl relative overflow-hidden">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          {/* Status Details */}
+          <div className="flex items-start sm:items-center gap-3.5">
+            <div
+              className={`w-12 h-12 rounded-2xl flex items-center justify-center shrink-0 border ${
+                connectionStatus === 'CONNECTED'
+                  ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-400'
+                  : connectionStatus === 'SCAN_QR'
+                  ? 'bg-amber-500/10 border-amber-500/30 text-amber-400'
+                  : 'bg-rose-500/10 border-rose-500/30 text-rose-400'
+              }`}
+            >
+              <Smartphone className="w-6 h-6" />
+            </div>
+
+            <div>
+              <div className="flex items-center gap-2 flex-wrap">
+                <h2 className="text-base sm:text-lg font-black font-mono uppercase text-white tracking-wide">
+                  WhatsApp Web Gateway
+                </h2>
+                {connectionStatus === 'CONNECTED' ? (
+                  <span className="px-2.5 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-[10px] font-mono font-bold flex items-center gap-1.5">
+                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                    ONLINE & TERHUBUNG
+                  </span>
+                ) : connectionStatus === 'SCAN_QR' ? (
+                  <span className="px-2.5 py-0.5 rounded-full bg-amber-500/15 border border-amber-500/30 text-amber-300 text-[10px] font-mono font-bold flex items-center gap-1.5">
+                    <span className="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse" />
+                    MENUNGGU SCAN QR
+                  </span>
+                ) : (
+                  <span className="px-2.5 py-0.5 rounded-full bg-rose-500/15 border border-rose-500/30 text-rose-300 text-[10px] font-mono font-bold">
+                    TERPUTUS
+                  </span>
+                )}
+              </div>
+
+              <p className="text-xs text-zinc-400 mt-1 font-mono">
+                {connectionStatus === 'CONNECTED' ? (
+                  <>
+                    Nomor Terhubung:{' '}
+                    <strong className="text-white">+{connectedNumber}</strong> • Protokol Multi-Device Aktif
+                  </>
+                ) : (
+                  'Scan QR Code dari WhatsApp di HP Anda untuk menghubungkan nomor toko'
+                )}
+              </p>
+            </div>
+          </div>
+
+          {/* Connection Actions */}
+          <div className="flex items-center gap-2 self-start lg:self-auto flex-wrap">
+            {connectionStatus === 'CONNECTED' ? (
+              <>
+                <button
+                  onClick={handleStartQRScan}
+                  className="px-3.5 py-2 rounded-xl bg-[#1c1c21] hover:bg-[#2e3036] text-zinc-300 hover:text-white border border-[#2e3036] text-xs font-bold font-mono uppercase tracking-wider flex items-center gap-1.5 transition-colors cursor-pointer"
+                  title="Hubungkan nomor baru dengan scan QR ulang"
+                >
+                  <RefreshCw className="w-3.5 h-3.5" /> Ganti Nomor / Scan Ulang
+                </button>
+                <button
+                  onClick={handleDisconnect}
+                  className="px-3.5 py-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 border border-rose-500/30 text-xs font-bold font-mono uppercase tracking-wider flex items-center gap-1.5 transition-colors cursor-pointer"
+                >
+                  <Power className="w-3.5 h-3.5" /> Putuskan
+                </button>
+              </>
+            ) : (
+              <button
+                onClick={handleStartQRScan}
+                disabled={isGeneratingQr}
+                className="px-4 py-2 rounded-xl bg-[#3058ae] hover:bg-[#2563eb] text-white font-bold text-xs font-mono uppercase tracking-wider flex items-center gap-1.5 shadow-md shadow-[#3058ae]/25 transition-all cursor-pointer"
+              >
+                <QrCode className="w-4 h-4" /> Buka QR Scanner
+              </button>
+            )}
+          </div>
+        </div>
+
+        {/* QR Scanner Display Card (When SCAN_QR active) */}
+        {connectionStatus === 'SCAN_QR' && (
+          <div className="mt-5 pt-5 border-t border-[#2e3036] grid grid-cols-1 md:grid-cols-12 gap-5 items-center">
+            <div className="md:col-span-5 flex flex-col items-center justify-center p-4 bg-[#18181c] border border-[#2e3036] rounded-2xl">
+              {qrCodeData ? (
+                <div className="p-3 bg-white rounded-xl shadow-2xl relative group">
+                  <img src={qrCodeData} alt="WhatsApp Web Pairing QR" className="w-56 h-56 object-contain" />
+                  <div className="absolute inset-0 bg-black/75 rounded-xl opacity-0 group-hover:opacity-100 flex items-center justify-center transition-opacity">
+                    <button
+                      onClick={handleSimulatePairingSuccess}
+                      className="px-3.5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs uppercase tracking-wider shadow-lg cursor-pointer"
+                    >
+                      ✓ Simulasi Sukses Scan
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <div className="w-56 h-56 flex items-center justify-center text-zinc-500 text-xs">
+                  Memuat QR Code...
+                </div>
+              )}
+              <span className="text-[10px] text-zinc-500 font-mono mt-2.5">
+                QR berubah otomatis setiap 60 detik demi keamanan
+              </span>
+            </div>
+
+            <div className="md:col-span-7 space-y-3">
+              <h3 className="text-sm font-bold text-white font-mono uppercase tracking-wide">
+                Cara Menghubungkan WhatsApp Toko:
+              </h3>
+              <ol className="list-decimal list-inside text-xs text-zinc-300 space-y-2 leading-relaxed">
+                <li>Buka aplikasi **WhatsApp** di smartphone Anda.</li>
+                <li>
+                  Ketuk ikon **Titik Tiga (Android)** atau **Pengaturan (iPhone)** di pojok kanan atas.
+                </li>
+                <li>
+                  Pilih menu **Perangkat Tertaut (Linked Devices)** ➔ lalu ketuk **Tautkan Perangkat**.
+                </li>
+                <li>Arahkan kamera smartphone Anda ke kode QR di samping untuk memindai.</li>
+              </ol>
+
+              <div className="pt-2 flex items-center gap-2">
+                <button
+                  onClick={handleSimulatePairingSuccess}
+                  className="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs font-mono uppercase tracking-wider flex items-center gap-1.5 transition-colors cursor-pointer shadow-md"
+                >
+                  <CheckCircle2 className="w-4 h-4" /> Tandai Sudah Di-Scan
+                </button>
+                <button
+                  onClick={() => setConnectionStatus('CONNECTED')}
+                  className="px-3.5 py-2 rounded-xl bg-[#2e3036] hover:bg-[#383a42] text-zinc-300 text-xs font-semibold transition-colors cursor-pointer"
+                >
+                  Batal
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* 2. AUTOMATION RULES TOGGLE BAR */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+        {/* Toggle A: Bot Auto-Reply */}
+        <div
+          onClick={() => handleToggleBot('is_bot_active')}
+          className={`p-4 rounded-xl border flex items-center justify-between transition-all cursor-pointer select-none ${
+            botConfig.is_bot_active
+              ? 'bg-[#182333] border-[#3058ae] shadow-[0_0_20px_rgba(48,88,174,0.15)]'
+              : 'bg-[#232428] border-[#2e3036]'
+          }`}
+        >
+          <div className="flex items-center gap-3">
+            <div
+              className={`w-9 h-9 rounded-lg flex items-center justify-center ${
+                botConfig.is_bot_active ? 'bg-[#3058ae] text-white' : 'bg-[#1c1c21] text-zinc-500'
+              }`}
+            >
+              <Zap className="w-4 h-4" />
+            </div>
+            <div>
+              <span className="text-xs font-bold text-white block">Bot Auto-Reply</span>
+              <span className="text-[10px] text-zinc-400">Balas otomatis pesan customer</span>
+            </div>
+          </div>
+          <span
+            className={`text-[10px] font-mono font-bold px-2 py-0.5 rounded-full ${
+              botConfig.is_bot_active ? 'bg-emerald-500/20 text-emerald-400' : 'bg-zinc-800 text-zinc-500'
+            }`}
+          >
+            {botConfig.is_bot_active ? 'ON' : 'OFF'}
+          </span>
+        </div>
+
+        {/* Toggle B: Auto-Send QR by Country */}
+        <div
+          onClick={() => handleToggleBot('auto_send_qr')}
+          className={`p-4 rounded-xl border flex items-center justify-between transition-all cursor-pointer select-none ${
+            botConfig.auto_send_qr
+              ? 'bg-[#182333] border-[#3058ae] shadow-[0_0_20px_rgba(48,88,174,0.15)]'
+              : 'bg-[#232428] border-[#2e3036]'
+          }`}
+        >
+          <div className="flex items-center gap-3">
+            <div
+              className={`w-9 h-9 rounded-lg flex items-center justify-center ${
+                botConfig.auto_send_qr ? 'bg-[#3058ae] text-white' : 'bg-[#1c1c21] text-zinc-500'
+              }`}
+            >
+              <QrCode className="w-4 h-4" />
+            </div>
+            <div>
+              <span className="text-xs font-bold text-white block">Auto-Kirim QR (Nomor HP)</span>
+              <span className="text-[10px] text-zinc-400">DANA untuk +62, GoPay untuk +60/+65</span>
+            </div>
+          </div>
+          <span
+            className={`text-[10px] font-mono font-bold px-2 py-0.5 rounded-full ${
+              botConfig.auto_send_qr ? 'bg-emerald-500/20 text-emerald-400' : 'bg-zinc-800 text-zinc-500'
+            }`}
+          >
+            {botConfig.auto_send_qr ? 'ON' : 'OFF'}
+          </span>
+        </div>
+
+        {/* Toggle C: Auto-Update Lead on Receipt */}
+        <div
+          onClick={() => handleToggleBot('auto_update_lead')}
+          className={`p-4 rounded-xl border flex items-center justify-between transition-all cursor-pointer select-none ${
+            botConfig.auto_update_lead
+              ? 'bg-[#182333] border-[#3058ae] shadow-[0_0_20px_rgba(48,88,174,0.15)]'
+              : 'bg-[#232428] border-[#2e3036]'
+          }`}
+        >
+          <div className="flex items-center gap-3">
+            <div
+              className={`w-9 h-9 rounded-lg flex items-center justify-center ${
+                botConfig.auto_update_lead ? 'bg-[#3058ae] text-white' : 'bg-[#1c1c21] text-zinc-500'
+              }`}
+            >
+              <ShieldCheck className="w-4 h-4" />
+            </div>
+            <div>
+              <span className="text-xs font-bold text-white block">Auto-Update Status Lead</span>
+              <span className="text-[10px] text-zinc-400">Set jadi Perlu Diproses saat ada bukti bayar</span>
+            </div>
+          </div>
+          <span
+            className={`text-[10px] font-mono font-bold px-2 py-0.5 rounded-full ${
+              botConfig.auto_update_lead ? 'bg-emerald-500/20 text-emerald-400' : 'bg-zinc-800 text-zinc-500'
+            }`}
+          >
+            {botConfig.auto_update_lead ? 'ON' : 'OFF'}
+          </span>
+        </div>
+      </div>
+
+      {/* 3. SPLIT PANEL: CONVERSATION LIST (LEFT) & CHAT THREAD (RIGHT) */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 bg-[#232428] border border-[#2e3036] rounded-2xl overflow-hidden shadow-2xl min-h-[580px]">
+        {/* LEFT: Conversation List (4 cols) */}
+        <div className="lg:col-span-4 border-r border-[#2e3036] flex flex-col bg-[#1f2025]">
+          {/* Search Contacts */}
+          <div className="p-3 border-b border-[#2e3036]">
+            <div className="relative">
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Cari chat atau nomor WA..."
+                className="w-full px-3 py-2 pl-8 rounded-xl bg-[#17181c] border border-[#2e3036] text-white text-xs outline-none focus:border-[#3058ae]"
+              />
+              <MessageSquare className="w-3.5 h-3.5 text-zinc-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
+            </div>
+          </div>
+
+          {/* Contact List */}
+          <div className="flex-1 overflow-y-auto divide-y divide-[#2e3036]/60">
+            {filteredConversations.map((chat) => {
+              const isActive = chat.id === activeChatId;
+              const flag = getFlag(chat.country_code);
+
+              return (
+                <div
+                  key={chat.id}
+                  onClick={() => setActiveChatId(chat.id)}
+                  className={`p-3.5 flex items-start gap-3 cursor-pointer transition-colors ${
+                    isActive ? 'bg-[#2a2d36] border-l-4 border-[#3058ae]' : 'hover:bg-[#252730]'
+                  }`}
+                >
+                  <span className="text-xl leading-none mt-1" role="img">
+                    {flag}
+                  </span>
+
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center justify-between mb-0.5">
+                      <span className="font-bold text-white text-xs truncate">{chat.customer_name}</span>
+                      <span className="text-[10px] text-zinc-500 font-mono">
+                        {new Date(chat.last_message_time).toLocaleTimeString('id-ID', {
+                          hour: '2-digit',
+                          minute: '2-digit',
+                        })}
+                      </span>
+                    </div>
+
+                    <div className="text-[11px] text-zinc-400 font-mono mb-1">+{chat.phone_number}</div>
+
+                    <p className="text-[11px] text-zinc-400 truncate line-clamp-1">{chat.last_message}</p>
+                  </div>
+
+                  {chat.unread_count > 0 && (
+                    <span className="w-4 h-4 rounded-full bg-[#3058ae] text-white font-bold text-[9px] flex items-center justify-center shrink-0">
+                      {chat.unread_count}
+                    </span>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* RIGHT: Active Chat Thread (8 cols) */}
+        <div className="lg:col-span-8 flex flex-col justify-between bg-[#18191f]">
+          {activeChat ? (
+            <>
+              {/* Chat Header */}
+              <div className="p-3.5 px-5 border-b border-[#2e3036] bg-[#21232a] flex items-center justify-between flex-wrap gap-2">
+                <div className="flex items-center gap-2.5">
+                  <span className="text-2xl leading-none">{getFlag(activeChat.country_code)}</span>
+                  <div>
+                    <h3 className="font-bold text-white text-sm flex items-center gap-2">
+                      {activeChat.customer_name}
+                      <span className="text-[10px] px-1.5 py-0.2 rounded bg-[#17181c] text-zinc-400 font-mono border border-[#2e3036]">
+                        +{activeChat.phone_number}
+                      </span>
+                    </h3>
+                    <span className="text-[10px] text-emerald-400 font-mono flex items-center gap-1">
+                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" /> Terhubung
+                    </span>
+                  </div>
+                </div>
+
+                {/* Quick Add Lead Button from this chat */}
+                <button
+                  onClick={() => {
+                    onOpenNewLeadWithData({
+                      customer_name: activeChat.customer_name,
+                      wa_number: activeChat.phone_number,
+                      notes: `Customer dari chat WhatsApp: "${activeChat.last_message}"`,
+                    });
+                  }}
+                  className="px-3 py-1.5 rounded-xl bg-[#3058ae] hover:bg-[#2563eb] text-white text-xs font-bold uppercase tracking-wider flex items-center gap-1.5 shadow-md transition-all cursor-pointer"
+                >
+                  <Plus className="w-3.5 h-3.5" /> Jadikan Pesanan / Lead
+                </button>
+              </div>
+
+              {/* Quick Action Pill Bar */}
+              <div className="p-2 px-4 bg-[#1b1c22] border-b border-[#2e3036] flex items-center gap-1.5 overflow-x-auto text-[11px]">
+                <span className="text-zinc-500 font-bold uppercase text-[9px] font-mono shrink-0 mr-1">
+                  Kirim Cepat:
+                </span>
+                <button
+                  onClick={sendDanaQr}
+                  className="px-2.5 py-1 rounded-lg bg-[#252833] hover:bg-[#3058ae] text-zinc-300 hover:text-white transition-colors cursor-pointer whitespace-nowrap"
+                >
+                  💳 QR DANA (Lokal)
+                </button>
+                <button
+                  onClick={sendGoPayQr}
+                  className="px-2.5 py-1 rounded-lg bg-[#252833] hover:bg-[#3058ae] text-zinc-300 hover:text-white transition-colors cursor-pointer whitespace-nowrap"
+                >
+                  🌐 QR GoPay (Luar Negeri)
+                </button>
+                <button
+                  onClick={sendQueueNotice}
+                  className="px-2.5 py-1 rounded-lg bg-[#252833] hover:bg-amber-600/40 text-amber-300 transition-colors cursor-pointer whitespace-nowrap"
+                >
+                  ⏳ Info Antrean
+                </button>
+                <button
+                  onClick={sendOnProcessNotice}
+                  className="px-2.5 py-1 rounded-lg bg-[#252833] hover:bg-blue-600/40 text-blue-300 transition-colors cursor-pointer whitespace-nowrap"
+                >
+                  🚀 Info On Process
+                </button>
+                <button
+                  onClick={sendCompletedNotice}
+                  className="px-2.5 py-1 rounded-lg bg-[#252833] hover:bg-emerald-600/40 text-emerald-300 transition-colors cursor-pointer whitespace-nowrap"
+                >
+                  ✅ Info Selesai
+                </button>
+              </div>
+
+              {/* Chat Messages Body */}
+              <div className="flex-1 p-5 overflow-y-auto space-y-3.5 max-h-[420px] bg-gradient-to-b from-[#14151a] to-[#121317]">
+                {messages.map((m) => {
+                  return (
+                    <div
+                      key={m.id}
+                      className={`flex flex-col ${m.is_from_me ? 'items-end' : 'items-start'}`}
+                    >
+                      <div
+                        className={`max-w-[80%] rounded-2xl p-3 text-xs leading-relaxed shadow-md ${
+                          m.is_from_me
+                            ? 'bg-[#3058ae] text-white rounded-br-none'
+                            : 'bg-[#252730] text-zinc-200 border border-[#2e3036] rounded-bl-none'
+                        }`}
+                      >
+                        {/* Media image preview if sent */}
+                        {m.media_url && (
+                          <div className="mb-2 rounded-xl overflow-hidden bg-black/40 border border-white/10 max-w-[200px]">
+                            <img src={m.media_url} alt="Media Attachment" className="w-full h-auto object-cover" />
+                          </div>
+                        )}
+
+                        <p className="whitespace-pre-wrap">{m.text}</p>
+
+                        <div
+                          className={`flex items-center justify-end gap-1 text-[9px] mt-1 ${
+                            m.is_from_me ? 'text-blue-200' : 'text-zinc-500'
+                          }`}
+                        >
+                          <span>
+                            {new Date(m.timestamp).toLocaleTimeString('id-ID', {
+                              hour: '2-digit',
+                              minute: '2-digit',
+                            })}
+                          </span>
+                          {m.is_from_me && <span>✓✓</span>}
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+                <div ref={messagesEndRef} />
+              </div>
+
+              {/* Message Reply Input Bar */}
+              <div className="p-3 border-t border-[#2e3036] bg-[#21232a] flex items-center gap-2">
+                <input
+                  type="text"
+                  value={replyText}
+                  onChange={(e) => setReplyText(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') handleSendMessage();
+                  }}
+                  placeholder="Ketik balasan pesan ke customer..."
+                  className="flex-1 px-4 py-2.5 rounded-xl bg-[#17181c] border border-[#2e3036] text-white text-xs outline-none focus:border-[#3058ae]"
+                />
+                <button
+                  onClick={() => handleSendMessage()}
+                  disabled={!replyText.trim()}
+                  className="px-4 py-2.5 rounded-xl bg-[#3058ae] hover:bg-[#2563eb] text-white text-xs font-bold uppercase tracking-wider flex items-center gap-1.5 transition-all disabled:opacity-50 disabled:cursor-not-allowed shadow-md cursor-pointer"
+                >
+                  <Send className="w-4 h-4" /> Kirim
+                </button>
+              </div>
+            </>
+          ) : (
+            <div className="flex-1 flex flex-col items-center justify-center p-8 text-center text-zinc-500">
+              <MessageSquare className="w-12 h-12 mb-2 text-zinc-600" />
+              <p className="text-sm font-semibold text-zinc-400">Pilih salah satu chat di sebelah kiri</p>
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}

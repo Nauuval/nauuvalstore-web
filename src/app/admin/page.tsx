@@ -41,6 +41,7 @@ import {
   Menu,
   SlidersHorizontal,
   ExternalLink,
+  MessageSquare,
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { Product, ProductCategory, StoreSettings, VisitorAnalytics, TransactionProof, LeadOrder, LeadStatus } from '@/types';
@@ -68,6 +69,7 @@ import { getVisitorAnalytics } from '@/lib/analytics-service';
 import { isSupabaseConfigured } from '@/lib/supabase';
 import { INITIAL_PRODUCTS, INITIAL_SETTINGS, INITIAL_TRANSACTIONS } from '@/lib/mock-data';
 import LeadsManager from '@/components/admin/LeadsManager';
+import WhatsAppManager from '@/components/admin/WhatsAppManager';
 import TestimonialCardGenerator from '@/components/admin/TestimonialCardGenerator';
 
 const CATEGORIES: ProductCategory[] = [
@@ -94,7 +96,8 @@ export default function AdminPage() {
     dailyHistory: [],
   });
   const [loading, setLoading] = useState<boolean>(true);
-  const [activeTab, setActiveTab] = useState<'leads' | 'analytics' | 'stock' | 'products' | 'transactions' | 'settings'>('leads');
+  const [activeTab, setActiveTab] = useState<'leads' | 'whatsapp' | 'analytics' | 'stock' | 'products' | 'transactions' | 'settings'>('leads');
+  const [leadPrefillData, setLeadPrefillData] = useState<Partial<LeadOrder> | null>(null);
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState<boolean>(false);
   const [chartTimeframe, setChartTimeframe] = useState<'7d' | '14d' | '30d'>('14d');
 
@@ -727,6 +730,13 @@ export default function AdminPage() {
       highlight: activeLeadsCount > 0,
     },
     {
+      id: 'whatsapp',
+      label: 'WhatsApp Bot & Chat',
+      icon: MessageSquare,
+      badge: 'Live QR',
+      highlight: true,
+    },
+    {
       id: 'analytics',
       label: 'Ringkasan & Trafik',
       icon: BarChart3,
@@ -1049,6 +1059,32 @@ export default function AdminPage() {
               onDeleteLead={handleDeleteLead}
               onUpdateStatus={handleUpdateLeadStatus}
               onOpenTestimonialGenerator={handleOpenTestiGenFromLead}
+              showNotify={showNotify}
+              initialLeadPrefill={leadPrefillData}
+              onClearInitialLeadPrefill={() => setLeadPrefillData(null)}
+            />
+          )}
+
+          {/* ============================================================== */}
+          {/* TAB 0.5: WHATSAPP BOT & LIVE GATEWAY                           */}
+          {/* ============================================================== */}
+          {activeTab === 'whatsapp' && (
+            <WhatsAppManager
+              settings={settings}
+              leads={leads}
+              onOpenNewLeadWithData={(data) => {
+                setLeadPrefillData({
+                  customer_name: data.customer_name,
+                  wa_number: data.wa_number,
+                  notes: data.notes || '',
+                  service_name: '',
+                  category: 'JOKI FISCH',
+                  price: 35000,
+                  currency: 'IDR',
+                  status: 'QUEUED',
+                });
+                setActiveTab('leads');
+              }}
               showNotify={showNotify}
             />
           )}
@@ -1932,7 +1968,7 @@ export default function AdminPage() {
         {/* ============================================================== */}
         {/* 4. MOBILE BOTTOM NAVIGATION BAR                                */}
         {/* ============================================================== */}
-        <nav className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-[#18181c]/95 border-t border-[#2e3036] backdrop-blur-xl px-1 py-1.5 pb-safe flex justify-around items-center select-none">
+        <nav className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-[#18181c]/95 border-t border-[#2e3036] backdrop-blur-xl px-1 py-1.5 pb-safe flex items-center justify-around overflow-x-auto no-scrollbar select-none">
           {navItems.map((item) => {
             const Icon = item.icon;
             const isActive = activeTab === item.id;

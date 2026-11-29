@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import {
   Users,
   Plus,
@@ -45,6 +45,8 @@ interface LeadsManagerProps {
   onUpdateStatus: (id: string, status: LeadStatus, openWhatsApp?: boolean) => Promise<void>;
   onOpenTestimonialGenerator: (lead: LeadOrder) => void;
   showNotify: (type: 'success' | 'error', message: string) => void;
+  initialLeadPrefill?: Partial<LeadOrder> | null;
+  onClearInitialLeadPrefill?: () => void;
 }
 
 const CATEGORIES: ProductCategory[] = [
@@ -63,6 +65,8 @@ export default function LeadsManager({
   onUpdateStatus,
   onOpenTestimonialGenerator,
   showNotify,
+  initialLeadPrefill,
+  onClearInitialLeadPrefill,
 }: LeadsManagerProps) {
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<'ALL' | LeadStatus>('ALL');
@@ -72,6 +76,30 @@ export default function LeadsManager({
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingLead, setEditingLead] = useState<Partial<LeadOrder> | null>(null);
   const [selectedProductPreset, setSelectedProductPreset] = useState<string>('');
+
+  // Handle external prefill from WhatsApp chat
+  useEffect(() => {
+    if (initialLeadPrefill) {
+      setSelectedProductPreset('');
+      setEditingLead({
+        customer_name: initialLeadPrefill.customer_name || '',
+        wa_number: initialLeadPrefill.wa_number || '',
+        service_name: initialLeadPrefill.service_name || '',
+        category: initialLeadPrefill.category || 'JOKI FISCH',
+        price: initialLeadPrefill.price || 35000,
+        currency: initialLeadPrefill.currency || 'IDR',
+        status: initialLeadPrefill.status || 'QUEUED',
+        is_repeat_customer: initialLeadPrefill.is_repeat_customer || false,
+        roblox_username: initialLeadPrefill.roblox_username || '',
+        notes: initialLeadPrefill.notes || '',
+        notify_customer: true,
+      });
+      setIsModalOpen(true);
+      if (onClearInitialLeadPrefill) {
+        onClearInitialLeadPrefill();
+      }
+    }
+  }, [initialLeadPrefill, onClearInitialLeadPrefill]);
 
   // Status metrics
   const queuedCount = useMemo(() => leads.filter((l) => l.status === 'QUEUED').length, [leads]);

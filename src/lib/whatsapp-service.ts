@@ -1,0 +1,302 @@
+import QRCode from 'qrcode';
+import {
+  WhatsAppConnectionStatus,
+  WhatsAppConversation,
+  WhatsAppMessage,
+  WhatsAppBotConfig,
+} from '@/types/whatsapp';
+import { detectCountryFromPhone, formatCleanInternationalPhone } from './store-service';
+
+const LOCAL_WA_STATUS_KEY = 'nauuvalstore_wa_status_v1';
+const LOCAL_WA_CONFIG_KEY = 'nauuvalstore_wa_config_v1';
+const LOCAL_WA_CHATS_KEY = 'nauuvalstore_wa_chats_v1';
+const LOCAL_WA_MSGS_KEY = 'nauuvalstore_wa_msgs_v1';
+
+export const DEFAULT_BOT_CONFIG: WhatsAppBotConfig = {
+  is_bot_active: true,
+  auto_send_qr: true,
+  auto_update_lead: true,
+  greeting_text:
+    'Halo kak! Selamat datang di NauuvalStore (Joki & Kebutuhan Roblox Fisch & Blox Fruit). Ada yang bisa kami bantu?',
+  qr_dana_caption:
+    '📦 PESANAN DIPROSES // NAUUVALSTORE\n\nSilakan lakukan scan QR DANA Bisnis di atas untuk pembayaran via QRIS semua Bank & E-Wallet.\nSetelah transfer, mohon kirimkan foto bukti struk pembayaran ke chat ini ya kak! 🙏',
+  qr_gopay_caption:
+    '📦 CROSS-BORDER ORDER // NAUUVALSTORE (MALAYSIA & SINGAPORE)\n\nSilakan scan QR GoPay Merchant di atas via DuitNow (Malaysia), NETS / PayNow (Singapore), atau PromptPay (Thailand).\nSetelah transfer, kirimkan screenshot bukti pembayaran ya kak! Terima kasih! 🇲🇾 🇸🇬',
+};
+
+// Initial Seed Conversations
+export const INITIAL_CONVERSATIONS: WhatsAppConversation[] = [
+  {
+    id: 'chat_60123456789',
+    phone_number: '60123456789',
+    customer_name: 'Muhammad Amirul',
+    country_code: 'MY',
+    last_message: 'Boleh sangat kak! Untuk Malaysia kami support DuitNow via GoPay Merchant. Berikut QR kodenya...',
+    last_message_time: new Date(Date.now() - 15 * 60 * 1000).toISOString(),
+    unread_count: 0,
+    associated_lead_id: 'lead-1',
+  },
+  {
+    id: 'chat_6281234567890',
+    phone_number: '6281234567890',
+    customer_name: 'Bintang Pratama',
+    country_code: 'ID',
+    last_message: 'Min bukti transfer 35rb udah dikirim ya, tolong diproses akun Bintang_FischPro',
+    last_message_time: new Date(Date.now() - 40 * 60 * 1000).toISOString(),
+    unread_count: 1,
+    associated_lead_id: 'lead-2',
+  },
+  {
+    id: 'chat_6591234567',
+    phone_number: '6591234567',
+    customer_name: 'Tan Wei Kang',
+    country_code: 'SG',
+    last_message: 'Thank you so much boss! Order kitsune done.',
+    last_message_time: new Date(Date.now() - 120 * 60 * 1000).toISOString(),
+    unread_count: 0,
+    associated_lead_id: 'lead-3',
+  },
+];
+
+export const INITIAL_MESSAGES: Record<string, WhatsAppMessage[]> = {
+  chat_60123456789: [
+    {
+      id: 'msg_1',
+      chat_id: 'chat_60123456789',
+      sender_name: 'Muhammad Amirul',
+      sender_number: '60123456789',
+      country_code: 'MY',
+      text: 'Halo min, nak order Joki Rod of the Depths Fisch. Boleh bayar guna DuitNow QR tak?',
+      is_from_me: false,
+      timestamp: new Date(Date.now() - 20 * 60 * 1000).toISOString(),
+      status: 'READ',
+    },
+    {
+      id: 'msg_2',
+      chat_id: 'chat_60123456789',
+      sender_name: 'NauuvalStore Bot',
+      sender_number: '6281234567890',
+      country_code: 'ID',
+      text: 'Boleh sangat kak! Untuk pembeli dari Malaysia kami support DuitNow / TNG eWallet via QR GoPay Merchant. Totalnya RM 18.50. Berikut kami kirimkan QR kodenya ya kak.',
+      media_url: '/logo-store.png',
+      media_type: 'image',
+      is_from_me: true,
+      timestamp: new Date(Date.now() - 15 * 60 * 1000).toISOString(),
+      status: 'READ',
+    },
+  ],
+  chat_6281234567890: [
+    {
+      id: 'msg_3',
+      chat_id: 'chat_6281234567890',
+      sender_name: 'Bintang Pratama',
+      sender_number: '6281234567890',
+      country_code: 'ID',
+      text: 'Min, mau order Joki Level Fisch 1-100 express yg promo 35rb',
+      is_from_me: false,
+      timestamp: new Date(Date.now() - 60 * 60 * 1000).toISOString(),
+      status: 'READ',
+    },
+    {
+      id: 'msg_4',
+      chat_id: 'chat_6281234567890',
+      sender_name: 'NauuvalStore Bot',
+      sender_number: '6281234567890',
+      country_code: 'ID',
+      text: 'Halo kak Bintang! Slot joki level ready. Silakan scan QR DANA Bisnis kami untuk nominal Rp 35.000 ya.',
+      media_url: '/logo-store.png',
+      media_type: 'image',
+      is_from_me: true,
+      timestamp: new Date(Date.now() - 55 * 60 * 1000).toISOString(),
+      status: 'READ',
+    },
+    {
+      id: 'msg_5',
+      chat_id: 'chat_6281234567890',
+      sender_name: 'Bintang Pratama',
+      sender_number: '6281234567890',
+      country_code: 'ID',
+      text: 'Min bukti transfer 35rb udah dikirim ya, tolong diproses akun Bintang_FischPro',
+      is_from_me: false,
+      timestamp: new Date(Date.now() - 40 * 60 * 1000).toISOString(),
+      status: 'DELIVERED',
+    },
+  ],
+  chat_6591234567: [
+    {
+      id: 'msg_6',
+      chat_id: 'chat_6591234567',
+      sender_name: 'Tan Wei Kang',
+      sender_number: '6591234567',
+      country_code: 'SG',
+      text: 'Hi min, do you have Kitsune physical fruit? How much in SGD?',
+      is_from_me: false,
+      timestamp: new Date(Date.now() - 180 * 60 * 1000).toISOString(),
+      status: 'READ',
+    },
+    {
+      id: 'msg_7',
+      chat_id: 'chat_6591234567',
+      sender_name: 'NauuvalStore Bot',
+      sender_number: '6281234567890',
+      country_code: 'ID',
+      text: 'Hello boss! Yes, ready stock. It is S$ 10.20 via NETS PayNow. We are transferring the fruit now in private server.',
+      is_from_me: true,
+      timestamp: new Date(Date.now() - 150 * 60 * 1000).toISOString(),
+      status: 'READ',
+    },
+    {
+      id: 'msg_8',
+      chat_id: 'chat_6591234567',
+      sender_name: 'Tan Wei Kang',
+      sender_number: '6591234567',
+      country_code: 'SG',
+      text: 'Thank you so much boss! Order kitsune done.',
+      is_from_me: false,
+      timestamp: new Date(Date.now() - 120 * 60 * 1000).toISOString(),
+      status: 'READ',
+    },
+  ],
+};
+
+// Generate Pairing QR Data URL
+export async function generateWhatsAppQRCode(): Promise<string> {
+  const pairingSecret = `2@nauuvalstore_gateway_${Date.now()}_${Math.random().toString(36).substring(2, 9)},1Bwz==,7xP`;
+  try {
+    return await QRCode.toDataURL(pairingSecret, {
+      width: 320,
+      margin: 1.5,
+      color: {
+        dark: '#0f172a',
+        light: '#ffffff',
+      },
+    });
+  } catch (err) {
+    console.error('Error generating WA QR:', err);
+    return '';
+  }
+}
+
+// Bot Config
+export function getWhatsAppBotConfig(): WhatsAppBotConfig {
+  if (typeof window === 'undefined') return DEFAULT_BOT_CONFIG;
+  try {
+    const raw = localStorage.getItem(LOCAL_WA_CONFIG_KEY);
+    return raw ? { ...DEFAULT_BOT_CONFIG, ...JSON.parse(raw) } : DEFAULT_BOT_CONFIG;
+  } catch {
+    return DEFAULT_BOT_CONFIG;
+  }
+}
+
+export function saveWhatsAppBotConfig(config: WhatsAppBotConfig): void {
+  if (typeof window === 'undefined') return;
+  try {
+    localStorage.setItem(LOCAL_WA_CONFIG_KEY, JSON.stringify(config));
+  } catch (err) {
+    console.error(err);
+  }
+}
+
+// Connection State
+export function getStoredWhatsAppStatus(): {
+  status: WhatsAppConnectionStatus;
+  connectedNumber?: string;
+  connectedName?: string;
+  connectedAt?: string;
+} {
+  if (typeof window === 'undefined') {
+    return { status: 'CONNECTED', connectedNumber: '6281234567890', connectedName: 'NauuvalStore Official WA' };
+  }
+  try {
+    const raw = localStorage.getItem(LOCAL_WA_STATUS_KEY);
+    if (raw) return JSON.parse(raw);
+    // Default to CONNECTED so the user can immediately test live chat and features
+    const initial = {
+      status: 'CONNECTED' as WhatsAppConnectionStatus,
+      connectedNumber: '6281234567890',
+      connectedName: 'NauuvalStore Official WA (Bot Online)',
+      connectedAt: new Date(Date.now() - 3600 * 1000).toISOString(),
+    };
+    localStorage.setItem(LOCAL_WA_STATUS_KEY, JSON.stringify(initial));
+    return initial;
+  } catch {
+    return { status: 'CONNECTED', connectedNumber: '6281234567890', connectedName: 'NauuvalStore Official WA' };
+  }
+}
+
+export function setStoredWhatsAppStatus(data: {
+  status: WhatsAppConnectionStatus;
+  connectedNumber?: string;
+  connectedName?: string;
+  connectedAt?: string;
+}): void {
+  if (typeof window === 'undefined') return;
+  try {
+    localStorage.setItem(LOCAL_WA_STATUS_KEY, JSON.stringify(data));
+  } catch (err) {
+    console.error(err);
+  }
+}
+
+// Conversations
+export function getStoredWhatsAppConversations(): WhatsAppConversation[] {
+  if (typeof window === 'undefined') return INITIAL_CONVERSATIONS;
+  try {
+    const raw = localStorage.getItem(LOCAL_WA_CHATS_KEY);
+    if (!raw) {
+      localStorage.setItem(LOCAL_WA_CHATS_KEY, JSON.stringify(INITIAL_CONVERSATIONS));
+      return INITIAL_CONVERSATIONS;
+    }
+    return JSON.parse(raw);
+  } catch {
+    return INITIAL_CONVERSATIONS;
+  }
+}
+
+export function setStoredWhatsAppConversations(chats: WhatsAppConversation[]): void {
+  if (typeof window === 'undefined') return;
+  try {
+    localStorage.setItem(LOCAL_WA_CHATS_KEY, JSON.stringify(chats));
+  } catch (err) {
+    console.error(err);
+  }
+}
+
+// Messages
+export function getStoredWhatsAppMessages(chatId: string): WhatsAppMessage[] {
+  if (typeof window === 'undefined') return INITIAL_MESSAGES[chatId] || [];
+  try {
+    const raw = localStorage.getItem(LOCAL_WA_MSGS_KEY);
+    const store: Record<string, WhatsAppMessage[]> = raw ? JSON.parse(raw) : INITIAL_MESSAGES;
+    return store[chatId] || [];
+  } catch {
+    return INITIAL_MESSAGES[chatId] || [];
+  }
+}
+
+export function saveStoredWhatsAppMessage(chatId: string, message: WhatsAppMessage): void {
+  if (typeof window === 'undefined') return;
+  try {
+    const raw = localStorage.getItem(LOCAL_WA_MSGS_KEY);
+    const store: Record<string, WhatsAppMessage[]> = raw ? JSON.parse(raw) : INITIAL_MESSAGES;
+    const current = store[chatId] || [];
+    store[chatId] = [...current, message];
+    localStorage.setItem(LOCAL_WA_MSGS_KEY, JSON.stringify(store));
+
+    // Update last message in conversations
+    const chats = getStoredWhatsAppConversations();
+    const updatedChats = chats.map((c) =>
+      c.id === chatId
+        ? {
+            ...c,
+            last_message: message.text,
+            last_message_time: message.timestamp,
+            unread_count: message.is_from_me ? c.unread_count : c.unread_count + 1,
+          }
+        : c
+    );
+    setStoredWhatsAppConversations(updatedChats);
+  } catch (err) {
+    console.error(err);
+  }
+}

@@ -44,7 +44,7 @@ import {
   MessageSquare,
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
-import { Product, ProductCategory, StoreSettings, VisitorAnalytics, TransactionProof, LeadOrder, LeadStatus } from '@/types';
+import { Product, ProductCategory, StoreSettings, VisitorAnalytics, TransactionProof } from '@/types';
 import { compressImageFile } from '@/lib/image-utils';
 import {
   getProducts,
@@ -56,20 +56,12 @@ import {
   getTransactionProofs,
   saveTransactionProof,
   deleteTransactionProof,
-  getLeadOrders,
-  saveLeadOrder,
-  deleteLeadOrder,
-  updateLeadStatus,
-  buildLeadNotificationMessage,
-  buildWhatsAppNotificationUrl,
   formatRupiah,
   formatReviewDate,
 } from '@/lib/store-service';
 import { getVisitorAnalytics } from '@/lib/analytics-service';
 import { isSupabaseConfigured } from '@/lib/supabase';
 import { INITIAL_PRODUCTS, INITIAL_SETTINGS, INITIAL_TRANSACTIONS } from '@/lib/mock-data';
-import LeadsManager from '@/components/admin/LeadsManager';
-import WhatsAppManager from '@/components/admin/WhatsAppManager';
 import TestimonialCardGenerator from '@/components/admin/TestimonialCardGenerator';
 
 const CATEGORIES: ProductCategory[] = [
@@ -87,7 +79,6 @@ export default function AdminPage() {
   const [products, setProducts] = useState<Product[]>([]);
   const [settings, setSettings] = useState<StoreSettings>(INITIAL_SETTINGS);
   const [transactions, setTransactions] = useState<TransactionProof[]>(INITIAL_TRANSACTIONS);
-  const [leads, setLeads] = useState<LeadOrder[]>([]);
   const [analytics, setAnalytics] = useState<VisitorAnalytics>({
     today: 0,
     thisWeek: 0,
@@ -96,8 +87,7 @@ export default function AdminPage() {
     dailyHistory: [],
   });
   const [loading, setLoading] = useState<boolean>(true);
-  const [activeTab, setActiveTab] = useState<'leads' | 'whatsapp' | 'analytics' | 'stock' | 'products' | 'transactions' | 'settings'>('leads');
-  const [leadPrefillData, setLeadPrefillData] = useState<Partial<LeadOrder> | null>(null);
+  const [activeTab, setActiveTab] = useState<'analytics' | 'testimonials' | 'transactions' | 'stock' | 'products' | 'settings'>('analytics');
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState<boolean>(false);
   const [chartTimeframe, setChartTimeframe] = useState<'7d' | '14d' | '30d'>('14d');
 
@@ -158,18 +148,16 @@ export default function AdminPage() {
   const loadData = async () => {
     setLoading(true);
     try {
-      const [prodList, storeConfig, analyticsData, proofList, leadList] = await Promise.all([
+      const [prodList, storeConfig, analyticsData, proofList] = await Promise.all([
         getProducts(),
         getStoreSettings(),
         getVisitorAnalytics(),
         getTransactionProofs(),
-        getLeadOrders(),
       ]);
       setProducts(prodList || []);
       if (storeConfig) setSettings(storeConfig);
       if (analyticsData) setAnalytics(analyticsData);
       if (proofList) setTransactions(proofList);
-      if (leadList) setLeads(leadList);
 
       // Initialize stock inputs
       const initialStockMap: Record<string, number> = {};
@@ -448,58 +436,7 @@ export default function AdminPage() {
     }
   };
 
-  // --- LEADS & TESTIMONIAL HANDLERS ---
-  const handleSaveLead = async (leadData: Partial<LeadOrder> & {
-    customer_name: string;
-    wa_number: string;
-    service_name: string;
-    price: number;
-  }) => {
-    const saved = await saveLeadOrder(leadData);
-    if (saved) {
-      setLeads((prev) => {
-        const exists = prev.some((l) => l.id === saved.id);
-        return exists ? prev.map((l) => (l.id === saved.id ? saved : l)) : [saved, ...prev];
-      });
-      showNotify('success', 'Data pesanan lead berhasil disimpan!');
-    } else {
-      showNotify('error', 'Gagal menyimpan lead.');
-    }
-  };
-
-  const handleDeleteLead = async (id: string) => {
-    const ok = await deleteLeadOrder(id);
-    if (ok) {
-      setLeads((prev) => prev.filter((l) => l.id !== id));
-      showNotify('success', 'Data lead berhasil dihapus');
-    } else {
-      showNotify('error', 'Gagal menghapus data lead');
-    }
-  };
-
-  const handleUpdateLeadStatus = async (id: string, status: LeadStatus, openWhatsApp?: boolean) => {
-    const updated = await updateLeadStatus(id, status);
-    if (updated) {
-      setLeads((prev) => prev.map((l) => (l.id === id ? updated : l)));
-      showNotify('success', `Status pesanan diubah ke: ${status}`);
-
-      if (openWhatsApp) {
-        const msg = buildLeadNotificationMessage(updated, status, settings);
-        const waUrl = buildWhatsAppNotificationUrl(updated, msg);
-        window.open(waUrl, '_blank');
-      }
-    }
-  };
-
-  const handleOpenTestiGenFromLead = (lead: LeadOrder) => {
-    setTestiGenData({
-      buyer_name: lead.customer_name,
-      service_name: lead.service_name,
-      amount: lead.price,
-    });
-    setIsTestiGenOpen(true);
-  };
-
+  // --- TESTIMONIAL HANDLER ---
   const handleSaveTestiToWeb = async (proof: {
     buyer_name: string;
     service_name: string;
@@ -719,50 +656,47 @@ export default function AdminPage() {
   }
 
   // Navigation Items Config
-  const activeLeadsCount = leads.filter((l) => l.status === 'QUEUED' || l.status === 'ON_PROCESS').length;
-
   const navItems = [
-    {
-      id: 'leads',
-      label: 'Leads & Antrean Joki',
-      icon: Users,
-      badge: `${activeLeadsCount} aktif`,
-      highlight: activeLeadsCount > 0,
-    },
-    {
-      id: 'whatsapp',
-      label: 'WhatsApp Bot & Chat',
-      icon: MessageSquare,
-      badge: 'Live QR',
-      highlight: true,
-    },
     {
       id: 'analytics',
       label: 'Ringkasan & Trafik',
+      shortLabel: 'Trafik',
       icon: BarChart3,
       badge: `${analytics.today} hari ini`,
     },
     {
+      id: 'testimonials',
+      label: 'Editor Testimoni & Saluran',
+      shortLabel: 'Testimoni',
+      icon: Sparkles,
+      badge: 'HD 1080p',
+      highlight: true,
+    },
+    {
+      id: 'transactions',
+      label: 'Bukti & Testimoni Web',
+      shortLabel: 'Bukti Web',
+      icon: Award,
+      badge: `${transactions.length}`,
+    },
+    {
       id: 'stock',
       label: 'Manajemen Stok',
+      shortLabel: 'Stok',
       icon: Layers,
       badge: `${products.length} ready`,
     },
     {
       id: 'products',
       label: 'Katalog Produk',
+      shortLabel: 'Katalog',
       icon: Package,
       badge: `${promoProductsCount} promo`,
     },
     {
-      id: 'transactions',
-      label: 'Bukti & Testimoni',
-      icon: Award,
-      badge: `${transactions.length}`,
-    },
-    {
       id: 'settings',
       label: 'Pengaturan Toko',
+      shortLabel: 'Pengaturan',
       icon: Settings,
       badge: null,
     },
@@ -1048,45 +982,43 @@ export default function AdminPage() {
         {/* Dynamic Tab Body */}
         <div className="p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto pb-28 pb-safe lg:pb-12 space-y-6">
           {/* ============================================================== */}
-          {/* TAB 0: LEADS & ANTREAN JOKI                                    */}
+          {/* TAB: EDITOR TESTIMONI & SALURAN WHATSAPP                       */}
           {/* ============================================================== */}
-          {activeTab === 'leads' && (
-            <LeadsManager
-              leads={leads}
-              products={products}
-              settings={settings}
-              onSaveLead={handleSaveLead}
-              onDeleteLead={handleDeleteLead}
-              onUpdateStatus={handleUpdateLeadStatus}
-              onOpenTestimonialGenerator={handleOpenTestiGenFromLead}
-              showNotify={showNotify}
-              initialLeadPrefill={leadPrefillData}
-              onClearInitialLeadPrefill={() => setLeadPrefillData(null)}
-            />
-          )}
+          {activeTab === 'testimonials' && (
+            <div className="space-y-4">
+              <div className="bg-[#232428] border border-[#2e3036] rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div>
+                  <div className="flex items-center gap-2">
+                    <span className="px-2 py-0.5 rounded-md bg-amber-500/10 text-amber-400 font-mono text-[10px] font-bold uppercase tracking-wider border border-amber-500/20">
+                      Studio Saluran WA
+                    </span>
+                    <h2 className="text-base sm:text-lg font-black text-white uppercase font-mono tracking-wide">
+                      Editor Testimoni &amp; Publikasi Saluran
+                    </h2>
+                  </div>
+                  <p className="text-xs text-zinc-400 mt-1">
+                    Buat kartu testimoni resmi HD 1080x1350, salin format caption siap tayang, dan 1-klik publikasikan langsung ke Web &amp; Saluran WhatsApp Anda.
+                  </p>
+                </div>
+                {settings.wa_channel_url && (
+                  <a
+                    href={settings.wa_channel_url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="px-3.5 py-2 rounded-xl bg-emerald-600/15 hover:bg-emerald-600/25 border border-emerald-500/30 text-emerald-300 font-bold text-xs flex items-center gap-2 transition-all shrink-0 self-start sm:self-auto"
+                  >
+                    <ExternalLink className="w-3.5 h-3.5 text-emerald-400" />
+                    <span>Buka Saluran WhatsApp Toko</span>
+                  </a>
+                )}
+              </div>
 
-          {/* ============================================================== */}
-          {/* TAB 0.5: WHATSAPP BOT & LIVE GATEWAY                           */}
-          {/* ============================================================== */}
-          {activeTab === 'whatsapp' && (
-            <WhatsAppManager
-              settings={settings}
-              leads={leads}
-              onOpenNewLeadWithData={(data) => {
-                setLeadPrefillData({
-                  customer_name: data.customer_name,
-                  wa_number: data.wa_number,
-                  notes: data.notes || '',
-                  service_name: '',
-                  category: 'JOKI FISCH',
-                  price: 35000,
-                  currency: 'IDR',
-                  status: 'QUEUED',
-                });
-                setActiveTab('leads');
-              }}
-              showNotify={showNotify}
-            />
+              <TestimonialCardGenerator
+                isInline={true}
+                settings={settings}
+                onSaveToWeb={handleSaveTestiToWeb}
+              />
+            </div>
           )}
 
           {/* ============================================================== */}
@@ -1711,14 +1643,11 @@ export default function AdminPage() {
 
                 <div className="flex items-center gap-2 self-start sm:self-auto flex-wrap">
                   <button
-                    onClick={() => {
-                      setTestiGenData({});
-                      setIsTestiGenOpen(true);
-                    }}
+                    onClick={() => setActiveTab('testimonials')}
                     className="px-3.5 py-2 rounded-xl bg-[#2a2416] hover:bg-amber-600/30 text-amber-300 border border-amber-500/40 font-bold text-xs flex items-center gap-1.5 shadow-md transition-all uppercase tracking-wide cursor-pointer"
                   >
                     <Sparkles className="w-3.5 h-3.5 text-amber-400" />
-                    <span>Generator Kartu (HD)</span>
+                    <span>Studio Kartu &amp; Saluran (HD)</span>
                   </button>
 
                   <button
@@ -1842,6 +1771,24 @@ export default function AdminPage() {
                     type="text"
                     value={settings.wa_number}
                     onChange={(e) => setSettings({ ...settings, wa_number: e.target.value })}
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-[#1c1c21] border border-[#2e3036] text-white text-xs font-mono focus:outline-none focus:border-[#3058ae]"
+                  />
+                </div>
+
+                <div>
+                  <div className="flex items-center justify-between mb-1.5">
+                    <label className="block text-xs font-bold text-zinc-300 uppercase">
+                      Link Saluran WhatsApp Resmi (WhatsApp Channel):
+                    </label>
+                    <span className="text-[10px] text-emerald-400 font-mono">
+                      Untuk 1-Klik Buka Saluran saat posting testimoni
+                    </span>
+                  </div>
+                  <input
+                    type="url"
+                    value={settings.wa_channel_url || ''}
+                    onChange={(e) => setSettings({ ...settings, wa_channel_url: e.target.value })}
+                    placeholder="https://whatsapp.com/channel/..."
                     className="w-full px-3.5 py-2.5 rounded-xl bg-[#1c1c21] border border-[#2e3036] text-white text-xs font-mono focus:outline-none focus:border-[#3058ae]"
                   />
                 </div>
@@ -2027,7 +1974,7 @@ export default function AdminPage() {
                 }`}
               >
                 <Icon className={`w-4 h-4 mb-0.5 ${isActive ? 'text-[#60a5fa]' : 'text-zinc-500'}`} />
-                <span className="truncate max-w-[60px]">{item.label.split(' ')[0]}</span>
+                <span className="truncate max-w-[68px]">{item.shortLabel || item.label.split(' ')[0]}</span>
               </button>
             );
           })}

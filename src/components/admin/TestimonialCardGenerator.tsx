@@ -14,13 +14,15 @@ import {
   Layers,
   Crop,
   Radio,
+  ExternalLink,
   Image as ImageIcon
 } from 'lucide-react';
 import { StoreSettings } from '@/types';
 
 interface TestimonialCardGeneratorProps {
-  isOpen: boolean;
-  onClose: () => void;
+  isOpen?: boolean;
+  onClose?: () => void;
+  isInline?: boolean;
   settings: StoreSettings;
   initialData?: {
     buyer_name?: string;
@@ -43,8 +45,9 @@ const PAYMENT_METHODS = ['QRIS', 'BCA', 'DANA', 'GOPAY', 'OVO', 'SHOPEEPAY'];
 const PERMANENT_HEADLINE = 'JOKI & KEBUTUHAN ROBLOX';
 
 export default function TestimonialCardGenerator({
-  isOpen,
+  isOpen = true,
   onClose,
+  isInline = false,
   settings,
   initialData,
   onSaveToWeb,
@@ -60,6 +63,9 @@ export default function TestimonialCardGenerator({
   const [isCopied, setIsCopied] = useState(false);
   const [isSavingWeb, setIsSavingWeb] = useState(false);
   const [saveWebSuccess, setSaveWebSuccess] = useState(false);
+  const [isPostingChannel, setIsPostingChannel] = useState(false);
+  const [postChannelSuccess, setPostChannelSuccess] = useState(false);
+  const [isPublishingAll, setIsPublishingAll] = useState(false);
 
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -523,39 +529,109 @@ export default function TestimonialCardGenerator({
     setTimeout(() => setIsCopied(false), 2000);
   };
 
-  if (!isOpen) return null;
+  // Posting otomatis ke Saluran WhatsApp (Unduh Card + Salin Caption + Buka Saluran WA)
+  const handlePostToChannel = async () => {
+    if (!photo) return;
+    setIsPostingChannel(true);
 
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-black/85 backdrop-blur-md overflow-y-auto">
-      <div className="relative w-full max-w-5xl rounded-2xl bg-[#0d0e12] border border-[#232733] shadow-[0_20px_70px_rgba(0,0,0,0.9)] overflow-hidden flex flex-col max-h-[92vh]">
-        {/* Modal Header */}
-        <div className="flex items-center justify-between px-5 py-4 border-b border-[#232733] bg-[#12141a]">
-          <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl bg-[#3058ae]/20 border border-[#3058ae]/40 flex items-center justify-center text-[#60a5fa]">
-              <Sparkles className="w-5 h-5" />
-            </div>
-            <div>
-              <h2 className="text-base sm:text-lg font-black font-mono uppercase text-white tracking-wide flex items-center gap-2">
-                Generator Kartu Testimoni
-                <span className="text-[10px] px-2 py-0.5 rounded-full bg-[#3058ae]/30 border border-[#3058ae]/50 text-blue-300 font-sans">
-                  HD 1080p
-                </span>
-              </h2>
-              <p className="text-xs text-zinc-400">
-                Buat kartu testimoni profesional dalam 3 detik untuk Web & Saluran WhatsApp
-              </p>
-            </div>
+    try {
+      // 1. Salin caption otomatis ke clipboard
+      await navigator.clipboard.writeText(caption);
+      setIsCopied(true);
+
+      // 2. Unduh kartu testimoni PNG otomatis
+      handleDownload();
+
+      // 3. Optional: Coba Web Share API jika didukung oleh browser/OS
+      const cvs = canvasRef.current;
+      if (cvs && typeof navigator !== 'undefined' && navigator.share && navigator.canShare) {
+        try {
+          const blob = await new Promise<Blob | null>((resolve) =>
+            cvs.toBlob(resolve, 'image/png')
+          );
+          if (blob) {
+            const file = new File([blob], `testimoni-${Date.now()}.png`, { type: 'image/png' });
+            if (navigator.canShare({ files: [file] })) {
+              await navigator.share({
+                title: `Testimoni ${settings.store_name || 'NauuvalStore'} - ${buyerItem}`,
+                text: caption,
+                files: [file],
+              });
+              setPostChannelSuccess(true);
+              setTimeout(() => setPostChannelSuccess(false), 3000);
+              return;
+            }
+          }
+        } catch {
+          // Fallback ke membuka tab saluran WhatsApp
+        }
+      }
+
+      // 4. Buka Link Saluran WhatsApp resmi
+      const channelUrl = settings.wa_channel_url || 'https://web.whatsapp.com';
+      window.open(channelUrl, '_blank');
+
+      setPostChannelSuccess(true);
+      setTimeout(() => setPostChannelSuccess(false), 4000);
+    } catch (err) {
+      console.error('Error saat posting ke saluran:', err);
+    } finally {
+      setIsPostingChannel(false);
+    }
+  };
+
+  // 1-Klik: Publikasikan ke Bukti Web DAN Posting ke Saluran WhatsApp
+  const handlePublishAll = async () => {
+    if (!photo) return;
+    setIsPublishingAll(true);
+    try {
+      if (onSaveToWeb) {
+        await handleSaveToWeb();
+      }
+      await handlePostToChannel();
+    } finally {
+      setIsPublishingAll(false);
+    }
+  };
+
+  if (!isInline && !isOpen) return null;
+
+  const content = (
+    <div
+      className={`relative w-full rounded-2xl bg-[#0d0e12] border border-[#232733] shadow-[0_20px_70px_rgba(0,0,0,0.9)] overflow-hidden flex flex-col ${
+        isInline ? 'min-h-[720px]' : 'max-w-5xl max-h-[92vh]'
+      }`}
+    >
+      {/* Modal / Section Header */}
+      <div className="flex items-center justify-between px-5 py-4 border-b border-[#232733] bg-[#12141a]">
+        <div className="flex items-center gap-3">
+          <div className="w-9 h-9 rounded-xl bg-[#3058ae]/20 border border-[#3058ae]/40 flex items-center justify-center text-[#60a5fa]">
+            <Sparkles className="w-5 h-5" />
           </div>
+          <div>
+            <h2 className="text-base sm:text-lg font-black font-mono uppercase text-white tracking-wide flex items-center gap-2">
+              Editor Kartu Testimoni &amp; Saluran
+              <span className="text-[10px] px-2 py-0.5 rounded-full bg-[#3058ae]/30 border border-[#3058ae]/50 text-blue-300 font-sans font-bold">
+                HD 1080p
+              </span>
+            </h2>
+            <p className="text-xs text-zinc-400">
+              Buat kartu testimoni profesional dalam 3 detik untuk Publikasi Web &amp; Saluran WhatsApp
+            </p>
+          </div>
+        </div>
+        {onClose && !isInline && (
           <button
             onClick={onClose}
             className="w-8 h-8 rounded-lg bg-[#1a1d26] hover:bg-[#252936] text-zinc-400 hover:text-white flex items-center justify-center transition-colors cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
-        </div>
+        )}
+      </div>
 
-        {/* Modal Body: Left Controls, Right Live Preview */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 flex-1 overflow-y-auto">
+      {/* Modal Body: Left Controls, Right Live Preview */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 flex-1 overflow-y-auto">
           {/* LEFT: Controls (5 cols) */}
           <div className="lg:col-span-5 p-5 border-r border-[#232733] space-y-4 bg-[#0e1015]">
             {/* 1. Detail Order */}
@@ -712,33 +788,59 @@ export default function TestimonialCardGenerator({
 
             {/* 4. Action Buttons */}
             <div className="pt-2 border-t border-[#232733] space-y-2">
+              {/* Primary 1-Click All-in-One Button */}
+              <button
+                onClick={handlePublishAll}
+                disabled={!photo || isPublishingAll}
+                className="w-full py-3 rounded-xl bg-gradient-to-r from-emerald-600 via-[#3058ae] to-blue-600 hover:from-emerald-500 hover:to-blue-500 text-white font-black text-xs uppercase tracking-wider flex items-center justify-center gap-2 transition-all disabled:opacity-50 disabled:cursor-not-allowed shadow-lg shadow-emerald-950/40 cursor-pointer"
+                title="Simpan testimoni ke Web dan otomatis download & buka Saluran WhatsApp"
+              >
+                <Sparkles className="w-4 h-4 text-amber-300" />
+                <span>
+                  {isPublishingAll
+                    ? 'Memproses Publikasi & Saluran...'
+                    : '⚡ 1-Klik: Publikasikan ke Web & Saluran WA'}
+                </span>
+              </button>
+
+              <div className="grid grid-cols-2 gap-2">
+                {/* Button A: Post to Channel */}
+                <button
+                  onClick={handlePostToChannel}
+                  disabled={!photo || isPostingChannel}
+                  className="py-2.5 rounded-xl bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-300 border border-emerald-500/40 font-bold text-xs uppercase tracking-wider flex items-center justify-center gap-1.5 transition-all disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+                  title="Unduh gambar, salin caption, dan buka Saluran WhatsApp"
+                >
+                  <Share2 className="w-3.5 h-3.5 text-emerald-400" />
+                  <span>
+                    {postChannelSuccess ? '✓ Terbuka!' : '📢 Buka Saluran WA'}
+                  </span>
+                </button>
+
+                {/* Button B: Save to Web Only */}
+                {onSaveToWeb && (
+                  <button
+                    onClick={handleSaveToWeb}
+                    disabled={!photo || isSavingWeb}
+                    className="py-2.5 rounded-xl bg-[#3058ae]/20 hover:bg-[#3058ae]/30 text-blue-300 border border-[#3058ae]/40 font-bold text-xs uppercase tracking-wider flex items-center justify-center gap-1.5 transition-all disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+                    title="Simpan gambar testimoni ke bagian Bukti Web"
+                  >
+                    <Globe className="w-3.5 h-3.5 text-blue-400" />
+                    <span>
+                      {saveWebSuccess ? '✓ Tersimpan!' : '🌐 Simpan ke Web'}
+                    </span>
+                  </button>
+                )}
+              </div>
+
+              {/* Button C: Download PNG */}
               <button
                 onClick={handleDownload}
                 disabled={!photo}
-                className="w-full py-2.5 rounded-xl bg-white hover:bg-zinc-200 text-black font-bold text-xs uppercase tracking-wider flex items-center justify-center gap-2 transition-all disabled:opacity-50 disabled:cursor-not-allowed shadow-md cursor-pointer"
+                className="w-full py-2.5 rounded-xl bg-[#1c1f2b] hover:bg-[#252a3a] text-zinc-300 hover:text-white border border-[#2e3342] font-semibold text-xs uppercase tracking-wider flex items-center justify-center gap-2 transition-all disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
               >
-                <Download className="w-4 h-4" /> Unduh Kartu Testimoni (PNG)
+                <Download className="w-4 h-4" /> Unduh Kartu PNG Saja
               </button>
-
-              {onSaveToWeb && (
-                <button
-                  onClick={handleSaveToWeb}
-                  disabled={!photo || isSavingWeb}
-                  className="w-full py-2.5 rounded-xl bg-[#3058ae] hover:bg-[#2563eb] text-white font-bold text-xs uppercase tracking-wider flex items-center justify-center gap-2 transition-all disabled:opacity-50 disabled:cursor-not-allowed shadow-md shadow-[#3058ae]/25 cursor-pointer"
-                >
-                  {isSavingWeb ? (
-                    <span>Menyimpan ke Web...</span>
-                  ) : saveWebSuccess ? (
-                    <>
-                      <Check className="w-4 h-4 text-emerald-300" /> Tersimpan di Web!
-                    </>
-                  ) : (
-                    <>
-                      <Globe className="w-4 h-4" /> Publikasikan ke Bukti Web
-                    </>
-                  )}
-                </button>
-              )}
             </div>
           </div>
 
@@ -765,24 +867,38 @@ export default function TestimonialCardGenerator({
 
             {/* Caption Generator for WhatsApp Channel / Socials */}
             <div className="bg-[#12141c] border border-[#232733] rounded-xl p-3 space-y-2">
-              <div className="flex items-center justify-between">
+              <div className="flex items-center justify-between flex-wrap gap-2">
                 <span className="text-xs font-bold font-mono text-zinc-300 uppercase tracking-wider flex items-center gap-1.5">
                   <Share2 className="w-3.5 h-3.5 text-[#60a5fa]" /> Caption Saluran WhatsApp
                 </span>
-                <button
-                  onClick={copyCaption}
-                  className="px-2.5 py-1 rounded-lg bg-[#252936] hover:bg-[#3058ae] text-white text-[11px] font-semibold flex items-center gap-1 transition-colors cursor-pointer"
-                >
-                  {isCopied ? (
-                    <>
-                      <Check className="w-3 h-3 text-emerald-400" /> Tersalin!
-                    </>
-                  ) : (
-                    <>
-                      <Copy className="w-3 h-3" /> Salin Caption
-                    </>
+                <div className="flex items-center gap-1.5">
+                  {settings.wa_channel_url && (
+                    <a
+                      href={settings.wa_channel_url}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="px-2.5 py-1 rounded-lg bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-300 border border-emerald-500/30 text-[11px] font-semibold flex items-center gap-1 transition-colors"
+                      title="Buka link Saluran WhatsApp toko"
+                    >
+                      <ExternalLink className="w-3 h-3 text-emerald-400" />
+                      <span>Buka Saluran</span>
+                    </a>
                   )}
-                </button>
+                  <button
+                    onClick={copyCaption}
+                    className="px-2.5 py-1 rounded-lg bg-[#252936] hover:bg-[#3058ae] text-white text-[11px] font-semibold flex items-center gap-1 transition-colors cursor-pointer"
+                  >
+                    {isCopied ? (
+                      <>
+                        <Check className="w-3 h-3 text-emerald-400" /> Tersalin!
+                      </>
+                    ) : (
+                      <>
+                        <Copy className="w-3 h-3" /> Salin Caption
+                      </>
+                    )}
+                  </button>
+                </div>
               </div>
               <textarea
                 value={caption}
@@ -794,6 +910,15 @@ export default function TestimonialCardGenerator({
           </div>
         </div>
       </div>
+  );
+
+  if (isInline) {
+    return content;
+  }
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-black/85 backdrop-blur-md overflow-y-auto">
+      {content}
     </div>
   );
 }

@@ -307,7 +307,12 @@ export default function WhatsAppManager({
 
     // Kirim langsung via WhatsApp Gateway socket
     try {
-      const res = await sendLiveWhatsAppMessage(currentChat.phone_number, text, mediaUrl);
+      const res = await sendLiveWhatsAppMessage(
+        currentChat.phone_number,
+        text,
+        mediaUrl,
+        currentChat.jid
+      );
       if (res && res.success) {
         showNotify('success', 'Pesan berhasil terkirim ke WhatsApp customer! ✓✓');
         setMessages((prev) =>
@@ -461,6 +466,20 @@ export default function WhatsAppManager({
 
           {/* Connection Actions */}
           <div className="flex items-center gap-2 self-start lg:self-auto flex-wrap">
+            <button
+              onClick={() => {
+                window.open(
+                  'https://web.whatsapp.com',
+                  'NauuvalStoreWAWeb',
+                  'width=1100,height=850,menubar=no,toolbar=no,location=no,status=no'
+                );
+              }}
+              className="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold font-mono uppercase tracking-wider flex items-center gap-1.5 transition-colors cursor-pointer shadow-md shadow-emerald-900/30"
+              title="Buka WhatsApp Web resmi dalam jendela companion samping"
+            >
+              <ExternalLink className="w-3.5 h-3.5" /> 🚀 Buka WA Web Resmi (Dock Samping)
+            </button>
+
             <a
               href="http://localhost:3001/qr"
               target="_blank"
@@ -795,7 +814,7 @@ export default function WhatsAppManager({
               filteredConversations.map((chat) => {
                 const isActive = chat.id === activeChatId;
                 const flag = getFlag(chat.country_code);
-                const displayPhone = formatWhatsAppDisplayPhone(chat.phone_number);
+                const displayPhone = formatWhatsAppDisplayPhone(chat.phone_number, chat.push_name);
                 const activeLabels = OFFICIAL_WA_LABELS.filter(
                   (l) => chat.labels && chat.labels.includes(l.id)
                 );
@@ -884,7 +903,7 @@ export default function WhatsAppManager({
                   <div>
                     <div className="flex items-center gap-2 flex-wrap">
                       <h3 className="font-bold text-white text-sm font-mono">
-                        {formatWhatsAppDisplayPhone(activeChat.phone_number)}
+                        {formatWhatsAppDisplayPhone(activeChat.phone_number, activeChat.push_name)}
                       </h3>
                       {activeChat.push_name && (
                         <span className="text-xs text-zinc-400">
@@ -902,8 +921,19 @@ export default function WhatsAppManager({
                   </div>
                 </div>
 
-                {/* Right Header Actions: Label Picker + Lead Shortcut */}
-                <div className="flex items-center gap-2 relative">
+                {/* Right Header Actions: WA Web Link + Label Picker + Lead Shortcut */}
+                <div className="flex items-center gap-2 relative flex-wrap">
+                  {/* Shortcut to Open Chat in WA Web */}
+                  <a
+                    href={`https://web.whatsapp.com/send?phone=${activeChat.phone_number.replace(/\D/g, '')}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="px-3 py-1.5 rounded-xl bg-[#292c36] hover:bg-[#343744] text-zinc-300 border border-[#3c4050] text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer"
+                    title="Buka chat ini langsung di WhatsApp Web resmi"
+                  >
+                    <ExternalLink className="w-3.5 h-3.5 text-emerald-400" />
+                    <span className="hidden sm:inline">Buka di WA Web</span>
+                  </a>
                   {/* WA Business Label Dropdown Button */}
                   <div className="relative" ref={labelPickerRef}>
                     <button
@@ -951,9 +981,9 @@ export default function WhatsAppManager({
                   <button
                     onClick={() => {
                       onOpenNewLeadWithData({
-                        customer_name: activeChat.push_name || activeChat.phone_number,
+                        customer_name: activeChat.push_name || formatWhatsAppDisplayPhone(activeChat.phone_number),
                         wa_number: activeChat.phone_number,
-                        notes: `Customer WhatsApp (${formatWhatsAppDisplayPhone(activeChat.phone_number)}): "${activeChat.last_message}"`,
+                        notes: `Customer WhatsApp (${formatWhatsAppDisplayPhone(activeChat.phone_number, activeChat.push_name)}): "${activeChat.last_message}"`,
                       });
                     }}
                     className="px-3 py-1.5 rounded-xl bg-[#3058ae] hover:bg-[#2563eb] text-white text-xs font-bold uppercase tracking-wider flex items-center gap-1.5 shadow-md transition-all cursor-pointer"

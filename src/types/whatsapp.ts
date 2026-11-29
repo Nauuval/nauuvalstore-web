@@ -35,6 +35,7 @@ export interface WhatsAppMessage {
 
 export interface WhatsAppConversation {
   id: string;
+  jid?: string;
   phone_number: string;
   customer_name: string; // If unsaved, shows formatted phone number e.g. +62 812-3456-7890
   push_name?: string; // WhatsApp profile name set by customer (e.g. "Bintang", "Amirul")

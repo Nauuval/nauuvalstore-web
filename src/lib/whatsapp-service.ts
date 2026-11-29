@@ -270,14 +270,15 @@ export async function fetchLiveWhatsAppMessages(chatId: string): Promise<WhatsAp
 export async function sendLiveWhatsAppMessage(
   phone: string,
   text: string,
-  mediaUrl?: string
+  mediaUrl?: string,
+  jid?: string
 ): Promise<{ success: boolean; message?: any; error?: string }> {
   if (typeof window !== 'undefined') {
     try {
       const direct = await fetch('http://127.0.0.1:3001/send', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ phone, text, mediaUrl }),
+        body: JSON.stringify({ phone, text, mediaUrl, jid }),
       });
       if (direct.ok) {
         return await direct.json();
@@ -289,7 +290,7 @@ export async function sendLiveWhatsAppMessage(
     const res = await fetch('/api/whatsapp', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ action: 'send', phone, text, mediaUrl }),
+      body: JSON.stringify({ action: 'send', phone, text, mediaUrl, jid }),
     });
     const data = await res.json();
     return data;
@@ -327,9 +328,12 @@ export async function updateLiveChatLabels(chatId: string, labels: string[]): Pr
   }
 }
 
-export function formatWhatsAppDisplayPhone(phone: string): string {
-  if (!phone) return '';
+export function formatWhatsAppDisplayPhone(phone: string, pushName?: string): string {
+  if (!phone) return pushName ? `~${pushName}` : 'Pelanggan';
   const clean = phone.replace(/\D/g, '');
+  if (phone.includes('@lid') || (clean.length > 13 && !clean.startsWith('62') && !clean.startsWith('60'))) {
+    return pushName ? `~${pushName}` : `User WA (${clean.substring(0, 8)}...)`;
+  }
   if (clean.startsWith('62')) {
     const rest = clean.substring(2);
     if (rest.length <= 4) return `+62 ${rest}`;
@@ -338,13 +342,14 @@ export function formatWhatsAppDisplayPhone(phone: string): string {
   }
   if (clean.startsWith('60')) {
     const rest = clean.substring(2);
-    return `+60 ${rest.substring(0, 2)}-${rest.substring(2, 5)} ${rest.substring(5)}`;
+    if (rest.length <= 4) return `+60 ${rest}`;
+    return `+60 ${rest.substring(0, 2)}-${rest.substring(2, 6)} ${rest.substring(6)}`;
   }
   if (clean.startsWith('65')) {
     const rest = clean.substring(2);
     return `+65 ${rest.substring(0, 4)} ${rest.substring(4)}`;
   }
-  return `+${clean}`;
+  return pushName ? `~${pushName}` : `+${clean}`;
 }
 
 export async function disconnectLiveWhatsApp(): Promise<boolean> {

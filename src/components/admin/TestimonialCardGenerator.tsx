@@ -38,11 +38,15 @@ interface TestimonialCardGeneratorProps {
   }) => Promise<boolean>;
 }
 
-type TemplateType = 'ring' | 'spotlight' | 'plate' | 'eclipse';
+type TemplateType = 'ring' | 'spotlight' | 'plate' | 'eclipse' | 'minimal' | 'receipt' | 'cyber';
 type RatioType = 'portrait' | 'square' | 'story';
 
 const PAYMENT_METHODS = ['QRIS', 'BCA', 'DANA', 'GOPAY', 'OVO', 'SHOPEEPAY'];
 const PERMANENT_HEADLINE = 'JOKI & KEBUTUHAN ROBLOX';
+
+const formatRp = (num: number) => {
+  return 'Rp ' + (Number(num) || 0).toLocaleString('id-ID');
+};
 
 export default function TestimonialCardGenerator({
   isOpen = true,
@@ -366,6 +370,575 @@ export default function TestimonialCardGenerator({
     ctx.drawImage(image, dx, dy, drawW, drawH);
   };
 
+  // Helper: Gambar bintang rating (vektor)
+  const drawStars = (
+    ctx: CanvasRenderingContext2D,
+    cx: number,
+    cy: number,
+    size: number,
+    gap: number,
+    count: number = 5
+  ) => {
+    ctx.save();
+    const totalW = count * size + (count - 1) * gap;
+    const startX = cx - totalW / 2;
+    for (let i = 0; i < count; i++) {
+      const sx = startX + i * (size + gap) + size / 2;
+      ctx.save();
+      ctx.translate(sx, cy);
+      ctx.fillStyle = '#fbbf24';
+      ctx.beginPath();
+      for (let p = 0; p < 5; p++) {
+        const outerAngle = ((18 + p * 72) * Math.PI) / 180;
+        const innerAngle = ((54 + p * 72) * Math.PI) / 180;
+        if (p === 0) {
+          ctx.moveTo(Math.cos(outerAngle) * (size / 2), -Math.sin(outerAngle) * (size / 2));
+        } else {
+          ctx.lineTo(Math.cos(outerAngle) * (size / 2), -Math.sin(outerAngle) * (size / 2));
+        }
+        ctx.lineTo(Math.cos(innerAngle) * (size / 4), -Math.sin(innerAngle) * (size / 4));
+      }
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+    ctx.restore();
+  };
+
+  // Helper: Barcode vektor untuk template digital receipt
+  const drawBarcode = (
+    ctx: CanvasRenderingContext2D,
+    cx: number,
+    y: number,
+    w: number,
+    h: number
+  ) => {
+    ctx.save();
+    const startX = cx - w / 2;
+    ctx.fillStyle = '#64748b';
+    const barPattern = [3, 1, 2, 4, 1, 3, 2, 1, 4, 2, 1, 3, 1, 2, 4, 3, 1, 2, 1, 3, 2, 4, 1, 2, 3, 1, 4, 2, 1, 3, 2, 1, 4];
+    const totalUnits = barPattern.reduce((a, b) => a + b, 0) + (barPattern.length - 1) * 1.5;
+    const unit = w / totalUnits;
+    let currX = startX;
+    for (let i = 0; i < barPattern.length; i++) {
+      const bw = barPattern[i] * unit;
+      ctx.fillRect(currX, y, bw, h);
+      currX += bw + 1.5 * unit;
+    }
+    ctx.restore();
+  };
+
+  // Helper: Corner brackets untuk tema Cyber HUD
+  const drawCornerBrackets = (
+    ctx: CanvasRenderingContext2D,
+    x: number,
+    y: number,
+    w: number,
+    h: number,
+    len: number,
+    color: string = '#38bdf8',
+    lineWidth: number = 3
+  ) => {
+    ctx.save();
+    ctx.strokeStyle = color;
+    ctx.lineWidth = lineWidth;
+    ctx.lineCap = 'square';
+    // Top-left
+    ctx.beginPath();
+    ctx.moveTo(x, y + len);
+    ctx.lineTo(x, y);
+    ctx.lineTo(x + len, y);
+    ctx.stroke();
+    // Top-right
+    ctx.beginPath();
+    ctx.moveTo(x + w - len, y);
+    ctx.lineTo(x + w, y);
+    ctx.lineTo(x + w, y + len);
+    ctx.stroke();
+    // Bottom-left
+    ctx.beginPath();
+    ctx.moveTo(x, y + h - len);
+    ctx.lineTo(x, y + h);
+    ctx.lineTo(x + len, y + h);
+    ctx.stroke();
+    // Bottom-right
+    ctx.beginPath();
+    ctx.moveTo(x + w - len, y + h);
+    ctx.lineTo(x + w, y + h);
+    ctx.lineTo(x + w, y + h - len);
+    ctx.stroke();
+    ctx.restore();
+  };
+
+  // DESAIN 1: Studio Minimal (Bersih, Modern & Elegan)
+  const renderMinimal = (
+    ctx: CanvasRenderingContext2D,
+    w: number,
+    h: number,
+    logo: HTMLImageElement | null
+  ) => {
+    // Background: Gradasi obsidian halus
+    const bg = ctx.createRadialGradient(w / 2, h * 0.35, 0, w / 2, h * 0.35, w * 0.9);
+    bg.addColorStop(0, '#161720');
+    bg.addColorStop(0.55, '#0b0c11');
+    bg.addColorStop(1, '#050507');
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, w, h);
+
+    // Titik aksen matriks halus di latar belakang
+    ctx.save();
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.035)';
+    const dotSpacing = 48;
+    for (let dx = dotSpacing / 2; dx < w; dx += dotSpacing) {
+      for (let dy = dotSpacing / 2; dy < h; dy += dotSpacing) {
+        ctx.beginPath();
+        ctx.arc(dx, dy, 1.2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+    ctx.restore();
+
+    const pad = 64;
+
+    // Top Bar: Logo + Brand + Rating Badge
+    const topY = 60;
+    const logoSize = 64;
+    if (logo) {
+      ctx.drawImage(logo, pad, topY, logoSize, logoSize);
+    }
+    ctx.save();
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#f8fafc';
+    ctx.font = '700 34px Rajdhani, sans-serif';
+    ctx.fillText(
+      settings.store_name?.toUpperCase() || 'NAUUVALSTORE',
+      pad + (logo ? logoSize + 16 : 0),
+      topY + logoSize / 2
+    );
+    ctx.restore();
+
+    // Top Right: Verified Rating Badge Pill
+    ctx.save();
+    const badgeW = 200;
+    const badgeH = 44;
+    const badgeX = w - pad - badgeW;
+    const badgeY = topY + (logoSize - badgeH) / 2;
+    ctx.fillStyle = 'rgba(251, 191, 36, 0.1)';
+    ctx.strokeStyle = 'rgba(251, 191, 36, 0.4)';
+    ctx.lineWidth = 1.2;
+    roundRect(ctx, badgeX, badgeY, badgeW, badgeH, 22);
+    ctx.fill();
+    ctx.stroke();
+
+    drawStars(ctx, badgeX + 34, badgeY + badgeH / 2, 18, 4, 1);
+    ctx.fillStyle = '#fbbf24';
+    ctx.font = '700 17px Inter, sans-serif';
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('5.0 VERIFIED', badgeX + 50, badgeY + badgeH / 2 + 1);
+    ctx.restore();
+
+    // Service & Order Info Header
+    const infoY = topY + logoSize + 40;
+    ctx.save();
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'alphabetic';
+    ctx.fillStyle = '#94a3b8';
+    ctx.font = '700 18px Rajdhani, sans-serif';
+    ctx.fillText('BUKTI TRANSAKSI // ORDER COMPLETED', pad, infoY);
+
+    const displayService = buyerItem.trim() || PERMANENT_HEADLINE;
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '700 40px Rajdhani, sans-serif';
+    ctx.fillText(displayService, pad, infoY + 44);
+
+    // Pill Nominal & Pembeli
+    const pillY = infoY + 62;
+    const formattedPrice = formatRp(amount || 0);
+    const pillText = `💰 ${formattedPrice}  •  Buyer: ${buyerName.trim() || 'Customer'}`;
+    ctx.font = '600 20px Inter, sans-serif';
+    const pillTextW = ctx.measureText(pillText).width;
+    const pillPadding = 20;
+    const totalPillW = pillTextW + pillPadding * 2;
+
+    ctx.fillStyle = 'rgba(16, 185, 129, 0.12)';
+    ctx.strokeStyle = 'rgba(16, 185, 129, 0.4)';
+    ctx.lineWidth = 1;
+    roundRect(ctx, pad, pillY, totalPillW, 36, 18);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = '#34d399';
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(pillText, pad + pillPadding, pillY + 18);
+    ctx.restore();
+
+    // Floating Photo Frame
+    const frameTop = pillY + 54;
+    const reserveBottom = 200;
+    const frameH = Math.max(260, h - frameTop - reserveBottom);
+    const frameW = w - pad * 2;
+
+    // Outer shadow & border
+    ctx.save();
+    ctx.shadowColor = 'rgba(0, 0, 0, 0.7)';
+    ctx.shadowBlur = 30;
+    ctx.shadowOffsetY = 15;
+    ctx.fillStyle = '#0a0b10';
+    roundRect(ctx, pad, frameTop, frameW, frameH, 20);
+    ctx.fill();
+    ctx.restore();
+
+    ctx.save();
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.14)';
+    ctx.lineWidth = 1.5;
+    roundRect(ctx, pad, frameTop, frameW, frameH, 20);
+    ctx.stroke();
+    ctx.restore();
+
+    if (photo) {
+      ctx.save();
+      roundRect(ctx, pad, frameTop, frameW, frameH, 20);
+      ctx.clip();
+      drawPhotoAdjustable(ctx, photo, pad, frameTop, frameW, frameH);
+      ctx.restore();
+    } else {
+      ctx.fillStyle = '#111218';
+      roundRect(ctx, pad, frameTop, frameW, frameH, 20);
+      ctx.fill();
+      ctx.fillStyle = '#55555f';
+      ctx.font = '500 26px Inter, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('Screenshot bukti transaksi', w / 2, frameTop + frameH / 2);
+      stateRef.current.frameRect = { x: pad, y: frameTop, w: frameW, h: frameH };
+    }
+
+    // Footer
+    drawPaymentRow(ctx, w / 2, h - 150, 32, 14);
+    drawSocialRow(ctx, w / 2, h - 90, 26, 20);
+    drawTagline(ctx, w / 2, h - 40, 26, '#f1f2f6');
+  };
+
+  // DESAIN 2: Digital Slip (Struk Pembayaran / Nota Resmi)
+  const renderReceipt = (
+    ctx: CanvasRenderingContext2D,
+    w: number,
+    h: number,
+    logo: HTMLImageElement | null
+  ) => {
+    drawBackground(ctx, w, h);
+
+    const slipMarginX = 52;
+    const slipTop = 44;
+    const slipW = w - slipMarginX * 2;
+    const slipH = h - 88;
+    const r = 24;
+
+    // Kartu Nota Transaksi dengan Drop Shadow
+    ctx.save();
+    ctx.shadowColor = 'rgba(0, 0, 0, 0.8)';
+    ctx.shadowBlur = 40;
+    ctx.shadowOffsetY = 15;
+    ctx.fillStyle = '#0f1118';
+    roundRect(ctx, slipMarginX, slipTop, slipW, slipH, r);
+    ctx.fill();
+    ctx.restore();
+
+    // Border Nota
+    ctx.save();
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.15)';
+    ctx.lineWidth = 1.5;
+    roundRect(ctx, slipMarginX, slipTop, slipW, slipH, r);
+    ctx.stroke();
+    ctx.restore();
+
+    // Header Nota
+    const headerY = slipTop + 32;
+    const logoSize = 58;
+    if (logo) {
+      ctx.drawImage(logo, slipMarginX + 32, headerY, logoSize, logoSize);
+    }
+
+    ctx.save();
+    ctx.textAlign = 'left';
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '700 32px Rajdhani, sans-serif';
+    const brandX = slipMarginX + 32 + (logo ? logoSize + 14 : 0);
+    ctx.fillText(settings.store_name?.toUpperCase() || 'NAUUVALSTORE', brandX, headerY + 26);
+    ctx.font = '600 15px Inter, sans-serif';
+    ctx.fillStyle = '#94a3b8';
+    ctx.fillText('OFFICIAL TRANSACTION RECEIPT', brandX, headerY + 50);
+
+    // Status Badge LUNAS
+    const badgeW = 160;
+    const badgeH = 38;
+    const badgeX = slipMarginX + slipW - 32 - badgeW;
+    const badgeY = headerY + 8;
+    ctx.fillStyle = 'rgba(16, 185, 129, 0.15)';
+    ctx.strokeStyle = '#10b981';
+    ctx.lineWidth = 1.2;
+    roundRect(ctx, badgeX, badgeY, badgeW, badgeH, 8);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = '#34d399';
+    ctx.font = '700 15px Inter, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('✓ LUNAS / VERIFIED', badgeX + badgeW / 2, badgeY + badgeH / 2);
+    ctx.restore();
+
+    // Garis Putus-putus 1
+    const dash1Y = headerY + logoSize + 24;
+    ctx.save();
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.15)';
+    ctx.lineWidth = 2;
+    ctx.setLineDash([10, 8]);
+    ctx.beginPath();
+    ctx.moveTo(slipMarginX + 24, dash1Y);
+    ctx.lineTo(slipMarginX + slipW - 24, dash1Y);
+    ctx.stroke();
+    ctx.restore();
+
+    // Detail Order & Nominal
+    const metaY = dash1Y + 22;
+    ctx.save();
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'top';
+
+    ctx.fillStyle = '#64748b';
+    ctx.font = '600 14px Inter, sans-serif';
+    ctx.fillText('LAYANAN:', slipMarginX + 32, metaY);
+    ctx.fillStyle = '#f1f5f9';
+    ctx.font = '700 24px Rajdhani, sans-serif';
+    ctx.fillText(buyerItem.trim() || PERMANENT_HEADLINE, slipMarginX + 32, metaY + 20);
+
+    const rightX = slipMarginX + slipW - 32;
+    ctx.textAlign = 'right';
+    ctx.fillStyle = '#64748b';
+    ctx.font = '600 14px Inter, sans-serif';
+    ctx.fillText('TOTAL TRANSAKSI:', rightX, metaY);
+    ctx.fillStyle = '#38bdf8';
+    ctx.font = '700 28px Rajdhani, sans-serif';
+    ctx.fillText(formatRp(amount || 0), rightX, metaY + 18);
+    ctx.restore();
+
+    // Customer Sub-info
+    ctx.save();
+    ctx.textAlign = 'left';
+    ctx.fillStyle = '#94a3b8';
+    ctx.font = '500 14px Inter, sans-serif';
+    const fakeId = Math.abs(amount || 9821).toString().slice(0, 5);
+    ctx.fillText(
+      `Pelanggan: ${buyerName.trim() || 'Customer'}   •   ID Order: #NS-${fakeId}`,
+      slipMarginX + 32,
+      metaY + 54
+    );
+    ctx.restore();
+
+    // Frame Foto Screenshot
+    const photoFrameTop = metaY + 84;
+    const bottomSectionH = 165;
+    const photoFrameH = Math.max(220, slipTop + slipH - photoFrameTop - bottomSectionH);
+    const photoFrameW = slipW - 64;
+    const photoFrameX = slipMarginX + 32;
+
+    ctx.save();
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.12)';
+    ctx.lineWidth = 1.2;
+    roundRect(ctx, photoFrameX, photoFrameTop, photoFrameW, photoFrameH, 12);
+    ctx.stroke();
+    ctx.restore();
+
+    if (photo) {
+      ctx.save();
+      roundRect(ctx, photoFrameX, photoFrameTop, photoFrameW, photoFrameH, 12);
+      ctx.clip();
+      drawPhotoAdjustable(ctx, photo, photoFrameX, photoFrameTop, photoFrameW, photoFrameH);
+      ctx.restore();
+    } else {
+      ctx.fillStyle = '#14161f';
+      roundRect(ctx, photoFrameX, photoFrameTop, photoFrameW, photoFrameH, 12);
+      ctx.fill();
+      ctx.fillStyle = '#55555f';
+      ctx.font = '500 24px Inter, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('Screenshot bukti transaksi', w / 2, photoFrameTop + photoFrameH / 2);
+      stateRef.current.frameRect = { x: photoFrameX, y: photoFrameTop, w: photoFrameW, h: photoFrameH };
+    }
+
+    // Garis Putus-putus 2
+    const dash2Y = photoFrameTop + photoFrameH + 18;
+    ctx.save();
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.15)';
+    ctx.lineWidth = 2;
+    ctx.setLineDash([10, 8]);
+    ctx.beginPath();
+    ctx.moveTo(slipMarginX + 24, dash2Y);
+    ctx.lineTo(slipMarginX + slipW - 24, dash2Y);
+    ctx.stroke();
+    ctx.restore();
+
+    // Barcode Vektor & Sosial
+    const barcodeY = dash2Y + 14;
+    drawBarcode(ctx, w / 2, barcodeY, 340, 34);
+
+    ctx.save();
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#94a3b8';
+    ctx.font = '600 13px Inter, sans-serif';
+    ctx.fillText('* TERIMA KASIH ATAS KEPERCAYAAN ANDA *', w / 2, barcodeY + 50);
+    ctx.restore();
+
+    drawSocialRow(ctx, w / 2, barcodeY + 80, 24, 18);
+  };
+
+  // DESAIN 3: Cyber Gamer (Sleek HUD Gaming Roblox)
+  const renderCyber = (
+    ctx: CanvasRenderingContext2D,
+    w: number,
+    h: number,
+    logo: HTMLImageElement | null
+  ) => {
+    // Deep dark space background
+    const bg = ctx.createLinearGradient(0, 0, 0, h);
+    bg.addColorStop(0, '#06080e');
+    bg.addColorStop(0.5, '#0a0e18');
+    bg.addColorStop(1, '#05060a');
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, w, h);
+
+    // Cyber Corner Ticks pada kanvas luar
+    drawCornerBrackets(ctx, 36, 36, w - 72, h - 72, 32, 'rgba(56, 189, 248, 0.65)', 2.5);
+
+    const pad = 64;
+
+    // Top HUD Telemetry
+    const topY = 56;
+    ctx.save();
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'top';
+    ctx.fillStyle = '#38bdf8';
+    ctx.font = '700 16px Rajdhani, sans-serif';
+    ctx.fillText('[ SYS.STATUS // VERIFIED TRANSACTION ]', pad, topY);
+
+    ctx.textAlign = 'right';
+    ctx.fillStyle = '#10b981';
+    ctx.font = '700 16px Rajdhani, sans-serif';
+    ctx.fillText('● ONLINE SECURE 100%', w - pad, topY);
+    ctx.restore();
+
+    // Brand Row
+    const brandY = topY + 28;
+    const logoSize = 64;
+    if (logo) {
+      ctx.drawImage(logo, pad, brandY, logoSize, logoSize);
+    }
+
+    ctx.save();
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '700 36px Rajdhani, sans-serif';
+    ctx.fillText(
+      settings.store_name?.toUpperCase() || 'NAUUVALSTORE',
+      pad + (logo ? logoSize + 16 : 0),
+      brandY + logoSize / 2
+    );
+
+    ctx.textAlign = 'right';
+    ctx.font = '700 20px Rajdhani, sans-serif';
+    ctx.fillStyle = '#94a3b8';
+    ctx.fillText(
+      settings.tagline?.toUpperCase() || 'TERMURAH • TERCEPAT • TERPERCAYA',
+      w - pad,
+      brandY + logoSize / 2
+    );
+    ctx.restore();
+
+    // Tech Divider Line
+    const dividerY = brandY + logoSize + 16;
+    ctx.save();
+    ctx.strokeStyle = 'rgba(56, 189, 248, 0.25)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(pad, dividerY);
+    ctx.lineTo(w - pad, dividerY);
+    ctx.stroke();
+
+    ctx.fillStyle = '#38bdf8';
+    ctx.fillRect(pad + 120, dividerY - 2, 24, 4);
+    ctx.restore();
+
+    // Service Specification
+    const specsY = dividerY + 20;
+    ctx.save();
+    ctx.textAlign = 'left';
+    ctx.fillStyle = '#38bdf8';
+    ctx.font = '700 16px Rajdhani, sans-serif';
+    ctx.fillText('// SERVICE SPECIFICATION:', pad, specsY);
+
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '700 36px Rajdhani, sans-serif';
+    ctx.fillText(buyerItem.trim() || PERMANENT_HEADLINE, pad, specsY + 36);
+
+    ctx.textAlign = 'right';
+    ctx.fillStyle = '#94a3b8';
+    ctx.font = '600 15px Inter, sans-serif';
+    ctx.fillText(`CUSTOMER: ${buyerName.trim() || 'Customer'}`, w - pad, specsY + 8);
+    ctx.fillStyle = '#38bdf8';
+    ctx.font = '700 32px Rajdhani, sans-serif';
+    ctx.fillText(formatRp(amount || 0), w - pad, specsY + 40);
+    ctx.restore();
+
+    // Screenshot Frame with HUD Brackets
+    const frameTop = specsY + 64;
+    const reserveBottom = 195;
+    const frameH = Math.max(250, h - frameTop - reserveBottom);
+    const frameW = w - pad * 2;
+
+    ctx.save();
+    ctx.fillStyle = '#090b12';
+    ctx.fillRect(pad, frameTop, frameW, frameH);
+    ctx.strokeStyle = 'rgba(56, 189, 248, 0.2)';
+    ctx.lineWidth = 1.2;
+    ctx.strokeRect(pad, frameTop, frameW, frameH);
+    ctx.restore();
+
+    if (photo) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(pad, frameTop, frameW, frameH);
+      ctx.clip();
+      drawPhotoAdjustable(ctx, photo, pad, frameTop, frameW, frameH);
+      ctx.restore();
+    } else {
+      ctx.fillStyle = '#0f121d';
+      ctx.fillRect(pad, frameTop, frameW, frameH);
+      ctx.fillStyle = '#475569';
+      ctx.font = '500 24px Inter, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('Screenshot bukti transaksi', w / 2, frameTop + frameH / 2);
+      stateRef.current.frameRect = { x: pad, y: frameTop, w: frameW, h: frameH };
+    }
+
+    // Reticle brackets di 4 sudut frame foto
+    drawCornerBrackets(ctx, pad - 6, frameTop - 6, frameW + 12, frameH + 12, 24, '#38bdf8', 2.5);
+
+    // Footer HUD
+    drawPaymentRow(ctx, w / 2, h - 145, 30, 14);
+    drawSocialRow(ctx, w / 2, h - 85, 26, 20);
+
+    ctx.save();
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#64748b';
+    ctx.font = '600 15px Rajdhani, sans-serif';
+    ctx.fillText('[ NAUUVALSTORE • TRUSTED ROBLOX SERVICE ]', w / 2, h - 36);
+    ctx.restore();
+  };
+
   // Main Render Routine (Original Nauuvalstore Template)
   const render = useCallback(() => {
     const cvs = canvasRef.current;
@@ -518,6 +1091,12 @@ export default function TestimonialCardGenerator({
       drawPaymentRow(ctx, w / 2, h - 168, 30, 15);
       drawSocialRow(ctx, w / 2, h - 100, 26, 20);
       drawTagline(ctx, w / 2, h - 40, 26, '#f1f2f6');
+    } else if (template === 'minimal') {
+      renderMinimal(ctx, w, h, logo);
+    } else if (template === 'receipt') {
+      renderReceipt(ctx, w, h, logo);
+    } else if (template === 'cyber') {
+      renderCyber(ctx, w, h, logo);
     } else {
       // Classic Plate
       const pad = 86;
@@ -571,7 +1150,7 @@ export default function TestimonialCardGenerator({
       drawSocialRow(ctx, w / 2, h - 100, 28, 22);
       drawTagline(ctx, w / 2, h - 42, 28, '#f1f2f6');
     }
-  }, [template, photo, buyerItem, settings]);
+  }, [template, photo, buyerItem, buyerName, amount, settings]);
 
   // Adjust canvas size when ratio changes
   useEffect(() => {
@@ -875,28 +1454,71 @@ export default function TestimonialCardGenerator({
             {/* 3. Pilihan Template & Rasio */}
             <div className="space-y-3">
               <div>
-                <span className="text-xs font-bold font-mono text-zinc-300 uppercase tracking-wider mb-1.5 block">
-                  3. Pilihan Frame Desain
-                </span>
-                <div className="grid grid-cols-2 gap-1.5">
-                  {[
-                    { id: 'ring', label: 'Ring Frame' },
-                    { id: 'spotlight', label: 'Spotlight' },
-                    { id: 'plate', label: 'Classic Plate' },
-                    { id: 'eclipse', label: 'Eclipse Badge' },
-                  ].map((t) => (
-                    <button
-                      key={t.id}
-                      onClick={() => setTemplate(t.id as TemplateType)}
-                      className={`px-2.5 py-2 rounded-lg text-xs font-semibold tracking-wide transition-all cursor-pointer ${
-                        template === t.id
-                          ? 'bg-[#22242e] text-white shadow-md border border-[#f1f2f6]'
-                          : 'bg-[#14161f] text-zinc-400 hover:text-white border border-[#232733]'
-                      }`}
-                    >
-                      {t.label}
-                    </button>
-                  ))}
+                <div className="flex items-center justify-between mb-2">
+                  <span className="text-xs font-bold font-mono text-zinc-300 uppercase tracking-wider block">
+                    3. Pilihan Frame Desain (7 Tema)
+                  </span>
+                  <span className="text-[10px] text-blue-400 font-mono font-bold bg-blue-500/10 px-2 py-0.5 rounded-md border border-blue-500/20 uppercase">
+                    {template}
+                  </span>
+                </div>
+
+                {/* Kategori 1: Simple & Menarik (Desain Baru Rekomendasi) */}
+                <div className="mb-2.5">
+                  <div className="flex items-center gap-1.5 mb-1.5">
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-amber-400">
+                      ✨ Simple &amp; Menarik (Desain Baru):
+                    </span>
+                  </div>
+                  <div className="grid grid-cols-3 gap-1.5">
+                    {[
+                      { id: 'minimal', label: 'Studio Minimal', icon: '✨' },
+                      { id: 'receipt', label: 'Digital Slip', icon: '🧾' },
+                      { id: 'cyber', label: 'Cyber Gamer', icon: '⚡' },
+                    ].map((t) => (
+                      <button
+                        key={t.id}
+                        type="button"
+                        onClick={() => setTemplate(t.id as TemplateType)}
+                        className={`px-2 py-2 rounded-xl text-xs font-semibold tracking-wide transition-all cursor-pointer flex flex-col items-center justify-center gap-1 text-center ${
+                          template === t.id
+                            ? 'bg-blue-600/20 text-blue-200 shadow-md border-2 border-blue-400'
+                            : 'bg-[#14161f] text-zinc-400 hover:text-white border border-[#232733]'
+                        }`}
+                      >
+                        <span className="text-sm">{t.icon}</span>
+                        <span className="text-[11px] font-bold leading-tight">{t.label}</span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Kategori 2: Tema Klasik Original Toko */}
+                <div>
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-zinc-500 mb-1.5 block">
+                    👑 Tema Klasik Toko:
+                  </span>
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
+                    {[
+                      { id: 'ring', label: 'Ring Frame' },
+                      { id: 'spotlight', label: 'Spotlight' },
+                      { id: 'plate', label: 'Classic Plate' },
+                      { id: 'eclipse', label: 'Eclipse Badge' },
+                    ].map((t) => (
+                      <button
+                        key={t.id}
+                        type="button"
+                        onClick={() => setTemplate(t.id as TemplateType)}
+                        className={`px-2 py-1.5 rounded-lg text-[11px] font-semibold tracking-wide transition-all cursor-pointer text-center ${
+                          template === t.id
+                            ? 'bg-[#22242e] text-white shadow-md border border-[#f1f2f6]'
+                            : 'bg-[#14161f] text-zinc-400 hover:text-white border border-[#232733]'
+                        }`}
+                      >
+                        {t.label}
+                      </button>
+                    ))}
+                  </div>
                 </div>
               </div>
 

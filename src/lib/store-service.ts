@@ -474,9 +474,13 @@ export function detectCountryFromPhone(phone: string): 'ID' | 'MY' | 'SG' | 'TH'
 }
 
 export function formatCleanInternationalPhone(phone: string): string {
-  let clean = phone.replace(/[^0-9]/g, '');
+  let clean = (phone || '').replace(/[^0-9]/g, '');
   if (clean.startsWith('08')) {
     clean = '628' + clean.slice(2);
+  } else if (clean.startsWith('8') && clean.length >= 9 && clean.length <= 13) {
+    clean = '62' + clean;
+  } else if (clean.startsWith('01') && clean.length >= 10) {
+    clean = '601' + clean.slice(2);
   }
   return clean;
 }
@@ -633,6 +637,56 @@ export function buildLeadNotificationMessage(
 export function buildWhatsAppNotificationUrl(lead: LeadOrder, messageText: string): string {
   const cleanPhone = formatCleanInternationalPhone(lead.wa_number);
   return `https://wa.me/${cleanPhone}?text=${encodeURIComponent(messageText)}`;
+}
+
+export function buildPaymentInvoiceMessage(
+  lead: LeadOrder,
+  settings?: StoreSettings
+): string {
+  const nominalDisplay = lead.price_formatted || formatRupiah(lead.price);
+  const country = lead.country_code || detectCountryFromPhone(lead.wa_number);
+  const origin = typeof window !== 'undefined' ? window.location.origin : 'https://nauuvalstore.com';
+
+  if (country === 'MY' || country === 'SG') {
+    return `📦 TAGIHAN PESANAN JOKI // NAUUVALSTORE (MALAYSIA & SINGAPORE) 🇲🇾 🇸🇬
+
+Halo kak ${lead.customer_name}!
+Terima kasih sudah memesan joki di NauuvalStore. Berikut detail tagihan pesanan Anda:
+
+🎮 Layanan: ${lead.service_name}
+💰 Total: ${nominalDisplay}
+⚡ Status: Menunggu Pembayaran
+
+💳 *CARA PEMBAYARAN VIA CROSS-BORDER QRIS:*
+Silakan scan QRIS GoPay Merchant (a.n M. NAUVAL PIQHAN VIYANA, GAMING) di link berikut:
+👉 ${origin}/qris-gopay.jpg
+
+Dapat discan langsung via:
+• DuitNow / Touch 'n Go eWallet (Malaysia 🇲🇾)
+• NETS / PayNow (Singapore 🇸🇬)
+• PromptPay (Thailand 🇹🇭)
+
+Setelah transfer berhasil, mohon kirimkan foto / screenshot struk pembayaran ke chat ini ya kak! Setelah diverifikasi, akun akan langsung kami masukkan ke antrean pengerjaan. Terima kasih banyak! 🙏`;
+  }
+
+  return `📦 TAGIHAN PESANAN JOKI // NAUUVALSTORE 🇮🇩
+
+Halo kak ${lead.customer_name}!
+Terima kasih sudah memesan joki di NauuvalStore. Berikut detail rincian tagihan pesanan Anda:
+
+🎮 Layanan: ${lead.service_name}
+💰 Total: ${nominalDisplay}
+⚡ Status: Menunggu Pembayaran
+
+💳 *CARA PEMBAYARAN VIA QRIS (Semua Bank & E-Wallet):*
+Silakan scan QR DANA Bisnis (a.n Nauval Store) di link berikut:
+👉 ${origin}/qris-dana.jpg
+
+Dapat discan via:
+• m-Banking: BCA, Mandiri (Livin), BRI (BRImo), BNI, BSI, CIMB
+• E-Wallet: DANA, GoPay, OVO, ShopeePay, LinkAja
+
+Setelah transfer, mohon kirimkan foto / screenshot struk bukti pembayaran ke chat ini ya kak agar akun langsung kami proses ke antrean! Terima kasih! 🙏`;
 }
 
 // Realtime subscription handler

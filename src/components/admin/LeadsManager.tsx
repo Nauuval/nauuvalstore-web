@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useMemo, useEffect, useRef } from 'react';
 import {
   Users,
   Plus,
@@ -20,6 +20,9 @@ import {
   Flame,
   ArrowRight,
   ShieldAlert,
+  CreditCard,
+  ChevronDown,
+  Copy,
   X
 } from 'lucide-react';
 import { LeadOrder, LeadStatus, Product, ProductCategory, StoreSettings } from '@/types';
@@ -27,6 +30,7 @@ import {
   detectCountryFromPhone,
   formatCleanInternationalPhone,
   buildLeadNotificationMessage,
+  buildPaymentInvoiceMessage,
   buildWhatsAppNotificationUrl,
   formatRupiah,
 } from '@/lib/store-service';
@@ -76,6 +80,19 @@ export default function LeadsManager({
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingLead, setEditingLead] = useState<Partial<LeadOrder> | null>(null);
   const [selectedProductPreset, setSelectedProductPreset] = useState<string>('');
+  const [activeWaDropdownId, setActiveWaDropdownId] = useState<string | null>(null);
+  const waDropdownRef = useRef<HTMLDivElement>(null);
+
+  // Close WA dropdown when clicked outside
+  useEffect(() => {
+    function handleClickOutside(event: MouseEvent) {
+      if (waDropdownRef.current && !waDropdownRef.current.contains(event.target as Node)) {
+        setActiveWaDropdownId(null);
+      }
+    }
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
 
   // Handle external prefill from WhatsApp chat
   useEffect(() => {
@@ -259,7 +276,12 @@ export default function LeadsManager({
           roblox_username: editingLead.roblox_username,
           created_at: new Date().toISOString(),
         };
-        const msg = buildLeadNotificationMessage(fullLead, fullLead.status, settings);
+        let msg = '';
+        if (fullLead.status === 'PENDING') {
+          msg = buildPaymentInvoiceMessage(fullLead, settings);
+        } else {
+          msg = buildLeadNotificationMessage(fullLead, fullLead.status, settings);
+        }
         const waUrl = buildWhatsAppNotificationUrl(fullLead, msg);
         window.open(waUrl, '_blank');
       }
@@ -525,7 +547,7 @@ export default function LeadsManager({
                             <button
                               onClick={() => onUpdateStatus(lead.id, 'ON_PROCESS', true)}
                               className="px-2.5 py-1 rounded-lg bg-[#3058ae] hover:bg-[#2563eb] text-white text-[11px] font-bold flex items-center gap-1 shadow-sm transition-all cursor-pointer whitespace-nowrap"
-                              title="Ubah status ke On Process & kirim notifikasi pengerjaan ke WA"
+                              title="Ubah status ke On Process & langsung buka WhatsApp customer"
                             >
                               <Zap className="w-3 h-3" /> Mulai Joki
                             </button>
@@ -535,7 +557,7 @@ export default function LeadsManager({
                             <button
                               onClick={() => onUpdateStatus(lead.id, 'COMPLETED', true)}
                               className="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-bold flex items-center gap-1 shadow-sm transition-all cursor-pointer whitespace-nowrap"
-                              title="Tandai Selesai & kirim notifikasi selesai ke WA customer"
+                              title="Tandai Selesai & langsung kirim notifikasi selesai ke WA customer"
                             >
                               <Check className="w-3 h-3" /> Joki Selesai
                             </button>
@@ -551,24 +573,122 @@ export default function LeadsManager({
                             </button>
                           )}
 
-                          {/* Direct WhatsApp Chat */}
-                          <button
-                            onClick={() => {
-                              const msg = buildLeadNotificationMessage(lead, lead.status, settings);
-                              const waUrl = buildWhatsAppNotificationUrl(lead, msg);
-                              window.open(waUrl, '_blank');
-                            }}
-                            className="p-1.5 rounded-lg bg-[#1e2026] hover:bg-[#252830] text-emerald-400 border border-[#2e3036] transition-colors cursor-pointer"
-                            title="Kirim pesan status saat ini ke WhatsApp pembeli"
-                          >
-                            <MessageCircle className="w-3.5 h-3.5" />
-                          </button>
+                          {/* 1-Click WhatsApp Notification Center Popover */}
+                          <div className="relative" ref={activeWaDropdownId === lead.id ? waDropdownRef : undefined}>
+                            <button
+                              onClick={() => setActiveWaDropdownId(activeWaDropdownId === lead.id ? null : lead.id)}
+                              className="px-2.5 py-1 rounded-lg bg-emerald-600/20 hover:bg-emerald-600 text-emerald-300 hover:text-white border border-emerald-500/40 text-[11px] font-bold flex items-center gap-1 transition-all cursor-pointer whitespace-nowrap shadow-sm"
+                              title="Kirim pesan otomatis via WhatsApp resmi"
+                            >
+                              <MessageCircle className="w-3.5 h-3.5 text-emerald-400" />
+                              <span>Notif WA</span>
+                              <ChevronDown className="w-3 h-3 text-emerald-400/80" />
+                            </button>
+
+                            {activeWaDropdownId === lead.id && (
+                              <div className="absolute right-0 top-full mt-1.5 w-64 bg-[#181920] border border-[#2e3036] rounded-xl p-2 shadow-2xl z-50 text-left space-y-1 animate-in fade-in zoom-in-95 duration-100">
+                                <div className="text-[10px] font-mono text-zinc-400 px-2 py-1 font-bold border-b border-[#272933] uppercase flex items-center justify-between">
+                                  <span>PILIH NOTIFIKASI WA</span>
+                                  <span className="text-emerald-400">+{lead.wa_number}</span>
+                                </div>
+
+                                {/* Option 1: Kirim Tagihan / QRIS */}
+                                <button
+                                  onClick={() => {
+                                    const msg = buildPaymentInvoiceMessage(lead, settings);
+                                    const waUrl = buildWhatsAppNotificationUrl(lead, msg);
+                                    window.open(waUrl, '_blank');
+                                    setActiveWaDropdownId(null);
+                                    showNotify('success', 'Membuka WA: Pesan Tagihan & QRIS siap dikirim!');
+                                  }}
+                                  className="w-full px-2.5 py-1.5 rounded-lg text-xs font-medium text-zinc-200 hover:bg-[#252833] flex items-center gap-2 cursor-pointer transition-colors text-left"
+                                >
+                                  <CreditCard className="w-3.5 h-3.5 text-blue-400 shrink-0" />
+                                  <div className="flex-1 min-w-0">
+                                    <span className="block font-bold text-white text-[11px]">Tagihan &amp; QRIS Pembayaran</span>
+                                    <span className="text-[10px] text-zinc-400 block truncate">
+                                      {lead.country_code === 'MY' || lead.country_code === 'SG' ? 'QR GoPay Merchant (MY/SG)' : 'QR DANA Bisnis (ID)'}
+                                    </span>
+                                  </div>
+                                </button>
+
+                                {/* Option 2: Info Antrean (QUEUED) */}
+                                <button
+                                  onClick={() => {
+                                    const msg = buildLeadNotificationMessage(lead, 'QUEUED', settings);
+                                    const waUrl = buildWhatsAppNotificationUrl(lead, msg);
+                                    window.open(waUrl, '_blank');
+                                    setActiveWaDropdownId(null);
+                                    showNotify('success', 'Membuka WA: Info antrean siap dikirim!');
+                                  }}
+                                  className="w-full px-2.5 py-1.5 rounded-lg text-xs font-medium text-zinc-200 hover:bg-[#252833] flex items-center gap-2 cursor-pointer transition-colors text-left"
+                                >
+                                  <Clock className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+                                  <div className="flex-1 min-w-0">
+                                    <span className="block font-bold text-white text-[11px]">Info: Masuk Antrean</span>
+                                    <span className="text-[10px] text-zinc-400 block truncate">Status Perlu Diproses</span>
+                                  </div>
+                                </button>
+
+                                {/* Option 3: Info Sedang Dijoki (ON_PROCESS) */}
+                                <button
+                                  onClick={() => {
+                                    const msg = buildLeadNotificationMessage(lead, 'ON_PROCESS', settings);
+                                    const waUrl = buildWhatsAppNotificationUrl(lead, msg);
+                                    window.open(waUrl, '_blank');
+                                    setActiveWaDropdownId(null);
+                                    showNotify('success', 'Membuka WA: Info proses joki siap dikirim!');
+                                  }}
+                                  className="w-full px-2.5 py-1.5 rounded-lg text-xs font-medium text-zinc-200 hover:bg-[#252833] flex items-center gap-2 cursor-pointer transition-colors text-left"
+                                >
+                                  <Zap className="w-3.5 h-3.5 text-blue-400 shrink-0" />
+                                  <div className="flex-1 min-w-0">
+                                    <span className="block font-bold text-white text-[11px]">Info: Sedang Dijoki</span>
+                                    <span className="text-[10px] text-zinc-400 block truncate">Peringatan dilarang login</span>
+                                  </div>
+                                </button>
+
+                                {/* Option 4: Info Joki Selesai (COMPLETED) */}
+                                <button
+                                  onClick={() => {
+                                    const msg = buildLeadNotificationMessage(lead, 'COMPLETED', settings);
+                                    const waUrl = buildWhatsAppNotificationUrl(lead, msg);
+                                    window.open(waUrl, '_blank');
+                                    setActiveWaDropdownId(null);
+                                    showNotify('success', 'Membuka WA: Info joki selesai siap dikirim!');
+                                  }}
+                                  className="w-full px-2.5 py-1.5 rounded-lg text-xs font-medium text-zinc-200 hover:bg-[#252833] flex items-center gap-2 cursor-pointer transition-colors text-left"
+                                >
+                                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                                  <div className="flex-1 min-w-0">
+                                    <span className="block font-bold text-white text-[11px]">Info: Joki Selesai 100%</span>
+                                    <span className="text-[10px] text-zinc-400 block truncate">Ganti pass &amp; minta review</span>
+                                  </div>
+                                </button>
+
+                                {/* Option 5: Chat Langsung */}
+                                <div className="border-t border-[#272933] pt-1 mt-1">
+                                  <button
+                                    onClick={() => {
+                                      const cleanPhone = formatCleanInternationalPhone(lead.wa_number);
+                                      window.open(`https://wa.me/${cleanPhone}`, '_blank');
+                                      setActiveWaDropdownId(null);
+                                    }}
+                                    className="w-full px-2.5 py-1.5 rounded-lg text-xs font-medium text-zinc-400 hover:text-white hover:bg-[#252833] flex items-center gap-2 cursor-pointer transition-colors text-left"
+                                  >
+                                    <ExternalLink className="w-3.5 h-3.5 text-zinc-400 shrink-0" />
+                                    <span>Buka Chat Kosong (Bebas)</span>
+                                  </button>
+                                </div>
+                              </div>
+                            )}
+                          </div>
 
                           {/* Edit Lead */}
                           <button
                             onClick={() => openEditLeadModal(lead)}
                             className="p-1.5 rounded-lg bg-[#1e2026] hover:bg-[#252830] text-zinc-300 hover:text-white border border-[#2e3036] transition-colors cursor-pointer"
-                            title="Edit data lead"
+                            title="Edit data pesanan"
                           >
                             <Edit2 className="w-3.5 h-3.5" />
                           </button>
@@ -581,7 +701,7 @@ export default function LeadsManager({
                               }
                             }}
                             className="p-1.5 rounded-lg bg-[#1e2026] hover:bg-rose-950/40 text-zinc-400 hover:text-rose-400 border border-[#2e3036] transition-colors cursor-pointer"
-                            title="Hapus lead"
+                            title="Hapus data pesanan"
                           >
                             <Trash2 className="w-3.5 h-3.5" />
                           </button>

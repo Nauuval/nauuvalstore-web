@@ -425,41 +425,28 @@ export default function WhatsAppManager({
             <div>
               <div className="flex items-center gap-2 flex-wrap">
                 <h2 className="text-base sm:text-lg font-black font-mono uppercase text-white tracking-wide">
-                  WhatsApp Web Gateway &amp; Bisnis
+                  WhatsApp Hub &amp; Notifikasi Toko
                 </h2>
                 {connectionStatus === 'CONNECTED' ? (
                   <span className="px-2.5 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-[10px] font-mono font-bold flex items-center gap-1.5">
                     <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-                    ONLINE &amp; TERHUBUNG
+                    LIVE CHAT TERHUBUNG (+{connectedNumber})
                   </span>
                 ) : connectionStatus === 'SCAN_QR' ? (
                   <span className="px-2.5 py-0.5 rounded-full bg-amber-500/15 border border-amber-500/30 text-amber-300 text-[10px] font-mono font-bold flex items-center gap-1.5">
                     <span className="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse" />
                     MENUNGGU SCAN QR
                   </span>
-                ) : connectionStatus === 'GATEWAY_OFFLINE' ? (
-                  <span className="px-2.5 py-0.5 rounded-full bg-amber-500/15 border border-amber-500/30 text-amber-300 text-[10px] font-mono font-bold flex items-center gap-1.5">
-                    <Terminal className="w-3 h-3 text-amber-400" />
-                    GATEWAY SERVICE OFFLINE
-                  </span>
                 ) : (
-                  <span className="px-2.5 py-0.5 rounded-full bg-rose-500/15 border border-rose-500/30 text-rose-300 text-[10px] font-mono font-bold">
-                    TERPUTUS
+                  <span className="px-2.5 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-[10px] font-mono font-bold flex items-center gap-1.5">
+                    <CheckCircle2 className="w-3 h-3 text-emerald-400" />
+                    MODE BEBAS RIBET AKTIF (WA WEB RESMI)
                   </span>
                 )}
               </div>
 
-              <p className="text-xs text-zinc-400 mt-1 font-mono">
-                {connectionStatus === 'CONNECTED' ? (
-                  <>
-                    Nomor Terhubung:{' '}
-                    <strong className="text-white">+{connectedNumber}</strong> • Mode WhatsApp Web &amp; Label Bisnis Aktif
-                  </>
-                ) : connectionStatus === 'GATEWAY_OFFLINE' ? (
-                  'Jalankan "npm run wa" di terminal atau klik tombol Buka QR di bawah'
-                ) : (
-                  'Scan QR Code dari WhatsApp di HP Anda untuk menghubungkan nomor toko'
-                )}
+              <p className="text-xs text-zinc-300 mt-1">
+                Gunakan WhatsApp Business Anda di HP/PC secara normal. Tombol <strong>Notif WA</strong> dan <strong>Tagihan QRIS</strong> di tab <strong>Leads &amp; Antrean</strong> siap dipakai 100% tanpa perlu menyalakan terminal!
               </p>
             </div>
           </div>
@@ -510,65 +497,44 @@ export default function WhatsAppManager({
               <button
                 onClick={handleStartQRScan}
                 disabled={isGeneratingQr}
-                className="px-4 py-2 rounded-xl bg-[#3058ae] hover:bg-[#2563eb] text-white font-bold text-xs font-mono uppercase tracking-wider flex items-center gap-1.5 shadow-md shadow-[#3058ae]/25 transition-all cursor-pointer"
+                className="px-4 py-2 rounded-xl bg-[#2e3036] hover:bg-[#383a42] text-zinc-300 font-bold text-xs font-mono uppercase tracking-wider flex items-center gap-1.5 transition-all cursor-pointer"
+                title="Aktifkan socket gateway untuk bot auto-reply (opsional)"
               >
-                <QrCode className="w-4 h-4" /> Buka QR Scanner
+                <QrCode className="w-4 h-4 text-zinc-400" /> Socket Gateway (Opsional)
               </button>
             )}
           </div>
         </div>
 
-        {/* GUIDANCE CARD WHEN GATEWAY SERVICE IS OFFLINE */}
+        {/* GUIDANCE CARD FOR COMFORTABLE WORKFLOW */}
         {connectionStatus === 'GATEWAY_OFFLINE' && (
-          <div className="mt-4 p-4 rounded-xl bg-[#18181d] border border-amber-500/30 text-amber-200">
+          <div className="mt-4 p-4 rounded-xl bg-[#181920] border border-[#2e3036] text-zinc-300">
             <div className="flex items-start gap-3">
-              <div className="w-9 h-9 rounded-xl bg-amber-500/15 text-amber-400 flex items-center justify-center shrink-0">
-                <AlertCircle className="w-5 h-5" />
+              <div className="w-9 h-9 rounded-xl bg-emerald-500/15 text-emerald-400 flex items-center justify-center shrink-0">
+                <CheckCircle2 className="w-5 h-5" />
               </div>
               <div className="flex-1">
                 <div className="flex items-center justify-between flex-wrap gap-2">
                   <h4 className="text-sm font-bold text-white uppercase font-mono flex items-center gap-2">
-                    Langkah Mengaktifkan Koneksi WhatsApp HP:
+                    Alur Kerja Santai &amp; Bebas Ribet:
                   </h4>
-                  <span className="text-[10px] px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 font-mono font-bold">
-                    Multi-Device Socket Engine
+                  <span className="text-[10px] px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 font-mono font-bold">
+                    100% Tanpa Terminal
                   </span>
                 </div>
                 <p className="text-xs text-zinc-300 mt-1 leading-relaxed">
-                  Agar QR Code diterima dan dikenali oleh menu <strong>&quot;Tautkan Perangkat&quot;</strong> di aplikasi WhatsApp HP, pastikan terminal menjalankan service Baileys:
+                  Anda <strong>tidak wajib</strong> menjalankan terminal apapun. Cukup gunakan WhatsApp Business Anda di HP/PC seperti biasa. Di tab <strong>Leads &amp; Antrean</strong>, sudah tersedia tombol <strong>&quot;Notif WA&quot;</strong> untuk mengirim Tagihan QRIS, Info Antrean, Sedang Dijoki, dan Selesai hanya dalam 1 klik.
                 </p>
-                <div className="mt-3 p-3 bg-[#131418] rounded-xl border border-[#2e3036] flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                  <div className="font-mono text-xs text-emerald-400 flex items-center gap-2">
-                    <span className="text-zinc-500">$</span>
-                    <span className="font-bold">npm run wa</span>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <a
-                      href="http://localhost:3001/qr"
-                      target="_blank"
-                      rel="noreferrer"
-                      className="px-3 py-1.5 rounded-lg bg-[#3058ae] hover:bg-[#2563eb] text-white text-xs font-bold font-mono uppercase flex items-center gap-1.5 transition-colors cursor-pointer"
-                    >
-                      <ExternalLink className="w-3.5 h-3.5" /> Buka QR Langsung (Port 3001)
-                    </a>
-                    <button
-                      onClick={() => {
-                        navigator.clipboard.writeText('npm run wa');
-                        showNotify('success', 'Perintah disalin: npm run wa');
-                      }}
-                      className="px-3 py-1.5 rounded-lg bg-[#232428] hover:bg-[#2e3036] text-white text-xs font-bold font-mono uppercase flex items-center gap-1.5 transition-colors cursor-pointer"
-                    >
-                      <Copy className="w-3.5 h-3.5" /> Salin Perintah
-                    </button>
-                  </div>
-                </div>
-                <div className="flex items-center justify-between mt-2.5 flex-wrap gap-2 text-[11px] text-zinc-400 font-mono">
-                  <span>💡 Begitu dijalankan, Anda bisa scan langsung dari terminal atau klik tombol Buka QR Langsung!</span>
+                <div className="mt-2.5 pt-2.5 border-t border-[#272933] flex items-center justify-between flex-wrap gap-2 text-[11px] text-zinc-400 font-mono">
+                  <span>💡 Ingin bot balas otomatis saat tidur? Anda bisa jalankan terminal: <code className="text-emerald-400 font-bold">npm run wa</code></span>
                   <button
-                    onClick={handleSimulatePairingSuccess}
+                    onClick={() => {
+                      navigator.clipboard.writeText('npm run wa');
+                      showNotify('success', 'Perintah disalin: npm run wa');
+                    }}
                     className="text-xs text-blue-400 hover:text-blue-300 underline font-bold cursor-pointer"
                   >
-                    Buka Mode Simulasi (Tanpa Scan HP) →
+                    Salin Perintah Terminal →
                   </button>
                 </div>
               </div>

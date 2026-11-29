@@ -272,17 +272,9 @@ export default function WhatsAppManager({
     const currentChat = conversations.find((c) => c.id === activeChatId);
     if (!currentChat) return;
 
-    // Send through live gateway if online
-    if (isGatewayOnline && connectionStatus === 'CONNECTED') {
-      try {
-        await sendLiveWhatsAppMessage(currentChat.phone_number, text, mediaUrl);
-      } catch (err) {
-        console.error('Error sending message via gateway:', err);
-      }
-    }
-
+    const tempMsgId = `msg_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`;
     const newMsg: WhatsAppMessage = {
-      id: `msg_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`,
+      id: tempMsgId,
       chat_id: activeChatId,
       sender_name: settings.store_name?.toUpperCase() || 'NAUUVALSTORE',
       sender_number: connectedNumber,
@@ -292,9 +284,10 @@ export default function WhatsAppManager({
       media_type: mediaUrl ? 'image' : undefined,
       is_from_me: true,
       timestamp: new Date().toISOString(),
-      status: 'READ',
+      status: 'SENT',
     };
 
+    // Optimistically update UI
     saveStoredWhatsAppMessage(activeChatId, newMsg);
     setMessages((prev) => [...prev, newMsg]);
     setReplyText('');
@@ -311,6 +304,26 @@ export default function WhatsAppManager({
           : c
       )
     );
+
+    // Kirim langsung via WhatsApp Gateway socket
+    try {
+      const res = await sendLiveWhatsAppMessage(currentChat.phone_number, text, mediaUrl);
+      if (res && res.success) {
+        showNotify('success', 'Pesan berhasil terkirim ke WhatsApp customer! ✓✓');
+        setMessages((prev) =>
+          prev.map((m) => (m.id === tempMsgId ? { ...m, status: 'DELIVERED' } : m))
+        );
+      } else {
+        const errMsg = res?.error || 'WhatsApp belum terhubung atau nomor tidak valid.';
+        showNotify('error', `⚠️ Pesan belum terkirim ke WA: ${errMsg}`);
+      }
+    } catch (err: any) {
+      console.error('Error sending message via gateway:', err);
+      showNotify(
+        'error',
+        '⚠️ Gagal mengirim ke WhatsApp: Pastikan "npm run wa" aktif di terminal.'
+      );
+    }
   };
 
   // Quick Action Buttons

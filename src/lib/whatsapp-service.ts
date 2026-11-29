@@ -271,7 +271,7 @@ export async function sendLiveWhatsAppMessage(
   phone: string,
   text: string,
   mediaUrl?: string
-): Promise<{ success: boolean; message?: any }> {
+): Promise<{ success: boolean; message?: any; error?: string }> {
   if (typeof window !== 'undefined') {
     try {
       const direct = await fetch('http://127.0.0.1:3001/send', {

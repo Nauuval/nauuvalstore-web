@@ -114,6 +114,10 @@ async function startWhatsAppSocket() {
       logger: pino({ level: 'silent' }),
       printQRInTerminal: false,
       browser: ['NauuvalStore Admin', 'Chrome', '124.0.0.0'],
+      syncFullHistory: false,
+      keepAliveIntervalMs: 25_000,
+      connectTimeoutMs: 60_000,
+      defaultQueryTimeoutMs: 60_000,
     });
 
     sock.ev.on('creds.update', saveCreds);
@@ -535,12 +539,19 @@ const server = http.createServer(async (req, res) => {
           return;
         }
 
-        const cleanPhone = phone.replace(/\D/g, '');
+        // Normalisasi nomor HP ke format internasional WhatsApp
+        let cleanPhone = phone.replace(/\D/g, '');
+        if (cleanPhone.startsWith('08')) {
+          cleanPhone = '62' + cleanPhone.substring(1);
+        } else if (cleanPhone.startsWith('01') && cleanPhone.length >= 10) {
+          cleanPhone = '60' + cleanPhone.substring(1);
+        }
+
         const jid = `${cleanPhone}@s.whatsapp.net`;
 
-        if (!sock || connectionStatus !== 'CONNECTED') {
+        if (!sock || (!sock.user && connectionStatus !== 'CONNECTED')) {
           res.writeHead(503, { 'Content-Type': 'application/json' });
-          res.end(JSON.stringify({ error: 'WhatsApp belum terhubung.' }));
+          res.end(JSON.stringify({ error: 'WhatsApp belum terhubung atau sedang menyambung ulang.' }));
           return;
         }
 
@@ -551,13 +562,19 @@ const server = http.createServer(async (req, res) => {
           if (fs.existsSync(candidatePath)) localMediaFile = candidatePath;
         }
 
+        let sentResult = null;
         if (localMediaFile) {
-          await sock.sendMessage(jid, {
-            image: fs.readFileSync(localMediaFile),
-            caption: text || '',
-          });
+          try {
+            sentResult = await sock.sendMessage(jid, {
+              image: fs.readFileSync(localMediaFile),
+              caption: text || '',
+            });
+          } catch (mediaErr) {
+            console.error('[WA-Gateway] Gagal kirim gambar, kirim sebagai teks:', mediaErr.message);
+            sentResult = await sock.sendMessage(jid, { text: text || '' });
+          }
         } else {
-          await sock.sendMessage(jid, { text: text || '' });
+          sentResult = await sock.sendMessage(jid, { text: text || '' });
         }
 
         // Simpan ke local store

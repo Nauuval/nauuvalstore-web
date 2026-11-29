@@ -1,4 +1,4 @@
-export type WhatsAppConnectionStatus = 'DISCONNECTED' | 'SCAN_QR' | 'CONNECTING' | 'CONNECTED';
+export type WhatsAppConnectionStatus = 'GATEWAY_OFFLINE' | 'DISCONNECTED' | 'SCAN_QR' | 'CONNECTING' | 'CONNECTED';
 
 export interface WhatsAppMessage {
   id: string;

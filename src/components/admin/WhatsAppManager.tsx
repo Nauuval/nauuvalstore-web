@@ -22,7 +22,8 @@ import {
   Plus,
   Image as ImageIcon,
   Copy,
-  Users
+  Users,
+  Terminal,
 } from 'lucide-react';
 import {
   WhatsAppConnectionStatus,
@@ -40,6 +41,12 @@ import {
   getStoredWhatsAppConversations,
   getStoredWhatsAppMessages,
   saveStoredWhatsAppMessage,
+  fetchLiveWhatsAppStatus,
+  fetchLiveWhatsAppChats,
+  fetchLiveWhatsAppMessages,
+  sendLiveWhatsAppMessage,
+  disconnectLiveWhatsApp,
+  saveLiveBotConfig,
 } from '@/lib/whatsapp-service';
 
 interface WhatsAppManagerProps {
@@ -56,7 +63,8 @@ export default function WhatsAppManager({
   showNotify,
 }: WhatsAppManagerProps) {
   // Connection state
-  const [connectionStatus, setConnectionStatus] = useState<WhatsAppConnectionStatus>('CONNECTED');
+  const [connectionStatus, setConnectionStatus] = useState<WhatsAppConnectionStatus>('GATEWAY_OFFLINE');
+  const [isGatewayOnline, setIsGatewayOnline] = useState<boolean>(false);
   const [connectedNumber, setConnectedNumber] = useState<string>('6281234567890');
   const [qrCodeData, setQrCodeData] = useState<string>('');
   const [isGeneratingQr, setIsGeneratingQr] = useState<boolean>(false);
@@ -65,7 +73,7 @@ export default function WhatsAppManager({
   const [botConfig, setBotConfig] = useState<WhatsAppBotConfig>(getWhatsAppBotConfig());
 
   // Chat & Conversation state
-  const [conversations, setConversations] = useState<WhatsAppConversation[]>([]);
+  const [conversations, setConversations] = useState<WhatsAppConversation[]>(getStoredWhatsAppConversations());
   const [activeChatId, setActiveChatId] = useState<string>('chat_60123456789');
   const [messages, setMessages] = useState<WhatsAppMessage[]>([]);
   const [replyText, setReplyText] = useState<string>('');
@@ -73,26 +81,71 @@ export default function WhatsAppManager({
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
-  // Load connection status & conversations
+  // Live Gateway Status Polling
   useEffect(() => {
-    const conn = getStoredWhatsAppStatus();
-    setConnectionStatus(conn.status);
-    if (conn.connectedNumber) setConnectedNumber(conn.connectedNumber);
+    let isMounted = true;
 
-    const chats = getStoredWhatsAppConversations();
-    setConversations(chats);
-    if (chats.length > 0 && !activeChatId) {
-      setActiveChatId(chats[0].id);
-    }
+    const checkStatus = async () => {
+      try {
+        const live = await fetchLiveWhatsAppStatus();
+        if (!isMounted) return;
+
+        if (live.isGatewayRunning) {
+          setIsGatewayOnline(true);
+          setConnectionStatus(live.status);
+          if (live.qr) setQrCodeData(live.qr);
+          if (live.user) setConnectedNumber(live.user);
+          if (live.botConfig) setBotConfig(live.botConfig);
+
+          // Sync live chats if available
+          const liveChats = await fetchLiveWhatsAppChats();
+          if (isMounted && Array.isArray(liveChats) && liveChats.length > 0) {
+            setConversations(liveChats);
+          }
+        } else {
+          setIsGatewayOnline(false);
+          setConnectionStatus('GATEWAY_OFFLINE');
+        }
+      } catch {
+        if (isMounted) {
+          setIsGatewayOnline(false);
+          setConnectionStatus('GATEWAY_OFFLINE');
+        }
+      }
+    };
+
+    checkStatus();
+    const interval = setInterval(checkStatus, 3500);
+    return () => {
+      isMounted = false;
+      clearInterval(interval);
+    };
   }, []);
 
-  // Load messages when active chat changes
+  // Load messages when active chat changes or gateway updates
   useEffect(() => {
-    if (activeChatId) {
-      const msgs = getStoredWhatsAppMessages(activeChatId);
-      setMessages(msgs);
-    }
-  }, [activeChatId]);
+    if (!activeChatId) return;
+    let isMounted = true;
+
+    const loadMsgs = async () => {
+      if (isGatewayOnline) {
+        const liveMsgs = await fetchLiveWhatsAppMessages(activeChatId);
+        if (isMounted && Array.isArray(liveMsgs) && liveMsgs.length > 0) {
+          setMessages(liveMsgs);
+          return;
+        }
+      }
+      const localMsgs = getStoredWhatsAppMessages(activeChatId);
+      if (isMounted) setMessages(localMsgs);
+    };
+
+    loadMsgs();
+    const interval = setInterval(loadMsgs, 4000);
+    return () => {
+      isMounted = false;
+      clearInterval(interval);
+    };
+  }, [activeChatId, isGatewayOnline]);
 
   // Scroll to bottom of chat
   useEffect(() => {
@@ -102,20 +155,26 @@ export default function WhatsAppManager({
   // Generate QR handler
   const handleStartQRScan = async () => {
     setIsGeneratingQr(true);
-    setConnectionStatus('SCAN_QR');
     try {
-      const qr = await generateWhatsAppQRCode();
-      setQrCodeData(qr);
-      setStoredWhatsAppStatus({ status: 'SCAN_QR' });
+      if (isGatewayOnline) {
+        const live = await fetchLiveWhatsAppStatus();
+        if (live.qr) setQrCodeData(live.qr);
+        setConnectionStatus('SCAN_QR');
+      } else {
+        const qr = await generateWhatsAppQRCode();
+        setQrCodeData(qr);
+        setConnectionStatus('SCAN_QR');
+      }
+      showNotify('success', 'Kode QR siap discan');
     } catch (err) {
       console.error(err);
-      showNotify('error', 'Gagal membuat QR Code WhatsApp');
+      showNotify('error', 'Gagal memuat QR Code WhatsApp');
     } finally {
       setIsGeneratingQr(false);
     }
   };
 
-  // Simulate successful pairing
+  // Simulate successful pairing (for testing without HP)
   const handleSimulatePairingSuccess = () => {
     setConnectionStatus('CONNECTED');
     const myNumber = settings.wa_number?.replace(/[^0-9]/g, '') || '6281234567890';
@@ -126,12 +185,15 @@ export default function WhatsAppManager({
       connectedName: `${settings.store_name} Official Bot`,
       connectedAt: new Date().toISOString(),
     });
-    showNotify('success', 'WhatsApp Web berhasil terhubung!');
+    showNotify('success', 'WhatsApp Web berhasil terhubung (Simulasi)!');
   };
 
   // Disconnect handler
-  const handleDisconnect = () => {
+  const handleDisconnect = async () => {
     if (confirm('Putuskan koneksi WhatsApp Web? Bot otomatis tidak akan membalas pesan saat terputus.')) {
+      if (isGatewayOnline) {
+        await disconnectLiveWhatsApp();
+      }
       setConnectionStatus('DISCONNECTED');
       setStoredWhatsAppStatus({ status: 'DISCONNECTED' });
       showNotify('success', 'Koneksi WhatsApp diputuskan.');
@@ -139,20 +201,32 @@ export default function WhatsAppManager({
   };
 
   // Toggle Bot Configs
-  const handleToggleBot = (key: keyof WhatsAppBotConfig) => {
+  const handleToggleBot = async (key: keyof WhatsAppBotConfig) => {
     const updated = { ...botConfig, [key]: !botConfig[key] };
     setBotConfig(updated);
     saveWhatsAppBotConfig(updated);
+    if (isGatewayOnline) {
+      await saveLiveBotConfig(updated);
+    }
     showNotify('success', 'Pengaturan bot WhatsApp disimpan!');
   };
 
   // Send reply message
-  const handleSendMessage = (textToSend?: string, mediaUrl?: string) => {
+  const handleSendMessage = async (textToSend?: string, mediaUrl?: string) => {
     const text = textToSend || replyText.trim();
     if (!text && !mediaUrl) return;
 
     const currentChat = conversations.find((c) => c.id === activeChatId);
     if (!currentChat) return;
+
+    // Send through live gateway if online
+    if (isGatewayOnline && connectionStatus === 'CONNECTED') {
+      try {
+        await sendLiveWhatsAppMessage(currentChat.phone_number, text);
+      } catch (err) {
+        console.error('Error sending message via gateway:', err);
+      }
+    }
 
     const newMsg: WhatsAppMessage = {
       id: `msg_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`,
@@ -281,6 +355,11 @@ export default function WhatsAppManager({
                     <span className="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse" />
                     MENUNGGU SCAN QR
                   </span>
+                ) : connectionStatus === 'GATEWAY_OFFLINE' ? (
+                  <span className="px-2.5 py-0.5 rounded-full bg-amber-500/15 border border-amber-500/30 text-amber-300 text-[10px] font-mono font-bold flex items-center gap-1.5">
+                    <Terminal className="w-3 h-3 text-amber-400" />
+                    GATEWAY SERVICE OFFLINE
+                  </span>
                 ) : (
                   <span className="px-2.5 py-0.5 rounded-full bg-rose-500/15 border border-rose-500/30 text-rose-300 text-[10px] font-mono font-bold">
                     TERPUTUS
@@ -294,6 +373,8 @@ export default function WhatsAppManager({
                     Nomor Terhubung:{' '}
                     <strong className="text-white">+{connectedNumber}</strong> • Protokol Multi-Device Aktif
                   </>
+                ) : connectionStatus === 'GATEWAY_OFFLINE' ? (
+                  'Jalankan "npm run wa" di terminal untuk memancarkan QR Code resmi dari server WhatsApp'
                 ) : (
                   'Scan QR Code dari WhatsApp di HP Anda untuk menghubungkan nomor toko'
                 )}
@@ -331,7 +412,55 @@ export default function WhatsAppManager({
           </div>
         </div>
 
-        {/* QR Scanner Display Card (When SCAN_QR active) */}
+        {/* GUIDANCE CARD WHEN GATEWAY SERVICE IS OFFLINE */}
+        {connectionStatus === 'GATEWAY_OFFLINE' && (
+          <div className="mt-4 p-4 rounded-xl bg-[#18181d] border border-amber-500/30 text-amber-200">
+            <div className="flex items-start gap-3">
+              <div className="w-9 h-9 rounded-xl bg-amber-500/15 text-amber-400 flex items-center justify-center shrink-0">
+                <AlertCircle className="w-5 h-5" />
+              </div>
+              <div className="flex-1">
+                <div className="flex items-center justify-between flex-wrap gap-2">
+                  <h4 className="text-sm font-bold text-white uppercase font-mono flex items-center gap-2">
+                    Kenapa Scan QR di HP Tidak Dikenali?
+                  </h4>
+                  <span className="text-[10px] px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 font-mono font-bold">
+                    Protokol Multi-Device WhatsApp
+                  </span>
+                </div>
+                <p className="text-xs text-zinc-300 mt-1 leading-relaxed">
+                  Fitur <strong>&quot;Tautkan Perangkat&quot;</strong> di WhatsApp menggunakan enkripsi soket khusus (*Noise Protocol*). Supaya QR Code dapat dikenali dan diterima oleh aplikasi WhatsApp di HP, service backend Baileys harus dijalankan:
+                </p>
+                <div className="mt-3 p-3 bg-[#131418] rounded-xl border border-[#2e3036] flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                  <div className="font-mono text-xs text-emerald-400 flex items-center gap-2">
+                    <span className="text-zinc-500">$</span>
+                    <span className="font-bold">npm run wa</span>
+                  </div>
+                  <button
+                    onClick={() => {
+                      navigator.clipboard.writeText('npm run wa');
+                      showNotify('success', 'Perintah disalin: npm run wa');
+                    }}
+                    className="px-3 py-1.5 rounded-lg bg-[#232428] hover:bg-[#2e3036] text-white text-xs font-bold font-mono uppercase flex items-center gap-1.5 transition-colors self-start sm:self-auto cursor-pointer"
+                  >
+                    <Copy className="w-3.5 h-3.5" /> Salin Perintah
+                  </button>
+                </div>
+                <div className="flex items-center justify-between mt-2.5 flex-wrap gap-2 text-[11px] text-zinc-400 font-mono">
+                  <span>💡 Begitu dijalankan, QR resmi WhatsApp akan otomatis muncul di sini dan siap discan dari HP Anda!</span>
+                  <button
+                    onClick={handleSimulatePairingSuccess}
+                    className="text-xs text-blue-400 hover:text-blue-300 underline font-bold cursor-pointer"
+                  >
+                    Buka Mode Simulasi (Tanpa Scan HP) →
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* QR Scanner Display Card (When SCAN_QR active or Gateway ready) */}
         {connectionStatus === 'SCAN_QR' && (
           <div className="mt-5 pt-5 border-t border-[#2e3036] grid grid-cols-1 md:grid-cols-12 gap-5 items-center">
             <div className="md:col-span-5 flex flex-col items-center justify-center p-4 bg-[#18181c] border border-[#2e3036] rounded-2xl">
@@ -348,28 +477,31 @@ export default function WhatsAppManager({
                   </div>
                 </div>
               ) : (
-                <div className="w-56 h-56 flex items-center justify-center text-zinc-500 text-xs">
-                  Memuat QR Code...
+                <div className="w-56 h-56 flex flex-col items-center justify-center text-zinc-500 text-xs gap-2">
+                  <RefreshCw className="w-6 h-6 animate-spin text-[#60a5fa]" />
+                  <span>Mengambil QR Code Resmi dari WhatsApp...</span>
                 </div>
               )}
-              <span className="text-[10px] text-zinc-500 font-mono mt-2.5">
-                QR berubah otomatis setiap 60 detik demi keamanan
+              <span className="text-[10px] text-zinc-400 font-mono mt-2.5 text-center">
+                {isGatewayOnline
+                  ? '⚡ QR Code RESMI WhatsApp Multi-Device (Tersambung ke Server WA)'
+                  : 'QR berubah otomatis setiap 60 detik demi keamanan'}
               </span>
             </div>
 
             <div className="md:col-span-7 space-y-3">
               <h3 className="text-sm font-bold text-white font-mono uppercase tracking-wide">
-                Cara Menghubungkan WhatsApp Toko:
+                Langkah Scan di WhatsApp HP:
               </h3>
               <ol className="list-decimal list-inside text-xs text-zinc-300 space-y-2 leading-relaxed">
-                <li>Buka aplikasi **WhatsApp** di smartphone Anda.</li>
+                <li>Buka aplikasi <strong>WhatsApp</strong> di smartphone Anda.</li>
                 <li>
-                  Ketuk ikon **Titik Tiga (Android)** atau **Pengaturan (iPhone)** di pojok kanan atas.
+                  Ketuk ikon <strong>Titik Tiga (Android)</strong> atau <strong>Pengaturan (iPhone)</strong>.
                 </li>
                 <li>
-                  Pilih menu **Perangkat Tertaut (Linked Devices)** ➔ lalu ketuk **Tautkan Perangkat**.
+                  Pilih menu <strong>Perangkat Tertaut (Linked Devices)</strong> ➔ lalu ketuk <strong>Tautkan Perangkat</strong>.
                 </li>
-                <li>Arahkan kamera smartphone Anda ke kode QR di samping untuk memindai.</li>
+                <li>Arahkan kamera HP Anda ke kode QR di samping untuk memindai.</li>
               </ol>
 
               <div className="pt-2 flex items-center gap-2">
@@ -377,13 +509,13 @@ export default function WhatsAppManager({
                   onClick={handleSimulatePairingSuccess}
                   className="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs font-mono uppercase tracking-wider flex items-center gap-1.5 transition-colors cursor-pointer shadow-md"
                 >
-                  <CheckCircle2 className="w-4 h-4" /> Tandai Sudah Di-Scan
+                  <CheckCircle2 className="w-4 h-4" /> Masuk via Mode Simulasi
                 </button>
                 <button
-                  onClick={() => setConnectionStatus('CONNECTED')}
+                  onClick={() => setConnectionStatus(isGatewayOnline ? 'CONNECTED' : 'GATEWAY_OFFLINE')}
                   className="px-3.5 py-2 rounded-xl bg-[#2e3036] hover:bg-[#383a42] text-zinc-300 text-xs font-semibold transition-colors cursor-pointer"
                 >
-                  Batal
+                  Tutup Scanner
                 </button>
               </div>
             </div>

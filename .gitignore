@@ -39,3 +39,8 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# WhatsApp Baileys credentials and storage
+.wa_auth/
+wa_credentials/
+wa_store.json

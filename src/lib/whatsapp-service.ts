@@ -19,12 +19,12 @@ export const DEFAULT_BOT_CONFIG: WhatsAppBotConfig = {
   greeting_text:
     'Halo kak! Selamat datang di NauuvalStore (Joki & Kebutuhan Roblox Fisch & Blox Fruit). Ada yang bisa kami bantu?',
   qr_dana_caption:
-    '📦 PESANAN DIPROSES // NAUUVALSTORE\n\nSilakan lakukan scan QR DANA Bisnis di atas untuk pembayaran via QRIS semua Bank & E-Wallet.\nSetelah transfer, mohon kirimkan foto bukti struk pembayaran ke chat ini ya kak! 🙏',
+    '📦 PESANAN DIPROSES // NAUUVALSTORE\n\nSilakan scan QR DANA Bisnis di atas untuk pembayaran via QRIS semua Bank & E-Wallet.\nSetelah transfer, mohon kirimkan foto bukti struk pembayaran ke chat ini ya kak! 🙏',
   qr_gopay_caption:
     '📦 CROSS-BORDER ORDER // NAUUVALSTORE (MALAYSIA & SINGAPORE)\n\nSilakan scan QR GoPay Merchant di atas via DuitNow (Malaysia), NETS / PayNow (Singapore), atau PromptPay (Thailand).\nSetelah transfer, kirimkan screenshot bukti pembayaran ya kak! Terima kasih! 🇲🇾 🇸🇬',
 };
 
-// Initial Seed Conversations
+// Initial Seed Conversations (digunakan saat offline/preview)
 export const INITIAL_CONVERSATIONS: WhatsAppConversation[] = [
   {
     id: 'chat_60123456789',
@@ -141,6 +141,8 @@ export const INITIAL_MESSAGES: Record<string, WhatsAppMessage[]> = {
       sender_number: '6281234567890',
       country_code: 'ID',
       text: 'Hello boss! Yes, ready stock. It is S$ 10.20 via NETS PayNow. We are transferring the fruit now in private server.',
+      media_url: '/logo-store.png',
+      media_type: 'image',
       is_from_me: true,
       timestamp: new Date(Date.now() - 150 * 60 * 1000).toISOString(),
       status: 'READ',
@@ -159,7 +161,106 @@ export const INITIAL_MESSAGES: Record<string, WhatsAppMessage[]> = {
   ],
 };
 
-// Generate Pairing QR Data URL
+// =========================================================================
+// REAL LIVE GATEWAY API INTEGRATION (Baileys Node Server)
+// =========================================================================
+
+export async function fetchLiveWhatsAppStatus(): Promise<{
+  isGatewayRunning: boolean;
+  status: WhatsAppConnectionStatus;
+  qr?: string | null;
+  user?: string | null;
+  botConfig?: WhatsAppBotConfig;
+  total_chats?: number;
+  message?: string;
+}> {
+  try {
+    const res = await fetch('/api/whatsapp?action=status', { cache: 'no-store' });
+    if (!res.ok) throw new Error('API route error');
+    const data = await res.json();
+    return data;
+  } catch {
+    return {
+      isGatewayRunning: false,
+      status: 'GATEWAY_OFFLINE',
+      message: "Gateway belum aktif di terminal. Jalankan 'npm run wa'",
+    };
+  }
+}
+
+export async function fetchLiveWhatsAppChats(): Promise<WhatsAppConversation[]> {
+  try {
+    const res = await fetch('/api/whatsapp?action=chats', { cache: 'no-store' });
+    if (!res.ok) return getStoredWhatsAppConversations();
+    const data = await res.json();
+    if (data.isGatewayRunning && Array.isArray(data)) {
+      return data;
+    }
+    return getStoredWhatsAppConversations();
+  } catch {
+    return getStoredWhatsAppConversations();
+  }
+}
+
+export async function fetchLiveWhatsAppMessages(chatId: string): Promise<WhatsAppMessage[]> {
+  try {
+    const res = await fetch(`/api/whatsapp?action=messages&chatId=${encodeURIComponent(chatId)}`, {
+      cache: 'no-store',
+    });
+    if (!res.ok) return getStoredWhatsAppMessages(chatId);
+    const data = await res.json();
+    if (data.isGatewayRunning && Array.isArray(data)) {
+      return data;
+    }
+    return getStoredWhatsAppMessages(chatId);
+  } catch {
+    return getStoredWhatsAppMessages(chatId);
+  }
+}
+
+export async function sendLiveWhatsAppMessage(phone: string, text: string): Promise<{ success: boolean; message?: any }> {
+  try {
+    const res = await fetch('/api/whatsapp', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: 'send', phone, text }),
+    });
+    const data = await res.json();
+    return data;
+  } catch (err: any) {
+    return { success: false, message: err.message };
+  }
+}
+
+export async function disconnectLiveWhatsApp(): Promise<boolean> {
+  try {
+    const res = await fetch('/api/whatsapp', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: 'disconnect' }),
+    });
+    const data = await res.json();
+    return data.success === true;
+  } catch {
+    return false;
+  }
+}
+
+export async function saveLiveBotConfig(config: Partial<WhatsAppBotConfig>): Promise<boolean> {
+  try {
+    const res = await fetch('/api/whatsapp', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: 'botConfig', ...config }),
+    });
+    const data = await res.json();
+    return data.success === true;
+  } catch {
+    return false;
+  }
+}
+
+// Generate fallback visual QR
 export async function generateWhatsAppQRCode(): Promise<string> {
   const pairingSecret = `2@nauuvalstore_gateway_${Date.now()}_${Math.random().toString(36).substring(2, 9)},1Bwz==,7xP`;
   try {
@@ -177,7 +278,7 @@ export async function generateWhatsAppQRCode(): Promise<string> {
   }
 }
 
-// Bot Config
+// Local Storage Fallback Helpers
 export function getWhatsAppBotConfig(): WhatsAppBotConfig {
   if (typeof window === 'undefined') return DEFAULT_BOT_CONFIG;
   try {
@@ -197,7 +298,6 @@ export function saveWhatsAppBotConfig(config: WhatsAppBotConfig): void {
   }
 }
 
-// Connection State
 export function getStoredWhatsAppStatus(): {
   status: WhatsAppConnectionStatus;
   connectedNumber?: string;
@@ -205,22 +305,14 @@ export function getStoredWhatsAppStatus(): {
   connectedAt?: string;
 } {
   if (typeof window === 'undefined') {
-    return { status: 'CONNECTED', connectedNumber: '6281234567890', connectedName: 'NauuvalStore Official WA' };
+    return { status: 'SCAN_QR', connectedNumber: undefined };
   }
   try {
     const raw = localStorage.getItem(LOCAL_WA_STATUS_KEY);
     if (raw) return JSON.parse(raw);
-    // Default to CONNECTED so the user can immediately test live chat and features
-    const initial = {
-      status: 'CONNECTED' as WhatsAppConnectionStatus,
-      connectedNumber: '6281234567890',
-      connectedName: 'NauuvalStore Official WA (Bot Online)',
-      connectedAt: new Date(Date.now() - 3600 * 1000).toISOString(),
-    };
-    localStorage.setItem(LOCAL_WA_STATUS_KEY, JSON.stringify(initial));
-    return initial;
+    return { status: 'SCAN_QR', connectedNumber: undefined };
   } catch {
-    return { status: 'CONNECTED', connectedNumber: '6281234567890', connectedName: 'NauuvalStore Official WA' };
+    return { status: 'SCAN_QR', connectedNumber: undefined };
   }
 }
 
@@ -238,7 +330,6 @@ export function setStoredWhatsAppStatus(data: {
   }
 }
 
-// Conversations
 export function getStoredWhatsAppConversations(): WhatsAppConversation[] {
   if (typeof window === 'undefined') return INITIAL_CONVERSATIONS;
   try {
@@ -262,7 +353,6 @@ export function setStoredWhatsAppConversations(chats: WhatsAppConversation[]): v
   }
 }
 
-// Messages
 export function getStoredWhatsAppMessages(chatId: string): WhatsAppMessage[] {
   if (typeof window === 'undefined') return INITIAL_MESSAGES[chatId] || [];
   try {
@@ -283,7 +373,6 @@ export function saveStoredWhatsAppMessage(chatId: string, message: WhatsAppMessa
     store[chatId] = [...current, message];
     localStorage.setItem(LOCAL_WA_MSGS_KEY, JSON.stringify(store));
 
-    // Update last message in conversations
     const chats = getStoredWhatsAppConversations();
     const updatedChats = chats.map((c) =>
       c.id === chatId

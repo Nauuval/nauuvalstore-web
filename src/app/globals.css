@@ -1,5 +1,5 @@
 /* Hallmark · theme: obsidian-cyber (by request) · pre-emit critique: P4 H5 E5 S4 R4 V4 · weakest: S, refined gaming cyber palette into semantic tokens & untracked typography */
-@import url('https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=JetBrains+Mono:wght@500;600;700;800&family=Orbitron:wght@800;900&family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Russo+One&family=Space+Grotesk:wght@500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700;800&family=Orbitron:wght@800;900&family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Rajdhani:wght@500;600;700&family=Russo+One&family=Space+Grotesk:wght@500;600;700&display=swap');
 @import "tailwindcss";
 
 :root {

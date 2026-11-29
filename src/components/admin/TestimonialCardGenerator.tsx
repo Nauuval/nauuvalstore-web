@@ -102,24 +102,31 @@ export default function TestimonialCardGenerator({
 
   // Generate caption
   const generateCaption = useCallback(() => {
-    const item = buyerItem.trim() || 'Joki & Kebutuhan Roblox';
+    const item = buyerItem.trim() || 'Jasa Joki & Kebutuhan Roblox';
+    const waDisplay = settings.wa_number
+      ? settings.wa_number.replace(/[^0-9]/g, '')
+      : '6289529834425';
+    const waLink = `wa.me/${waDisplay}`;
+
+    const hashtags = ['#Nauuvalstore', '#TermurahTercepatTerpercaya'];
+    const lower = item.toLowerCase();
+    if (lower.includes('blox')) {
+      hashtags.push('#JokiBloxFruits', '#BloxFruits');
+    }
+    if (lower.includes('fisch')) {
+      hashtags.push('#JokiFisch', '#Fisch');
+    }
+    if (!lower.includes('blox') && !lower.includes('fisch')) {
+      hashtags.push('#JokiRoblox', '#BloxFruits', '#JokiFisch');
+    }
+
     const lines = [
-      `🔥 ORDER COMPLETED // ${settings.store_name?.toUpperCase() || 'NAUUVALSTORE'} 🔥`,
-      ``,
-      `Alhamdulillah, satu transaksi sukses terselesaikan dengan aman dan kilat! ⚡`,
-      ``,
-      `🎮 Layanan: ${item}`,
-      `🛡️ Garansi: 100% Aman & Terpercaya (Anti-Hackback)`,
-      `⭐ Rating: 5.0 / 5.0 Bintang`,
-      ``,
-      `Mau akun Roblox kamu makin GG tanpa repot begadang? Langsung amankan slot joki kamu sekarang!`,
-      ``,
-      `🛒 Katalog Web: https://nauuvalstore.com`,
-      `💬 Chat WhatsApp: ${settings.wa_number ? `https://wa.me/${settings.wa_number.replace(/[^0-9]/g, '')}` : '-'}`,
-      ...(settings.wa_channel_url ? [`📢 Saluran Resmi: ${settings.wa_channel_url}`] : []),
-      ``,
-      `#JokiRoblox #JokiFisch #BloxFruits #NauuvalStore #Testimoni`,
-    ];
+      `✅ ${item} — Beres! Makasih kepercayaannya 🙏`,
+      `Order: ${waLink}`,
+      settings.wa_channel_url ? `📢 Saluran: ${settings.wa_channel_url}` : '',
+      hashtags.join(' '),
+    ].filter(Boolean);
+
     setCaption(lines.join('\n'));
   }, [buyerItem, settings]);
 
@@ -150,7 +157,7 @@ export default function TestimonialCardGenerator({
   ) => {
     ctx.save();
     ctx.globalAlpha = alpha;
-    ctx.strokeStyle = '#60a5fa';
+    ctx.strokeStyle = '#dfe1e8';
     ctx.lineWidth = width;
     ctx.beginPath();
     ctx.ellipse(cx, cy, radius, radius * 0.32, -0.35, startAngle, endAngle);
@@ -160,9 +167,9 @@ export default function TestimonialCardGenerator({
 
   const drawBackground = (ctx: CanvasRenderingContext2D, w: number, h: number) => {
     const g = ctx.createRadialGradient(w * 0.82, h * 0.05, 0, w * 0.82, h * 0.05, w * 1.05);
-    g.addColorStop(0, '#1c1f26');
-    g.addColorStop(0.5, '#0e1014');
-    g.addColorStop(1, '#050608');
+    g.addColorStop(0, '#1c1c24');
+    g.addColorStop(0.5, '#0c0c12');
+    g.addColorStop(1, '#050507');
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, w, h);
   };
@@ -171,24 +178,24 @@ export default function TestimonialCardGenerator({
     ctx.save();
     ctx.textAlign = align;
     ctx.textBaseline = 'alphabetic';
-    ctx.fillStyle = '#ffffff';
-    ctx.font = `900 ${size}px monospace, sans-serif`;
+    ctx.fillStyle = '#f1f2f6';
+    ctx.font = `700 ${size}px Rajdhani, sans-serif`;
     ctx.fillText(settings.store_name?.toUpperCase() || 'NAUUVALSTORE', x, y);
     ctx.restore();
   };
 
-  const drawTagline = (ctx: CanvasRenderingContext2D, cx: number, y: number, size: number) => {
+  const drawTagline = (ctx: CanvasRenderingContext2D, cx: number, y: number, size: number, color?: string) => {
     ctx.save();
     ctx.textAlign = 'center';
-    ctx.fillStyle = '#93c5fd';
-    ctx.font = `700 ${size}px monospace, sans-serif`;
-    ctx.fillText(settings.tagline?.toUpperCase() || 'TERMURAH - TERCEPAT - TERPERCAYA', cx, y);
+    ctx.fillStyle = color || '#f1f2f6';
+    ctx.font = `700 ${size}px Rajdhani, sans-serif`;
+    ctx.fillText(settings.tagline?.toUpperCase() || 'TERMURAH-TERCEPAT-TERPERCAYA', cx, y);
     ctx.restore();
   };
 
   const drawPaymentRow = (ctx: CanvasRenderingContext2D, cx: number, y: number, chipH: number, gap: number) => {
     ctx.save();
-    ctx.font = `700 ${chipH * 0.52}px sans-serif`;
+    ctx.font = `600 ${chipH * 0.52}px Inter, sans-serif`;
     const paddingX = chipH * 0.55;
     const widths = PAYMENT_METHODS.map((t) => ctx.measureText(t).width + paddingX * 2);
     const totalW = widths.reduce((a, b) => a + b, 0) + gap * (PAYMENT_METHODS.length - 1);
@@ -196,11 +203,11 @@ export default function TestimonialCardGenerator({
 
     PAYMENT_METHODS.forEach((label, i) => {
       const w = widths[i];
-      ctx.strokeStyle = 'rgba(48,88,174,0.45)';
+      ctx.strokeStyle = 'rgba(255,255,255,0.28)';
       ctx.lineWidth = 1.3;
       roundRect(ctx, x, y, w, chipH, chipH * 0.5);
       ctx.stroke();
-      ctx.fillStyle = '#94a3b8';
+      ctx.fillStyle = '#c7c9d2';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillText(label, x + w / 2, y + chipH / 2 + 1);
@@ -209,33 +216,117 @@ export default function TestimonialCardGenerator({
     ctx.restore();
   };
 
+  const drawIgIcon = (ctx: CanvasRenderingContext2D, x: number, y: number, s: number) => {
+    ctx.save();
+    ctx.strokeStyle = '#c7c9d2';
+    ctx.lineWidth = Math.max(1.6, s * 0.1);
+    roundRect(ctx, x, y, s, s, s * 0.3);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(x + s / 2, y + s / 2, s * 0.26, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(x + s * 0.78, y + s * 0.22, s * 0.06, 0, Math.PI * 2);
+    ctx.fillStyle = '#c7c9d2';
+    ctx.fill();
+    ctx.restore();
+  };
+
+  const drawTiktokIcon = (ctx: CanvasRenderingContext2D, x: number, y: number, s: number) => {
+    ctx.save();
+    ctx.strokeStyle = '#c7c9d2';
+    ctx.fillStyle = '#c7c9d2';
+    ctx.lineWidth = Math.max(1.6, s * 0.1);
+    ctx.beginPath();
+    ctx.moveTo(x + s * 0.62, y + s * 0.04);
+    ctx.lineTo(x + s * 0.62, y + s * 0.8);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(x + s * 0.62, y + s * 0.04);
+    ctx.quadraticCurveTo(x + s * 1.08, y + s * 0.16, x + s * 0.96, y + s * 0.44);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.ellipse(x + s * 0.42, y + s * 0.84, s * 0.24, s * 0.16, -0.3, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  };
+
+  const drawSocialRow = (ctx: CanvasRenderingContext2D, cx: number, y: number, size: number, gap: number) => {
+    ctx.save();
+    ctx.font = `600 ${Math.round(size * 0.62)}px Inter, sans-serif`;
+    ctx.textBaseline = 'middle';
+    const label = '@nauuvalstore';
+    const labelW = ctx.measureText(label).width;
+    const blockW = size + 8 + labelW;
+    const totalW = blockW * 2 + gap;
+    let x = cx - totalW / 2;
+
+    drawIgIcon(ctx, x, y - size / 2, size);
+    ctx.textAlign = 'left';
+    ctx.fillStyle = '#c7c9d2';
+    ctx.fillText(label, x + size + 8, y);
+    x += blockW + gap;
+
+    drawTiktokIcon(ctx, x, y - size / 2, size);
+    ctx.fillStyle = '#c7c9d2';
+    ctx.fillText(label, x + size + 8, y);
+    ctx.restore();
+  };
+
+  const wrapTextCenter = (
+    ctx: CanvasRenderingContext2D,
+    text: string,
+    cx: number,
+    y: number,
+    maxWidth: number,
+    lineHeight: number
+  ) => {
+    const prevAlign = ctx.textAlign;
+    ctx.textAlign = 'center';
+    const words = text.split(' ');
+    let line = '';
+    const lines: string[] = [];
+    for (let i = 0; i < words.length; i++) {
+      const test = line + words[i] + ' ';
+      if (ctx.measureText(test).width > maxWidth && line !== '') {
+        lines.push(line.trim());
+        line = words[i] + ' ';
+      } else {
+        line = test;
+      }
+    }
+    lines.push(line.trim());
+    lines.forEach((l, i) => ctx.fillText(l, cx, y + i * lineHeight));
+    ctx.textAlign = prevAlign;
+  };
+
   const drawServiceBlockLeft = (ctx: CanvasRenderingContext2D, x: number, y: number) => {
     ctx.textAlign = 'left';
     ctx.textBaseline = 'alphabetic';
-    ctx.fillStyle = '#ffffff';
-    ctx.font = `800 46px sans-serif`;
+    ctx.fillStyle = '#f1f2f6';
+    ctx.font = '700 48px Rajdhani, sans-serif';
     ctx.fillText(PERMANENT_HEADLINE, x, y);
 
     const service = buyerItem.trim();
     if (service) {
-      ctx.fillStyle = '#60a5fa';
-      ctx.font = `700 30px sans-serif`;
-      ctx.fillText(`✓ ${service}`, x, y + 42);
+      ctx.fillStyle = '#aeb1bd';
+      ctx.font = '600 30px Inter, sans-serif';
+      ctx.fillText(service, x, y + 42);
     }
   };
 
-  const drawServiceBlockCenter = (ctx: CanvasRenderingContext2D, cx: number, y: number) => {
+  const drawServiceBlockCenter = (ctx: CanvasRenderingContext2D, cx: number, y: number, maxWidth: number) => {
     ctx.textAlign = 'center';
     ctx.textBaseline = 'alphabetic';
-    ctx.fillStyle = '#ffffff';
-    ctx.font = `800 44px sans-serif`;
-    ctx.fillText(PERMANENT_HEADLINE, cx, y);
+    ctx.fillStyle = '#f1f2f6';
+    ctx.font = '700 44px Rajdhani, sans-serif';
+    wrapTextCenter(ctx, PERMANENT_HEADLINE, cx, y, maxWidth, 50);
 
     const service = buyerItem.trim();
     if (service) {
-      ctx.fillStyle = '#60a5fa';
-      ctx.font = `700 28px sans-serif`;
-      ctx.fillText(`✓ ${service}`, cx, y + 46);
+      ctx.fillStyle = '#aeb1bd';
+      ctx.font = '600 28px Inter, sans-serif';
+      ctx.fillText(service, cx, y + 46);
     }
   };
 
@@ -275,7 +366,7 @@ export default function TestimonialCardGenerator({
     ctx.drawImage(image, dx, dy, drawW, drawH);
   };
 
-  // Main Render Routine
+  // Main Render Routine (Original Nauuvalstore Template)
   const render = useCallback(() => {
     const cvs = canvasRef.current;
     if (!cvs) return;
@@ -286,17 +377,17 @@ export default function TestimonialCardGenerator({
     const h = cvs.height;
 
     drawBackground(ctx, w, h);
-
     const logo = logoImgRef.current;
-    const pad = 76;
-    const logoSize = 80;
 
     if (template === 'ring') {
       drawRingArc(ctx, w * 0.86, 92, w * 0.3, 0.6, 5.4, 3, 0.5);
       drawRingArc(ctx, w * 0.86, 92, w * 0.24, 1.1, 4.6, 1.5, 0.3);
 
+      const pad = 76;
+      const logoSize = 80;
       if (logo) ctx.drawImage(logo, pad, 54, logoSize, logoSize);
       drawWordmark(ctx, pad + logoSize + 18, 54 + logoSize * 0.62, 38, 'left');
+
       drawServiceBlockLeft(ctx, pad, 172);
 
       const frameTop = 300;
@@ -305,29 +396,30 @@ export default function TestimonialCardGenerator({
       const frameW = w - pad * 2;
 
       ctx.save();
-      ctx.strokeStyle = 'rgba(48,88,174,0.5)';
-      ctx.lineWidth = 2;
+      ctx.strokeStyle = 'rgba(255,255,255,0.14)';
+      ctx.lineWidth = 1.5;
       ctx.strokeRect(pad - 1, frameTop - 1, frameW + 2, frameH + 2);
       ctx.restore();
 
       if (photo) {
         ctx.save();
-        roundRect(ctx, pad, frameTop, frameW, frameH, 6);
+        roundRect(ctx, pad, frameTop, frameW, frameH, 4);
         ctx.clip();
         drawPhotoAdjustable(ctx, photo, pad, frameTop, frameW, frameH);
         ctx.restore();
       } else {
-        ctx.fillStyle = '#111317';
+        ctx.fillStyle = '#111116';
         ctx.fillRect(pad, frameTop, frameW, frameH);
-        ctx.fillStyle = '#64748b';
-        ctx.font = '600 26px sans-serif';
+        ctx.fillStyle = '#55555f';
+        ctx.font = '500 26px Inter, sans-serif';
         ctx.textAlign = 'center';
-        ctx.fillText('Klik / Drag Screenshot Bukti Transaksi ke sini', w / 2, frameTop + frameH / 2);
+        ctx.fillText('Screenshot bukti transaksi', w / 2, frameTop + frameH / 2);
         stateRef.current.frameRect = { x: pad, y: frameTop, w: frameW, h: frameH };
       }
 
       drawPaymentRow(ctx, w / 2, h - 170, 34, 16);
-      drawTagline(ctx, w / 2, h - 44, 30);
+      drawSocialRow(ctx, w / 2, h - 100, 28, 22);
+      drawTagline(ctx, w / 2, h - 44, 30, '#f1f2f6');
     } else if (template === 'spotlight') {
       if (photo) {
         ctx.save();
@@ -336,55 +428,127 @@ export default function TestimonialCardGenerator({
         drawPhotoAdjustable(ctx, photo, 0, 0, w, h);
         ctx.restore();
       } else {
-        ctx.fillStyle = '#111317';
+        ctx.fillStyle = '#111116';
         ctx.fillRect(0, 0, w, h);
         stateRef.current.frameRect = { x: 0, y: 0, w, h };
       }
 
       const gTop = ctx.createLinearGradient(0, 0, 0, 260);
-      gTop.addColorStop(0, 'rgba(4,5,8,0.92)');
-      gTop.addColorStop(1, 'rgba(4,5,8,0)');
+      gTop.addColorStop(0, 'rgba(4,4,7,0.92)');
+      gTop.addColorStop(1, 'rgba(4,4,7,0)');
       ctx.fillStyle = gTop;
       ctx.fillRect(0, 0, w, 260);
 
       const blockTop = h - 360;
       const gBot = ctx.createLinearGradient(0, blockTop - 40, 0, h);
-      gBot.addColorStop(0, 'rgba(4,5,8,0)');
-      gBot.addColorStop(1, 'rgba(4,5,8,0.97)');
+      gBot.addColorStop(0, 'rgba(4,4,7,0)');
+      gBot.addColorStop(1, 'rgba(4,4,7,0.97)');
       ctx.fillStyle = gBot;
       ctx.fillRect(0, blockTop - 40, w, h - (blockTop - 40));
 
-      const spPad = 66;
-      if (logo) ctx.drawImage(logo, spPad, 46, 74, 74);
-      drawWordmark(ctx, spPad + 74 + 16, 46 + 74 * 0.62, 34, 'left');
-      drawServiceBlockLeft(ctx, spPad, blockTop + 70);
+      const pad = 66;
+      const logoSize = 74;
+      if (logo) ctx.drawImage(logo, pad, 46, logoSize, logoSize);
+      drawWordmark(ctx, pad + logoSize + 16, 46 + logoSize * 0.62, 34, 'left');
+
+      drawRingArc(ctx, w * 0.5, h - 40, w * 0.9, 3.5, 6.0, 2, 0.25);
+
+      drawServiceBlockLeft(ctx, pad, blockTop + 70);
       drawPaymentRow(ctx, w / 2, h - 170, 30, 14);
-      drawTagline(ctx, w / 2, h - 46, 26);
+      drawSocialRow(ctx, w / 2, h - 100, 26, 20);
+      drawTagline(ctx, w / 2, h - 46, 26, '#f1f2f6');
+    } else if (template === 'eclipse') {
+      const cx = w / 2;
+      const cy = 300;
+      const R = 195;
+
+      ctx.save();
+      ctx.strokeStyle = 'rgba(255,255,255,0.9)';
+      ctx.lineWidth = 13;
+      ctx.beginPath();
+      ctx.arc(cx, cy, R, 0, Math.PI * 2);
+      ctx.stroke();
+
+      ctx.strokeStyle = 'rgba(255,255,255,0.25)';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.arc(cx, cy, R * 1.16, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+
+      const logoSize = R * 0.62;
+      if (logo) ctx.drawImage(logo, cx - logoSize / 2, cy - R * 0.62, logoSize, logoSize);
+
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#f1f2f6';
+      ctx.font = '700 28px Rajdhani, sans-serif';
+      ctx.fillText(settings.store_name?.toUpperCase() || 'NAUUVALSTORE', cx, cy + R * 0.34);
+
+      const ringBottom = cy + R * 1.16;
+      drawServiceBlockCenter(ctx, cx, ringBottom + 66, w * 0.84);
+
+      const frameTop = ringBottom + 176;
+      const pad = 96;
+      const reserveBottom = 215;
+      const frameW = w - pad * 2;
+      const frameH = Math.max(220, h - frameTop - reserveBottom);
+
+      ctx.save();
+      ctx.strokeStyle = 'rgba(255,255,255,0.14)';
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(pad - 1, frameTop - 1, frameW + 2, frameH + 2);
+      ctx.restore();
+
+      if (photo) {
+        ctx.save();
+        roundRect(ctx, pad, frameTop, frameW, frameH, 0);
+        ctx.clip();
+        drawPhotoAdjustable(ctx, photo, pad, frameTop, frameW, frameH);
+        ctx.restore();
+      } else {
+        ctx.fillStyle = '#111116';
+        ctx.fillRect(pad, frameTop, frameW, frameH);
+        ctx.fillStyle = '#55555f';
+        ctx.font = '500 24px Inter, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('Screenshot bukti transaksi', w / 2, frameTop + frameH / 2);
+        stateRef.current.frameRect = { x: pad, y: frameTop, w: frameW, h: frameH };
+      }
+
+      drawPaymentRow(ctx, w / 2, h - 168, 30, 15);
+      drawSocialRow(ctx, w / 2, h - 100, 26, 20);
+      drawTagline(ctx, w / 2, h - 40, 26, '#f1f2f6');
     } else {
       // Classic Plate
+      const pad = 86;
       const bannerH = 124;
-      ctx.fillStyle = '#111318';
+      ctx.fillStyle = '#101014';
       ctx.fillRect(0, 0, w, bannerH);
-      ctx.strokeStyle = 'rgba(255,255,255,0.1)';
-      ctx.lineWidth = 1.5;
+      ctx.strokeStyle = 'rgba(255,255,255,0.08)';
+      ctx.lineWidth = 1;
       ctx.beginPath();
       ctx.moveTo(0, bannerH);
       ctx.lineTo(w, bannerH);
       ctx.stroke();
 
-      if (logo) ctx.drawImage(logo, w / 2 - 70 * 1.9, bannerH * 0.22, 70, 70);
-      drawWordmark(ctx, w / 2 - 70 * 0.65, bannerH * 0.62, 42, 'left');
-      drawServiceBlockCenter(ctx, w / 2, bannerH + 78);
+      const logoSize = 70;
+      if (logo) ctx.drawImage(logo, w / 2 - logoSize * 1.9, bannerH * 0.22, logoSize, logoSize);
+      ctx.textAlign = 'left';
+      ctx.fillStyle = '#f1f2f6';
+      ctx.font = '700 42px Rajdhani, sans-serif';
+      ctx.fillText(settings.store_name?.toUpperCase() || 'NAUUVALSTORE', w / 2 - logoSize * 0.65, bannerH * 0.62);
+
+      drawServiceBlockCenter(ctx, w / 2, bannerH + 78, w - pad * 2);
 
       const frameTop = bannerH + 190;
       const reserveBottom = 215;
       const frameH = Math.max(240, h - frameTop - reserveBottom);
       const frameW = w - pad * 2;
 
-      ctx.fillStyle = '#0a0c10';
+      ctx.fillStyle = '#0c0c10';
       ctx.fillRect(pad - 16, frameTop - 16, frameW + 32, frameH + 32);
-      ctx.strokeStyle = 'rgba(48,88,174,0.4)';
-      ctx.lineWidth = 1.5;
+      ctx.strokeStyle = 'rgba(255,255,255,0.12)';
+      ctx.lineWidth = 1;
       ctx.strokeRect(pad - 16, frameTop - 16, frameW + 32, frameH + 32);
 
       if (photo) {
@@ -394,17 +558,18 @@ export default function TestimonialCardGenerator({
         drawPhotoAdjustable(ctx, photo, pad, frameTop, frameW, frameH);
         ctx.restore();
       } else {
-        ctx.fillStyle = '#161820';
+        ctx.fillStyle = '#16161c';
         ctx.fillRect(pad, frameTop, frameW, frameH);
-        ctx.fillStyle = '#64748b';
-        ctx.font = '600 26px sans-serif';
+        ctx.fillStyle = '#55555f';
+        ctx.font = '500 26px Inter, sans-serif';
         ctx.textAlign = 'center';
-        ctx.fillText('Klik / Drag Screenshot Bukti Transaksi', w / 2, frameTop + frameH / 2);
+        ctx.fillText('Screenshot bukti transaksi', w / 2, frameTop + frameH / 2);
         stateRef.current.frameRect = { x: pad, y: frameTop, w: frameW, h: frameH };
       }
 
       drawPaymentRow(ctx, w / 2, h - 170, 32, 16);
-      drawTagline(ctx, w / 2, h - 42, 28);
+      drawSocialRow(ctx, w / 2, h - 100, 28, 22);
+      drawTagline(ctx, w / 2, h - 42, 28, '#f1f2f6');
     }
   }, [template, photo, buyerItem, settings]);
 
@@ -713,18 +878,23 @@ export default function TestimonialCardGenerator({
                 <span className="text-xs font-bold font-mono text-zinc-300 uppercase tracking-wider mb-1.5 block">
                   3. Pilihan Frame Desain
                 </span>
-                <div className="grid grid-cols-3 gap-1.5">
-                  {(['ring', 'spotlight', 'plate'] as TemplateType[]).map((t) => (
+                <div className="grid grid-cols-2 gap-1.5">
+                  {[
+                    { id: 'ring', label: 'Ring Frame' },
+                    { id: 'spotlight', label: 'Spotlight' },
+                    { id: 'plate', label: 'Classic Plate' },
+                    { id: 'eclipse', label: 'Eclipse Badge' },
+                  ].map((t) => (
                     <button
-                      key={t}
-                      onClick={() => setTemplate(t)}
-                      className={`px-2.5 py-1.5 rounded-lg text-xs font-semibold uppercase tracking-wider transition-all cursor-pointer ${
-                        template === t
-                          ? 'bg-[#3058ae] text-white shadow-md shadow-[#3058ae]/30 border border-blue-400'
-                          : 'bg-[#181a24] text-zinc-400 hover:text-white border border-[#232733]'
+                      key={t.id}
+                      onClick={() => setTemplate(t.id as TemplateType)}
+                      className={`px-2.5 py-2 rounded-lg text-xs font-semibold tracking-wide transition-all cursor-pointer ${
+                        template === t.id
+                          ? 'bg-[#22242e] text-white shadow-md border border-[#f1f2f6]'
+                          : 'bg-[#14161f] text-zinc-400 hover:text-white border border-[#232733]'
                       }`}
                     >
-                      {t}
+                      {t.label}
                     </button>
                   ))}
                 </div>
@@ -743,7 +913,7 @@ export default function TestimonialCardGenerator({
                       onClick={() => setRatio(r.id as RatioType)}
                       className={`px-2 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
                         ratio === r.id
-                          ? 'bg-[#252936] text-white border border-[#3058ae]'
+                          ? 'bg-[#22242e] text-white border border-[#f1f2f6]'
                           : 'bg-[#14161f] text-zinc-400 hover:text-white border border-[#232733]'
                       }`}
                     >

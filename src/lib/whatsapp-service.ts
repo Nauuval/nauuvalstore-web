@@ -29,32 +29,41 @@ export const INITIAL_CONVERSATIONS: WhatsAppConversation[] = [
   {
     id: 'chat_60123456789',
     phone_number: '60123456789',
-    customer_name: 'Muhammad Amirul',
+    customer_name: '+60 12-345 6789',
+    push_name: 'Muhammad Amirul',
+    is_saved_contact: false,
     country_code: 'MY',
     last_message: 'Boleh sangat kak! Untuk Malaysia kami support DuitNow via GoPay Merchant. Berikut QR kodenya...',
     last_message_time: new Date(Date.now() - 15 * 60 * 1000).toISOString(),
     unread_count: 0,
     associated_lead_id: 'lead-1',
+    labels: ['waiting_payment'],
   },
   {
     id: 'chat_6281234567890',
     phone_number: '6281234567890',
-    customer_name: 'Bintang Pratama',
+    customer_name: '+62 812-3456-7890',
+    push_name: 'Bintang Pratama',
+    is_saved_contact: false,
     country_code: 'ID',
     last_message: 'Min bukti transfer 35rb udah dikirim ya, tolong diproses akun Bintang_FischPro',
     last_message_time: new Date(Date.now() - 40 * 60 * 1000).toISOString(),
     unread_count: 1,
     associated_lead_id: 'lead-2',
+    labels: ['paid', 'queued'],
   },
   {
     id: 'chat_6591234567',
     phone_number: '6591234567',
-    customer_name: 'Tan Wei Kang',
+    customer_name: '+65 9123 4567',
+    push_name: 'Tan Wei Kang',
+    is_saved_contact: false,
     country_code: 'SG',
     last_message: 'Thank you so much boss! Order kitsune done.',
     last_message_time: new Date(Date.now() - 120 * 60 * 1000).toISOString(),
     unread_count: 0,
     associated_lead_id: 'lead-3',
+    labels: ['completed'],
   },
 ];
 
@@ -287,6 +296,55 @@ export async function sendLiveWhatsAppMessage(
   } catch (err: any) {
     return { success: false, message: err.message };
   }
+}
+
+export async function updateLiveChatLabels(chatId: string, labels: string[]): Promise<boolean> {
+  // Update local storage first
+  const chats = getStoredWhatsAppConversations();
+  const updated = chats.map((c) => (c.id === chatId ? { ...c, labels } : c));
+  setStoredWhatsAppConversations(updated);
+
+  if (typeof window !== 'undefined') {
+    try {
+      const direct = await fetch('http://127.0.0.1:3001/chat-labels', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ chatId, labels }),
+      });
+      if (direct.ok) return true;
+    } catch {}
+  }
+
+  try {
+    const res = await fetch('/api/whatsapp', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: 'chatLabels', chatId, labels }),
+    });
+    return res.ok;
+  } catch {
+    return false;
+  }
+}
+
+export function formatWhatsAppDisplayPhone(phone: string): string {
+  if (!phone) return '';
+  const clean = phone.replace(/\D/g, '');
+  if (clean.startsWith('62')) {
+    const rest = clean.substring(2);
+    if (rest.length <= 4) return `+62 ${rest}`;
+    if (rest.length <= 8) return `+62 ${rest.substring(0, 3)}-${rest.substring(3)}`;
+    return `+62 ${rest.substring(0, 3)}-${rest.substring(3, 7)}-${rest.substring(7)}`;
+  }
+  if (clean.startsWith('60')) {
+    const rest = clean.substring(2);
+    return `+60 ${rest.substring(0, 2)}-${rest.substring(2, 5)} ${rest.substring(5)}`;
+  }
+  if (clean.startsWith('65')) {
+    const rest = clean.substring(2);
+    return `+65 ${rest.substring(0, 4)} ${rest.substring(4)}`;
+  }
+  return `+${clean}`;
 }
 
 export async function disconnectLiveWhatsApp(): Promise<boolean> {

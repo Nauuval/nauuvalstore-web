@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
 import {
   MessageSquare,
   QrCode,
@@ -13,23 +13,32 @@ import {
   Phone,
   Paperclip,
   Check,
+  CheckCheck,
   Clock,
   ExternalLink,
   Flame,
   ShieldCheck,
   Smartphone,
   ChevronRight,
+  ChevronDown,
   Plus,
   Image as ImageIcon,
   Copy,
   Users,
   Terminal,
+  Tag,
+  Tags,
+  Filter,
+  User,
+  X,
 } from 'lucide-react';
 import {
   WhatsAppConnectionStatus,
   WhatsAppConversation,
   WhatsAppMessage,
   WhatsAppBotConfig,
+  OFFICIAL_WA_LABELS,
+  WhatsAppLabel,
 } from '@/types/whatsapp';
 import { StoreSettings, LeadOrder } from '@/types';
 import {
@@ -47,6 +56,8 @@ import {
   sendLiveWhatsAppMessage,
   disconnectLiveWhatsApp,
   saveLiveBotConfig,
+  updateLiveChatLabels,
+  formatWhatsAppDisplayPhone,
 } from '@/lib/whatsapp-service';
 
 interface WhatsAppManagerProps {
@@ -78,8 +89,22 @@ export default function WhatsAppManager({
   const [messages, setMessages] = useState<WhatsAppMessage[]>([]);
   const [replyText, setReplyText] = useState<string>('');
   const [searchQuery, setSearchQuery] = useState<string>('');
+  const [selectedLabelFilter, setSelectedLabelFilter] = useState<string>('ALL');
+  const [isLabelPickerOpen, setIsLabelPickerOpen] = useState<boolean>(false);
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
+  const labelPickerRef = useRef<HTMLDivElement>(null);
+
+  // Close label picker when clicked outside
+  useEffect(() => {
+    function handleClickOutside(event: MouseEvent) {
+      if (labelPickerRef.current && !labelPickerRef.current.contains(event.target as Node)) {
+        setIsLabelPickerOpen(false);
+      }
+    }
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
 
   // Live Gateway Status Polling
   useEffect(() => {
@@ -211,6 +236,34 @@ export default function WhatsAppManager({
     showNotify('success', 'Pengaturan bot WhatsApp disimpan!');
   };
 
+  // Toggle WA Business Label for active chat
+  const handleToggleChatLabel = async (labelId: string) => {
+    if (!activeChat) return;
+    const currentLabels = activeChat.labels || [];
+    let updatedLabels: string[];
+
+    if (currentLabels.includes(labelId)) {
+      updatedLabels = currentLabels.filter((id) => id !== labelId);
+    } else {
+      updatedLabels = [...currentLabels, labelId];
+    }
+
+    // Update state
+    setConversations((prev) =>
+      prev.map((c) => (c.id === activeChatId ? { ...c, labels: updatedLabels } : c))
+    );
+
+    // Save to server & storage
+    await updateLiveChatLabels(activeChatId, updatedLabels);
+
+    const targetLabel = OFFICIAL_WA_LABELS.find((l) => l.id === labelId);
+    if (currentLabels.includes(labelId)) {
+      showNotify('success', `Label "${targetLabel?.name}" dihapus dari chat.`);
+    } else {
+      showNotify('success', `Label "${targetLabel?.name}" ditambahkan!`);
+    }
+  };
+
   // Send reply message
   const handleSendMessage = async (textToSend?: string, mediaUrl?: string) => {
     const text = textToSend || replyText.trim();
@@ -313,13 +366,24 @@ export default function WhatsAppManager({
 
   const activeChat = conversations.find((c) => c.id === activeChatId);
 
-  // Filter conversations
-  const filteredConversations = conversations.filter(
-    (c) =>
-      c.customer_name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      c.phone_number.includes(searchQuery) ||
-      c.last_message.toLowerCase().includes(searchQuery.toLowerCase())
-  );
+  // Filter conversations by search and selected label
+  const filteredConversations = useMemo(() => {
+    return conversations.filter((c) => {
+      // Search match (phone, name, pushName, or text)
+      const matchesSearch =
+        !searchQuery ||
+        c.phone_number.includes(searchQuery) ||
+        c.customer_name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        (c.push_name && c.push_name.toLowerCase().includes(searchQuery.toLowerCase())) ||
+        c.last_message.toLowerCase().includes(searchQuery.toLowerCase());
+
+      // Label match
+      const matchesLabel =
+        selectedLabelFilter === 'ALL' || (c.labels && c.labels.includes(selectedLabelFilter));
+
+      return matchesSearch && matchesLabel;
+    });
+  }, [conversations, searchQuery, selectedLabelFilter]);
 
   return (
     <div className="space-y-6">
@@ -343,12 +407,12 @@ export default function WhatsAppManager({
             <div>
               <div className="flex items-center gap-2 flex-wrap">
                 <h2 className="text-base sm:text-lg font-black font-mono uppercase text-white tracking-wide">
-                  WhatsApp Web Gateway
+                  WhatsApp Web Gateway &amp; Bisnis
                 </h2>
                 {connectionStatus === 'CONNECTED' ? (
                   <span className="px-2.5 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-[10px] font-mono font-bold flex items-center gap-1.5">
                     <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-                    ONLINE & TERHUBUNG
+                    ONLINE &amp; TERHUBUNG
                   </span>
                 ) : connectionStatus === 'SCAN_QR' ? (
                   <span className="px-2.5 py-0.5 rounded-full bg-amber-500/15 border border-amber-500/30 text-amber-300 text-[10px] font-mono font-bold flex items-center gap-1.5">
@@ -371,10 +435,10 @@ export default function WhatsAppManager({
                 {connectionStatus === 'CONNECTED' ? (
                   <>
                     Nomor Terhubung:{' '}
-                    <strong className="text-white">+{connectedNumber}</strong> • Protokol Multi-Device Aktif
+                    <strong className="text-white">+{connectedNumber}</strong> • Mode WhatsApp Web &amp; Label Bisnis Aktif
                   </>
                 ) : connectionStatus === 'GATEWAY_OFFLINE' ? (
-                  'Jalankan "npm run wa" di terminal untuk memancarkan QR Code resmi dari server WhatsApp'
+                  'Jalankan "npm run wa" di terminal atau klik tombol Buka QR di bawah'
                 ) : (
                   'Scan QR Code dari WhatsApp di HP Anda untuk menghubungkan nomor toko'
                 )}
@@ -432,14 +496,14 @@ export default function WhatsAppManager({
               <div className="flex-1">
                 <div className="flex items-center justify-between flex-wrap gap-2">
                   <h4 className="text-sm font-bold text-white uppercase font-mono flex items-center gap-2">
-                    Kenapa Scan QR di HP Tidak Dikenali?
+                    Langkah Mengaktifkan Koneksi WhatsApp HP:
                   </h4>
                   <span className="text-[10px] px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 font-mono font-bold">
-                    Protokol Multi-Device WhatsApp
+                    Multi-Device Socket Engine
                   </span>
                 </div>
                 <p className="text-xs text-zinc-300 mt-1 leading-relaxed">
-                  Fitur <strong>&quot;Tautkan Perangkat&quot;</strong> di WhatsApp menggunakan enkripsi soket khusus (*Noise Protocol*). Supaya QR Code dapat dikenali dan diterima oleh aplikasi WhatsApp di HP, service backend Baileys harus dijalankan:
+                  Agar QR Code diterima dan dikenali oleh menu <strong>&quot;Tautkan Perangkat&quot;</strong> di aplikasi WhatsApp HP, pastikan terminal menjalankan service Baileys:
                 </p>
                 <div className="mt-3 p-3 bg-[#131418] rounded-xl border border-[#2e3036] flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                   <div className="font-mono text-xs text-emerald-400 flex items-center gap-2">
@@ -453,7 +517,7 @@ export default function WhatsAppManager({
                       rel="noreferrer"
                       className="px-3 py-1.5 rounded-lg bg-[#3058ae] hover:bg-[#2563eb] text-white text-xs font-bold font-mono uppercase flex items-center gap-1.5 transition-colors cursor-pointer"
                     >
-                      <ExternalLink className="w-3.5 h-3.5" /> Buka http://localhost:3001/qr
+                      <ExternalLink className="w-3.5 h-3.5" /> Buka QR Langsung (Port 3001)
                     </a>
                     <button
                       onClick={() => {
@@ -462,12 +526,12 @@ export default function WhatsAppManager({
                       }}
                       className="px-3 py-1.5 rounded-lg bg-[#232428] hover:bg-[#2e3036] text-white text-xs font-bold font-mono uppercase flex items-center gap-1.5 transition-colors cursor-pointer"
                     >
-                      <Copy className="w-3.5 h-3.5" /> Salin
+                      <Copy className="w-3.5 h-3.5" /> Salin Perintah
                     </button>
                   </div>
                 </div>
                 <div className="flex items-center justify-between mt-2.5 flex-wrap gap-2 text-[11px] text-zinc-400 font-mono">
-                  <span>💡 Begitu dijalankan, QR resmi WhatsApp akan otomatis muncul di bawah dan siap discan dari HP Anda!</span>
+                  <span>💡 Begitu dijalankan, Anda bisa scan langsung dari terminal atau klik tombol Buka QR Langsung!</span>
                   <button
                     onClick={handleSimulatePairingSuccess}
                     className="text-xs text-blue-400 hover:text-blue-300 underline font-bold cursor-pointer"
@@ -595,7 +659,7 @@ export default function WhatsAppManager({
             </div>
             <div>
               <span className="text-xs font-bold text-white block">Auto-Kirim QR (Nomor HP)</span>
-              <span className="text-[10px] text-zinc-400">DANA untuk +62, GoPay untuk +60/+65</span>
+              <span className="text-[10px] text-zinc-400">Nauval Store (DANA) &amp; M. Nauval (GoPay)</span>
             </div>
           </div>
           <span
@@ -625,8 +689,8 @@ export default function WhatsAppManager({
               <ShieldCheck className="w-4 h-4" />
             </div>
             <div>
-              <span className="text-xs font-bold text-white block">Auto-Update Status Lead</span>
-              <span className="text-[10px] text-zinc-400">Set jadi Perlu Diproses saat ada bukti bayar</span>
+              <span className="text-xs font-bold text-white block">Auto-Sinkron ke Leads</span>
+              <span className="text-[10px] text-zinc-400">Otomatis catat pesanan ke antrean</span>
             </div>
           </div>
           <span
@@ -639,188 +703,350 @@ export default function WhatsAppManager({
         </div>
       </div>
 
-      {/* 3. SPLIT PANEL: CONVERSATION LIST (LEFT) & CHAT THREAD (RIGHT) */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 bg-[#232428] border border-[#2e3036] rounded-2xl overflow-hidden shadow-2xl min-h-[580px]">
+      {/* 3. SPLIT PANEL: WHATSAPP WEB STYLE CONVERSATIONS & CHAT */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 bg-[#232428] border border-[#2e3036] rounded-2xl overflow-hidden shadow-2xl min-h-[620px]">
         {/* LEFT: Conversation List (4 cols) */}
-        <div className="lg:col-span-4 border-r border-[#2e3036] flex flex-col bg-[#1f2025]">
-          {/* Search Contacts */}
-          <div className="p-3 border-b border-[#2e3036]">
+        <div className="lg:col-span-5 xl:col-span-4 border-r border-[#2e3036] flex flex-col bg-[#17181d]">
+          {/* Top Search & Filter Bar */}
+          <div className="p-3 border-b border-[#2e3036] space-y-2 bg-[#1b1c22]">
             <div className="relative">
               <input
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Cari chat atau nomor WA..."
-                className="w-full px-3 py-2 pl-8 rounded-xl bg-[#17181c] border border-[#2e3036] text-white text-xs outline-none focus:border-[#3058ae]"
+                placeholder="Cari nomor HP atau pesan..."
+                className="w-full px-3 py-2 pl-8 rounded-xl bg-[#131418] border border-[#2e3036] text-white text-xs outline-none focus:border-[#3058ae]"
               />
               <MessageSquare className="w-3.5 h-3.5 text-zinc-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
+              {searchQuery && (
+                <button
+                  onClick={() => setSearchQuery('')}
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-white"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              )}
+            </div>
+
+            {/* WA Business Label Filter Pills */}
+            <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-1">
+              <button
+                onClick={() => setSelectedLabelFilter('ALL')}
+                className={`px-2.5 py-1 rounded-lg text-[10px] font-bold font-mono transition-colors shrink-0 cursor-pointer ${
+                  selectedLabelFilter === 'ALL'
+                    ? 'bg-[#3058ae] text-white'
+                    : 'bg-[#232428] text-zinc-400 hover:text-white hover:bg-[#2e3036]'
+                }`}
+              >
+                Semua ({conversations.length})
+              </button>
+
+              {OFFICIAL_WA_LABELS.map((label) => {
+                const count = conversations.filter((c) => c.labels && c.labels.includes(label.id)).length;
+                const isSelected = selectedLabelFilter === label.id;
+
+                return (
+                  <button
+                    key={label.id}
+                    onClick={() => setSelectedLabelFilter(isSelected ? 'ALL' : label.id)}
+                    className={`px-2 py-1 rounded-lg text-[10px] font-bold transition-all shrink-0 flex items-center gap-1 cursor-pointer border ${
+                      isSelected
+                        ? 'border-white text-white shadow-sm'
+                        : 'border-transparent text-zinc-400 hover:text-white bg-[#1f2026]'
+                    }`}
+                    style={{
+                      backgroundColor: isSelected ? `${label.color}33` : undefined,
+                      borderColor: isSelected ? label.color : undefined,
+                    }}
+                  >
+                    <span>{label.icon}</span>
+                    <span>{label.name}</span>
+                    {count > 0 && (
+                      <span className="text-[9px] px-1 py-0.2 rounded-full bg-white/10 font-mono">
+                        {count}
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
             </div>
           </div>
 
           {/* Contact List */}
-          <div className="flex-1 overflow-y-auto divide-y divide-[#2e3036]/60">
-            {filteredConversations.map((chat) => {
-              const isActive = chat.id === activeChatId;
-              const flag = getFlag(chat.country_code);
+          <div className="flex-1 overflow-y-auto divide-y divide-[#262830]">
+            {filteredConversations.length === 0 ? (
+              <div className="p-8 text-center text-zinc-500 text-xs">
+                <p>Tidak ada percakapan ditemukan.</p>
+              </div>
+            ) : (
+              filteredConversations.map((chat) => {
+                const isActive = chat.id === activeChatId;
+                const flag = getFlag(chat.country_code);
+                const displayPhone = formatWhatsAppDisplayPhone(chat.phone_number);
+                const activeLabels = OFFICIAL_WA_LABELS.filter(
+                  (l) => chat.labels && chat.labels.includes(l.id)
+                );
 
-              return (
-                <div
-                  key={chat.id}
-                  onClick={() => setActiveChatId(chat.id)}
-                  className={`p-3.5 flex items-start gap-3 cursor-pointer transition-colors ${
-                    isActive ? 'bg-[#2a2d36] border-l-4 border-[#3058ae]' : 'hover:bg-[#252730]'
-                  }`}
-                >
-                  <span className="text-xl leading-none mt-1" role="img">
-                    {flag}
-                  </span>
-
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-center justify-between mb-0.5">
-                      <span className="font-bold text-white text-xs truncate">{chat.customer_name}</span>
-                      <span className="text-[10px] text-zinc-500 font-mono">
-                        {new Date(chat.last_message_time).toLocaleTimeString('id-ID', {
-                          hour: '2-digit',
-                          minute: '2-digit',
-                        })}
-                      </span>
+                return (
+                  <div
+                    key={chat.id}
+                    onClick={() => setActiveChatId(chat.id)}
+                    className={`p-3.5 flex items-start gap-3 cursor-pointer transition-colors ${
+                      isActive ? 'bg-[#232630] border-l-4 border-[#3058ae]' : 'hover:bg-[#1c1d24]'
+                    }`}
+                  >
+                    {/* Country Avatar / Default Avatar */}
+                    <div className="w-10 h-10 rounded-full bg-[#272933] border border-[#343744] flex items-center justify-center shrink-0 text-lg relative">
+                      {flag}
+                      {chat.unread_count > 0 && (
+                        <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-[#3058ae] text-white font-bold text-[9px] flex items-center justify-center">
+                          {chat.unread_count}
+                        </span>
+                      )}
                     </div>
 
-                    <div className="text-[11px] text-zinc-400 font-mono mb-1">+{chat.phone_number}</div>
+                    <div className="flex-1 min-w-0">
+                      {/* Name / Phone Number Header */}
+                      <div className="flex items-center justify-between gap-1 mb-0.5">
+                        <div className="flex items-center gap-1.5 truncate">
+                          <span className="font-bold text-white text-xs font-mono truncate">
+                            {displayPhone}
+                          </span>
+                          {chat.push_name && (
+                            <span className="text-[10px] text-zinc-400 truncate">
+                              ~{chat.push_name}
+                            </span>
+                          )}
+                        </div>
+                        <span className="text-[10px] text-zinc-500 font-mono shrink-0">
+                          {new Date(chat.last_message_time).toLocaleTimeString('id-ID', {
+                            hour: '2-digit',
+                            minute: '2-digit',
+                          })}
+                        </span>
+                      </div>
 
-                    <p className="text-[11px] text-zinc-400 truncate line-clamp-1">{chat.last_message}</p>
+                      {/* Last Message Snippet */}
+                      <p className="text-[11px] text-zinc-400 truncate line-clamp-1 mb-1.5">
+                        {chat.last_message || 'Belum ada pesan'}
+                      </p>
+
+                      {/* WA Business Label Badges on Chat Card */}
+                      {activeLabels.length > 0 && (
+                        <div className="flex items-center gap-1 flex-wrap">
+                          {activeLabels.map((lbl) => (
+                            <span
+                              key={lbl.id}
+                              className="px-1.5 py-0.2 rounded text-[9px] font-bold font-mono tracking-tight flex items-center gap-0.5"
+                              style={{
+                                backgroundColor: `${lbl.color}25`,
+                                color: lbl.color,
+                                border: `1px solid ${lbl.color}40`,
+                              }}
+                            >
+                              <span>{lbl.icon}</span>
+                              <span>{lbl.name}</span>
+                            </span>
+                          ))}
+                        </div>
+                      )}
+                    </div>
                   </div>
-
-                  {chat.unread_count > 0 && (
-                    <span className="w-4 h-4 rounded-full bg-[#3058ae] text-white font-bold text-[9px] flex items-center justify-center shrink-0">
-                      {chat.unread_count}
-                    </span>
-                  )}
-                </div>
-              );
-            })}
+                );
+              })
+            )}
           </div>
         </div>
 
         {/* RIGHT: Active Chat Thread (8 cols) */}
-        <div className="lg:col-span-8 flex flex-col justify-between bg-[#18191f]">
+        <div className="lg:col-span-7 xl:col-span-8 flex flex-col justify-between bg-[#14151b]">
           {activeChat ? (
             <>
-              {/* Chat Header */}
-              <div className="p-3.5 px-5 border-b border-[#2e3036] bg-[#21232a] flex items-center justify-between flex-wrap gap-2">
-                <div className="flex items-center gap-2.5">
-                  <span className="text-2xl leading-none">{getFlag(activeChat.country_code)}</span>
+              {/* Chat Header (WhatsApp Web style with Label Dropdown) */}
+              <div className="p-3.5 px-5 border-b border-[#2e3036] bg-[#1e2027] flex items-center justify-between flex-wrap gap-3">
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 rounded-full bg-[#2a2c36] border border-[#383a48] flex items-center justify-center text-xl">
+                    {getFlag(activeChat.country_code)}
+                  </div>
                   <div>
-                    <h3 className="font-bold text-white text-sm flex items-center gap-2">
-                      {activeChat.customer_name}
-                      <span className="text-[10px] px-1.5 py-0.2 rounded bg-[#17181c] text-zinc-400 font-mono border border-[#2e3036]">
-                        +{activeChat.phone_number}
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <h3 className="font-bold text-white text-sm font-mono">
+                        {formatWhatsAppDisplayPhone(activeChat.phone_number)}
+                      </h3>
+                      {activeChat.push_name && (
+                        <span className="text-xs text-zinc-400">
+                          (~{activeChat.push_name})
+                        </span>
+                      )}
+                    </div>
+                    <div className="flex items-center gap-2 mt-0.5 text-[10px] text-zinc-400 font-mono">
+                      <span>{activeChat.country_code === 'MY' ? 'Malaysia (DuitNow/TNG)' : activeChat.country_code === 'SG' ? 'Singapore (NETS/PayNow)' : 'Indonesia (QRIS/Bank)'}</span>
+                      <span>•</span>
+                      <span className="text-emerald-400 flex items-center gap-1">
+                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" /> Live Chat
                       </span>
-                    </h3>
-                    <span className="text-[10px] text-emerald-400 font-mono flex items-center gap-1">
-                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" /> Terhubung
-                    </span>
+                    </div>
                   </div>
                 </div>
 
-                {/* Quick Add Lead Button from this chat */}
-                <button
-                  onClick={() => {
-                    onOpenNewLeadWithData({
-                      customer_name: activeChat.customer_name,
-                      wa_number: activeChat.phone_number,
-                      notes: `Customer dari chat WhatsApp: "${activeChat.last_message}"`,
-                    });
-                  }}
-                  className="px-3 py-1.5 rounded-xl bg-[#3058ae] hover:bg-[#2563eb] text-white text-xs font-bold uppercase tracking-wider flex items-center gap-1.5 shadow-md transition-all cursor-pointer"
-                >
-                  <Plus className="w-3.5 h-3.5" /> Jadikan Pesanan / Lead
-                </button>
+                {/* Right Header Actions: Label Picker + Lead Shortcut */}
+                <div className="flex items-center gap-2 relative">
+                  {/* WA Business Label Dropdown Button */}
+                  <div className="relative" ref={labelPickerRef}>
+                    <button
+                      onClick={() => setIsLabelPickerOpen(!isLabelPickerOpen)}
+                      className="px-3 py-1.5 rounded-xl bg-[#292c36] hover:bg-[#343744] text-zinc-200 border border-[#3c4050] text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer"
+                    >
+                      <Tag className="w-3.5 h-3.5 text-amber-400" />
+                      <span>Label WA Bisnis</span>
+                      <ChevronDown className="w-3.5 h-3.5 text-zinc-400" />
+                    </button>
+
+                    {/* Popover Dropdown for Labels */}
+                    {isLabelPickerOpen && (
+                      <div className="absolute right-0 top-full mt-2 w-56 bg-[#20222a] border border-[#343744] rounded-2xl p-2.5 shadow-2xl z-50 space-y-1">
+                        <div className="text-[10px] font-mono text-zinc-400 px-2 py-1 uppercase tracking-wider font-bold border-b border-[#2e3036] mb-1">
+                          Label WhatsApp Bisnis
+                        </div>
+                        {OFFICIAL_WA_LABELS.map((lbl) => {
+                          const isAssigned = (activeChat.labels || []).includes(lbl.id);
+
+                          return (
+                            <button
+                              key={lbl.id}
+                              onClick={() => handleToggleChatLabel(lbl.id)}
+                              className={`w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs font-bold transition-colors text-left cursor-pointer ${
+                                isAssigned ? 'bg-[#2a2e3d] text-white' : 'text-zinc-300 hover:bg-[#282a35]'
+                              }`}
+                            >
+                              <div className="flex items-center gap-2">
+                                <span
+                                  className="w-3 h-3 rounded-full shrink-0"
+                                  style={{ backgroundColor: lbl.color }}
+                                />
+                                <span>{lbl.name}</span>
+                              </div>
+                              {isAssigned && <Check className="w-3.5 h-3.5 text-emerald-400" />}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Quick Add Lead Button from this chat */}
+                  <button
+                    onClick={() => {
+                      onOpenNewLeadWithData({
+                        customer_name: activeChat.push_name || activeChat.phone_number,
+                        wa_number: activeChat.phone_number,
+                        notes: `Customer WhatsApp (${formatWhatsAppDisplayPhone(activeChat.phone_number)}): "${activeChat.last_message}"`,
+                      });
+                    }}
+                    className="px-3 py-1.5 rounded-xl bg-[#3058ae] hover:bg-[#2563eb] text-white text-xs font-bold uppercase tracking-wider flex items-center gap-1.5 shadow-md transition-all cursor-pointer"
+                  >
+                    <Plus className="w-3.5 h-3.5" /> Buat Lead
+                  </button>
+                </div>
               </div>
 
               {/* Quick Action Pill Bar */}
-              <div className="p-2 px-4 bg-[#1b1c22] border-b border-[#2e3036] flex items-center gap-1.5 overflow-x-auto text-[11px]">
+              <div className="p-2 px-4 bg-[#181920] border-b border-[#272933] flex items-center gap-1.5 overflow-x-auto text-[11px] no-scrollbar">
                 <span className="text-zinc-500 font-bold uppercase text-[9px] font-mono shrink-0 mr-1">
                   Kirim Cepat:
                 </span>
                 <button
                   onClick={sendDanaQr}
-                  className="px-2.5 py-1 rounded-lg bg-[#252833] hover:bg-[#3058ae] text-zinc-300 hover:text-white transition-colors cursor-pointer whitespace-nowrap"
+                  className="px-2.5 py-1 rounded-lg bg-[#22242e] hover:bg-[#3058ae] text-zinc-300 hover:text-white transition-colors cursor-pointer whitespace-nowrap font-medium"
                 >
-                  💳 QR DANA (Lokal)
+                  💳 QR DANA (Nauval Store)
                 </button>
                 <button
                   onClick={sendGoPayQr}
-                  className="px-2.5 py-1 rounded-lg bg-[#252833] hover:bg-[#3058ae] text-zinc-300 hover:text-white transition-colors cursor-pointer whitespace-nowrap"
+                  className="px-2.5 py-1 rounded-lg bg-[#22242e] hover:bg-[#3058ae] text-zinc-300 hover:text-white transition-colors cursor-pointer whitespace-nowrap font-medium"
                 >
-                  🌐 QR GoPay (Luar Negeri)
+                  🌐 QR GoPay (M. Nauval)
                 </button>
                 <button
                   onClick={sendQueueNotice}
-                  className="px-2.5 py-1 rounded-lg bg-[#252833] hover:bg-amber-600/40 text-amber-300 transition-colors cursor-pointer whitespace-nowrap"
+                  className="px-2.5 py-1 rounded-lg bg-[#22242e] hover:bg-amber-600/40 text-amber-300 transition-colors cursor-pointer whitespace-nowrap font-medium"
                 >
                   ⏳ Info Antrean
                 </button>
                 <button
                   onClick={sendOnProcessNotice}
-                  className="px-2.5 py-1 rounded-lg bg-[#252833] hover:bg-blue-600/40 text-blue-300 transition-colors cursor-pointer whitespace-nowrap"
+                  className="px-2.5 py-1 rounded-lg bg-[#22242e] hover:bg-blue-600/40 text-blue-300 transition-colors cursor-pointer whitespace-nowrap font-medium"
                 >
                   🚀 Info On Process
                 </button>
                 <button
                   onClick={sendCompletedNotice}
-                  className="px-2.5 py-1 rounded-lg bg-[#252833] hover:bg-emerald-600/40 text-emerald-300 transition-colors cursor-pointer whitespace-nowrap"
+                  className="px-2.5 py-1 rounded-lg bg-[#22242e] hover:bg-emerald-600/40 text-emerald-300 transition-colors cursor-pointer whitespace-nowrap font-medium"
                 >
                   ✅ Info Selesai
                 </button>
               </div>
 
               {/* Chat Messages Body */}
-              <div className="flex-1 p-5 overflow-y-auto space-y-3.5 max-h-[420px] bg-gradient-to-b from-[#14151a] to-[#121317]">
-                {messages.map((m) => {
-                  return (
-                    <div
-                      key={m.id}
-                      className={`flex flex-col ${m.is_from_me ? 'items-end' : 'items-start'}`}
-                    >
+              <div className="flex-1 p-5 overflow-y-auto space-y-3.5 max-h-[440px] bg-gradient-to-b from-[#121318] to-[#0f1014]">
+                {messages.length === 0 ? (
+                  <div className="h-full flex flex-col items-center justify-center text-zinc-500 text-xs text-center py-12">
+                    <p>Belum ada riwayat pesan.</p>
+                  </div>
+                ) : (
+                  messages.map((m) => {
+                    return (
                       <div
-                        className={`max-w-[80%] rounded-2xl p-3 text-xs leading-relaxed shadow-md ${
-                          m.is_from_me
-                            ? 'bg-[#3058ae] text-white rounded-br-none'
-                            : 'bg-[#252730] text-zinc-200 border border-[#2e3036] rounded-bl-none'
-                        }`}
+                        key={m.id}
+                        className={`flex flex-col ${m.is_from_me ? 'items-end' : 'items-start'}`}
                       >
-                        {/* Media image preview if sent */}
-                        {m.media_url && (
-                          <div className="mb-2 rounded-xl overflow-hidden bg-black/40 border border-white/10 max-w-[200px]">
-                            <img src={m.media_url} alt="Media Attachment" className="w-full h-auto object-cover" />
-                          </div>
-                        )}
-
-                        <p className="whitespace-pre-wrap">{m.text}</p>
-
                         <div
-                          className={`flex items-center justify-end gap-1 text-[9px] mt-1 ${
-                            m.is_from_me ? 'text-blue-200' : 'text-zinc-500'
+                          className={`max-w-[80%] rounded-2xl p-3 text-xs leading-relaxed shadow-md ${
+                            m.is_from_me
+                              ? 'bg-[#3058ae] text-white rounded-br-none'
+                              : 'bg-[#22242d] text-zinc-200 border border-[#2d303c] rounded-bl-none'
                           }`}
                         >
-                          <span>
-                            {new Date(m.timestamp).toLocaleTimeString('id-ID', {
-                              hour: '2-digit',
-                              minute: '2-digit',
-                            })}
-                          </span>
-                          {m.is_from_me && <span>✓✓</span>}
+                          {/* Media image preview if sent */}
+                          {m.media_url && (
+                            <div className="mb-2 rounded-xl overflow-hidden bg-black/40 border border-white/10 max-w-[220px]">
+                              <img src={m.media_url} alt="Attachment" className="w-full h-auto object-cover" />
+                            </div>
+                          )}
+
+                          <p className="whitespace-pre-wrap">{m.text}</p>
+
+                          <div
+                            className={`flex items-center justify-end gap-1 text-[9px] mt-1.5 ${
+                              m.is_from_me ? 'text-blue-200' : 'text-zinc-500'
+                            }`}
+                          >
+                            <span>
+                              {new Date(m.timestamp).toLocaleTimeString('id-ID', {
+                                hour: '2-digit',
+                                minute: '2-digit',
+                              })}
+                            </span>
+                            {m.is_from_me && (
+                              <span>
+                                {m.status === 'READ' ? (
+                                  <CheckCheck className="w-3 h-3 text-sky-300 inline" />
+                                ) : (
+                                  <Check className="w-3 h-3 text-blue-200 inline" />
+                                )}
+                              </span>
+                            )}
+                          </div>
                         </div>
                       </div>
-                    </div>
-                  );
-                })}
+                    );
+                  })
+                )}
                 <div ref={messagesEndRef} />
               </div>
 
               {/* Message Reply Input Bar */}
-              <div className="p-3 border-t border-[#2e3036] bg-[#21232a] flex items-center gap-2">
+              <div className="p-3 border-t border-[#2e3036] bg-[#1a1b22] flex items-center gap-2">
                 <input
                   type="text"
                   value={replyText}
@@ -829,7 +1055,7 @@ export default function WhatsAppManager({
                     if (e.key === 'Enter') handleSendMessage();
                   }}
                   placeholder="Ketik balasan pesan ke customer..."
-                  className="flex-1 px-4 py-2.5 rounded-xl bg-[#17181c] border border-[#2e3036] text-white text-xs outline-none focus:border-[#3058ae]"
+                  className="flex-1 px-4 py-2.5 rounded-xl bg-[#121318] border border-[#2e3036] text-white text-xs outline-none focus:border-[#3058ae]"
                 />
                 <button
                   onClick={() => handleSendMessage()}

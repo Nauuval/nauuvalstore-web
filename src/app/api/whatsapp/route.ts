@@ -46,6 +46,7 @@ export async function POST(request: Request) {
     let targetPath = '/send';
     if (action === 'botConfig') targetPath = '/bot-config';
     if (action === 'disconnect') targetPath = '/disconnect';
+    if (action === 'chatLabels') targetPath = '/chat-labels';
 
     const response = await fetch(`${GATEWAY_URL}${targetPath}`, {
       method: 'POST',

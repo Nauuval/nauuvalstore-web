@@ -201,7 +201,7 @@ async function startWhatsAppSocket() {
         }
 
         const senderPhone = parsePhoneNumber(remoteJid);
-        const pushName = msg.pushName || 'Pelanggan';
+        const pushName = msg.pushName || '';
         const country = detectCountry(senderPhone);
 
         // Ambil isi teks
@@ -217,7 +217,7 @@ async function startWhatsAppSocket() {
         const newMsg = {
           id: msg.key.id || `msg_${Date.now()}`,
           chat_id: chatId,
-          sender_name: fromMe ? 'Admin NauuvalStore' : pushName,
+          sender_name: fromMe ? 'Admin NauuvalStore' : (pushName ? `~${pushName}` : `+${senderPhone}`),
           sender_number: fromMe ? connectedUser : senderPhone,
           country_code: country,
           text: textMessage || (msg.message.imageMessage ? '[Foto/Bukti Transfer]' : ''),
@@ -236,6 +236,9 @@ async function startWhatsAppSocket() {
         if (existingChatIdx >= 0) {
           conversations[existingChatIdx].last_message = newMsg.text;
           conversations[existingChatIdx].last_message_time = newMsg.timestamp;
+          if (pushName && !conversations[existingChatIdx].push_name) {
+            conversations[existingChatIdx].push_name = pushName;
+          }
           if (!fromMe) {
             conversations[existingChatIdx].unread_count = (conversations[existingChatIdx].unread_count || 0) + 1;
           }
@@ -243,11 +246,14 @@ async function startWhatsAppSocket() {
           conversations.unshift({
             id: chatId,
             phone_number: senderPhone,
-            customer_name: pushName,
+            customer_name: `+${senderPhone}`,
+            push_name: pushName || undefined,
+            is_saved_contact: false,
             country_code: country,
             last_message: newMsg.text,
             last_message_time: newMsg.timestamp,
             unread_count: fromMe ? 0 : 1,
+            labels: ['new_customer'],
           });
         }
 
@@ -258,6 +264,88 @@ async function startWhatsAppSocket() {
           await handleAutoReply(remoteJid, senderPhone, pushName, country, textMessage);
         }
       }
+    });
+
+    // Handle Historical Chats & Messages Sync from Phone
+    sock.ev.on('messaging-history.set', ({ chats, contacts, messages }) => {
+      console.log(`[WA-Gateway] 📥 Menerima sinkronisasi riwayat dari HP (${chats?.length || 0} percakapan, ${messages?.length || 0} pesan)`);
+      
+      const contactsMap = {};
+      if (Array.isArray(contacts)) {
+        for (const c of contacts) {
+          if (c.id) {
+            contactsMap[c.id] = c.name || c.notify || '';
+          }
+        }
+      }
+
+      if (Array.isArray(chats)) {
+        for (const chat of chats) {
+          const jid = chat.id || '';
+          if (jid.includes('broadcast') || jid.includes('newsletter') || jid.includes('@g.us')) continue;
+          const phone = parsePhoneNumber(jid);
+          if (!phone) continue;
+
+          const chatId = `chat_${phone}`;
+          const contactName = contactsMap[jid] || '';
+          const country = detectCountry(phone);
+
+          const existingIdx = conversations.findIndex((c) => c.id === chatId);
+          if (existingIdx < 0) {
+            conversations.push({
+              id: chatId,
+              phone_number: phone,
+              customer_name: `+${phone}`,
+              push_name: contactName || undefined,
+              is_saved_contact: Boolean(contactsMap[jid] && !jid.startsWith(contactsMap[jid])),
+              country_code: country,
+              last_message: chat.lastMessageRecvTimestamp ? 'Percakapan WhatsApp' : '',
+              last_message_time: new Date((chat.conversationTimestamp || Date.now() / 1000) * 1000).toISOString(),
+              unread_count: chat.unreadCount || 0,
+              labels: ['new_customer'],
+            });
+          }
+        }
+      }
+
+      if (Array.isArray(messages)) {
+        for (const msg of messages) {
+          if (!msg.message) continue;
+          const jid = msg.key?.remoteJid || '';
+          if (jid.includes('broadcast') || jid.includes('newsletter') || jid.includes('@g.us')) continue;
+          const phone = parsePhoneNumber(jid);
+          if (!phone) continue;
+
+          const chatId = `chat_${phone}`;
+          const fromMe = msg.key?.fromMe || false;
+          const textMessage =
+            msg.message.conversation ||
+            msg.message.extendedTextMessage?.text ||
+            msg.message.imageMessage?.caption ||
+            '';
+
+          if (!textMessage && !msg.message.imageMessage) continue;
+
+          if (!messagesMap[chatId]) messagesMap[chatId] = [];
+          
+          const msgId = msg.key?.id || `msg_${Date.now()}`;
+          if (!messagesMap[chatId].some((m) => m.id === msgId)) {
+            messagesMap[chatId].push({
+              id: msgId,
+              chat_id: chatId,
+              sender_name: fromMe ? 'Admin NauuvalStore' : (msg.pushName ? `~${msg.pushName}` : `+${phone}`),
+              sender_number: fromMe ? (connectedUser || '') : phone,
+              country_code: detectCountry(phone),
+              text: textMessage || (msg.message.imageMessage ? '[Foto/Bukti Transfer]' : ''),
+              is_from_me: fromMe,
+              timestamp: new Date((msg.messageTimestamp || Date.now() / 1000) * 1000).toISOString(),
+              status: 'READ',
+            });
+          }
+        }
+      }
+
+      saveStore();
     });
   } catch (error) {
     console.error('[WA-Gateway] Error fatal saat inisialisasi socket:', error);
@@ -503,6 +591,31 @@ const server = http.createServer(async (req, res) => {
         res.end(JSON.stringify({ success: true, message: newMsg }));
       } catch (err) {
         res.writeHead(500, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ error: err.message }));
+      }
+    });
+    return;
+  }
+
+  // Endpoint: POST /chat-labels (Update Label Resmi WA Bisnis untuk Chat)
+  if (url.pathname === '/chat-labels' && req.method === 'POST') {
+    let body = '';
+    req.on('data', (chunk) => (body += chunk));
+    req.on('end', () => {
+      try {
+        const { chatId, labels } = JSON.parse(body);
+        const chatIdx = conversations.findIndex((c) => c.id === chatId);
+        if (chatIdx >= 0) {
+          conversations[chatIdx].labels = Array.isArray(labels) ? labels : [];
+          saveStore();
+          res.writeHead(200, { 'Content-Type': 'application/json' });
+          res.end(JSON.stringify({ success: true, labels: conversations[chatIdx].labels }));
+          return;
+        }
+        res.writeHead(404, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ error: 'Percakapan tidak ditemukan.' }));
+      } catch (err) {
+        res.writeHead(400, { 'Content-Type': 'application/json' });
         res.end(JSON.stringify({ error: err.message }));
       }
     });

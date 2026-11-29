@@ -43,7 +43,7 @@ import {
   ExternalLink,
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
-import { Product, ProductCategory, StoreSettings, VisitorAnalytics, TransactionProof } from '@/types';
+import { Product, ProductCategory, StoreSettings, VisitorAnalytics, TransactionProof, LeadOrder, LeadStatus } from '@/types';
 import { compressImageFile } from '@/lib/image-utils';
 import {
   getProducts,
@@ -55,12 +55,20 @@ import {
   getTransactionProofs,
   saveTransactionProof,
   deleteTransactionProof,
+  getLeadOrders,
+  saveLeadOrder,
+  deleteLeadOrder,
+  updateLeadStatus,
+  buildLeadNotificationMessage,
+  buildWhatsAppNotificationUrl,
   formatRupiah,
   formatReviewDate,
 } from '@/lib/store-service';
 import { getVisitorAnalytics } from '@/lib/analytics-service';
 import { isSupabaseConfigured } from '@/lib/supabase';
 import { INITIAL_PRODUCTS, INITIAL_SETTINGS, INITIAL_TRANSACTIONS } from '@/lib/mock-data';
+import LeadsManager from '@/components/admin/LeadsManager';
+import TestimonialCardGenerator from '@/components/admin/TestimonialCardGenerator';
 
 const CATEGORIES: ProductCategory[] = [
   'JOKI FISCH',
@@ -77,6 +85,7 @@ export default function AdminPage() {
   const [products, setProducts] = useState<Product[]>([]);
   const [settings, setSettings] = useState<StoreSettings>(INITIAL_SETTINGS);
   const [transactions, setTransactions] = useState<TransactionProof[]>(INITIAL_TRANSACTIONS);
+  const [leads, setLeads] = useState<LeadOrder[]>([]);
   const [analytics, setAnalytics] = useState<VisitorAnalytics>({
     today: 0,
     thisWeek: 0,
@@ -85,9 +94,17 @@ export default function AdminPage() {
     dailyHistory: [],
   });
   const [loading, setLoading] = useState<boolean>(true);
-  const [activeTab, setActiveTab] = useState<'analytics' | 'stock' | 'products' | 'transactions' | 'settings'>('analytics');
+  const [activeTab, setActiveTab] = useState<'leads' | 'analytics' | 'stock' | 'products' | 'transactions' | 'settings'>('leads');
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState<boolean>(false);
   const [chartTimeframe, setChartTimeframe] = useState<'7d' | '14d' | '30d'>('14d');
+
+  // Testimonial Card Generator Modal State
+  const [isTestiGenOpen, setIsTestiGenOpen] = useState(false);
+  const [testiGenData, setTestiGenData] = useState<{
+    buyer_name?: string;
+    service_name?: string;
+    amount?: number;
+  }>({});
 
   // Filter & Search states
   const [selectedCategory, setSelectedCategory] = useState<'ALL' | 'PROMO' | ProductCategory>('ALL');
@@ -138,16 +155,18 @@ export default function AdminPage() {
   const loadData = async () => {
     setLoading(true);
     try {
-      const [prodList, storeConfig, analyticsData, proofList] = await Promise.all([
+      const [prodList, storeConfig, analyticsData, proofList, leadList] = await Promise.all([
         getProducts(),
         getStoreSettings(),
         getVisitorAnalytics(),
         getTransactionProofs(),
+        getLeadOrders(),
       ]);
       setProducts(prodList || []);
       if (storeConfig) setSettings(storeConfig);
       if (analyticsData) setAnalytics(analyticsData);
       if (proofList) setTransactions(proofList);
+      if (leadList) setLeads(leadList);
 
       // Initialize stock inputs
       const initialStockMap: Record<string, number> = {};
@@ -426,6 +445,83 @@ export default function AdminPage() {
     }
   };
 
+  // --- LEADS & TESTIMONIAL HANDLERS ---
+  const handleSaveLead = async (leadData: Partial<LeadOrder> & {
+    customer_name: string;
+    wa_number: string;
+    service_name: string;
+    price: number;
+  }) => {
+    const saved = await saveLeadOrder(leadData);
+    if (saved) {
+      setLeads((prev) => {
+        const exists = prev.some((l) => l.id === saved.id);
+        return exists ? prev.map((l) => (l.id === saved.id ? saved : l)) : [saved, ...prev];
+      });
+      showNotify('success', 'Data pesanan lead berhasil disimpan!');
+    } else {
+      showNotify('error', 'Gagal menyimpan lead.');
+    }
+  };
+
+  const handleDeleteLead = async (id: string) => {
+    const ok = await deleteLeadOrder(id);
+    if (ok) {
+      setLeads((prev) => prev.filter((l) => l.id !== id));
+      showNotify('success', 'Data lead berhasil dihapus');
+    } else {
+      showNotify('error', 'Gagal menghapus data lead');
+    }
+  };
+
+  const handleUpdateLeadStatus = async (id: string, status: LeadStatus, openWhatsApp?: boolean) => {
+    const updated = await updateLeadStatus(id, status);
+    if (updated) {
+      setLeads((prev) => prev.map((l) => (l.id === id ? updated : l)));
+      showNotify('success', `Status pesanan diubah ke: ${status}`);
+
+      if (openWhatsApp) {
+        const msg = buildLeadNotificationMessage(updated, status, settings);
+        const waUrl = buildWhatsAppNotificationUrl(updated, msg);
+        window.open(waUrl, '_blank');
+      }
+    }
+  };
+
+  const handleOpenTestiGenFromLead = (lead: LeadOrder) => {
+    setTestiGenData({
+      buyer_name: lead.customer_name,
+      service_name: lead.service_name,
+      amount: lead.price,
+    });
+    setIsTestiGenOpen(true);
+  };
+
+  const handleSaveTestiToWeb = async (proof: {
+    buyer_name: string;
+    service_name: string;
+    image_url: string;
+    amount: number;
+    rating: number;
+  }) => {
+    const saved = await saveTransactionProof({
+      buyer_name: proof.buyer_name,
+      service_name: proof.service_name,
+      image_url: proof.image_url,
+      amount: proof.amount,
+      rating: proof.rating,
+      category: 'JOKI FISCH',
+      date: 'Hari ini',
+    });
+
+    if (saved) {
+      setTransactions((prev) => [saved, ...prev]);
+      showNotify('success', 'Testimoni berhasil dipublikasikan ke halaman web!');
+      return true;
+    }
+    return false;
+  };
+
   // Filtered list for products
   const filteredProducts = useMemo(() => {
     return products.filter((p) => {
@@ -620,7 +716,16 @@ export default function AdminPage() {
   }
 
   // Navigation Items Config
+  const activeLeadsCount = leads.filter((l) => l.status === 'QUEUED' || l.status === 'ON_PROCESS').length;
+
   const navItems = [
+    {
+      id: 'leads',
+      label: 'Leads & Antrean Joki',
+      icon: Users,
+      badge: `${activeLeadsCount} aktif`,
+      highlight: activeLeadsCount > 0,
+    },
     {
       id: 'analytics',
       label: 'Ringkasan & Trafik',
@@ -932,6 +1037,22 @@ export default function AdminPage() {
 
         {/* Dynamic Tab Body */}
         <div className="p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto pb-28 pb-safe lg:pb-12 space-y-6">
+          {/* ============================================================== */}
+          {/* TAB 0: LEADS & ANTREAN JOKI                                    */}
+          {/* ============================================================== */}
+          {activeTab === 'leads' && (
+            <LeadsManager
+              leads={leads}
+              products={products}
+              settings={settings}
+              onSaveLead={handleSaveLead}
+              onDeleteLead={handleDeleteLead}
+              onUpdateStatus={handleUpdateLeadStatus}
+              onOpenTestimonialGenerator={handleOpenTestiGenFromLead}
+              showNotify={showNotify}
+            />
+          )}
+
           {/* ============================================================== */}
           {/* TAB 1: RINGKASAN & TRAFIK (Findexa Reference 2 Dark Dashboard) */}
           {/* ============================================================== */}
@@ -1552,13 +1673,26 @@ export default function AdminPage() {
                   </p>
                 </div>
 
-                <button
-                  onClick={() => openTrxModal()}
-                  className="px-4 py-2 rounded-xl bg-[#3058ae] text-white hover:bg-[#2563eb] font-black text-xs flex items-center gap-2 shadow-md transition-all uppercase tracking-wide self-start sm:self-auto"
-                >
-                  <Plus className="w-4 h-4" />
-                  <span>+ Tambah Bukti Transaksi</span>
-                </button>
+                <div className="flex items-center gap-2 self-start sm:self-auto flex-wrap">
+                  <button
+                    onClick={() => {
+                      setTestiGenData({});
+                      setIsTestiGenOpen(true);
+                    }}
+                    className="px-3.5 py-2 rounded-xl bg-[#2a2416] hover:bg-amber-600/30 text-amber-300 border border-amber-500/40 font-bold text-xs flex items-center gap-1.5 shadow-md transition-all uppercase tracking-wide cursor-pointer"
+                  >
+                    <Sparkles className="w-3.5 h-3.5 text-amber-400" />
+                    <span>Generator Kartu (HD)</span>
+                  </button>
+
+                  <button
+                    onClick={() => openTrxModal()}
+                    className="px-4 py-2 rounded-xl bg-[#3058ae] text-white hover:bg-[#2563eb] font-black text-xs flex items-center gap-2 shadow-md transition-all uppercase tracking-wide cursor-pointer"
+                  >
+                    <Plus className="w-4 h-4" />
+                    <span>+ Tambah Bukti</span>
+                  </button>
+                </div>
               </div>
 
               {/* Transactions Grid */}
@@ -1699,6 +1833,87 @@ export default function AdminPage() {
                     placeholder="Masukkan PIN baru jika ingin mengganti..."
                     className="w-full px-3.5 py-2.5 rounded-xl bg-[#1c1c21] border border-[#2e3036] text-white text-xs font-mono tracking-widest focus:outline-none focus:border-[#3058ae]"
                   />
+                </div>
+
+                {/* QR Code Payments */}
+                <div className="pt-4 border-t border-[#2e3036] space-y-3">
+                  <h3 className="text-xs font-bold text-white uppercase font-mono tracking-wider flex items-center gap-1.5">
+                    💳 Foto QR Pembayaran (Lokal &amp; Mancanegara)
+                  </h3>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                      <label className="block text-[11px] font-bold text-zinc-300 mb-1">
+                        🇮🇩 QR DANA Bisnis (Untuk Pembeli Lokal Indonesia):
+                      </label>
+                      <input
+                        type="text"
+                        value={settings.qr_dana_url || ''}
+                        onChange={(e) => setSettings({ ...settings, qr_dana_url: e.target.value })}
+                        placeholder="/logo-store.png atau URL gambar"
+                        className="w-full px-3 py-2 rounded-xl bg-[#1c1c21] border border-[#2e3036] text-white text-xs font-mono focus:outline-none focus:border-[#3058ae]"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-bold text-zinc-300 mb-1">
+                        🇲🇾 🇸🇬 QR GoPay Merchant (Untuk Luar Negeri / Cross-Border):
+                      </label>
+                      <input
+                        type="text"
+                        value={settings.qr_gopay_url || ''}
+                        onChange={(e) => setSettings({ ...settings, qr_gopay_url: e.target.value })}
+                        placeholder="/logo-store.png atau URL gambar"
+                        className="w-full px-3 py-2 rounded-xl bg-[#1c1c21] border border-[#2e3036] text-white text-xs font-mono focus:outline-none focus:border-[#3058ae]"
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                {/* WhatsApp Notification Templates */}
+                <div className="pt-4 border-t border-[#2e3036] space-y-3">
+                  <h3 className="text-xs font-bold text-white uppercase font-mono tracking-wider flex items-center gap-1.5">
+                    💬 Template Notifikasi WhatsApp Otomatis
+                  </h3>
+                  <p className="text-[10px] text-zinc-400">
+                    Variabel yang dapat digunakan: <code className="text-blue-400 font-mono">{"{nama}"}</code>, <code className="text-blue-400 font-mono">{"{layanan}"}</code>, <code className="text-blue-400 font-mono">{"{nominal}"}</code>, <code className="text-blue-400 font-mono">{"{username}"}</code>
+                  </p>
+
+                  <div className="space-y-3">
+                    <div>
+                      <label className="block text-[11px] font-bold text-amber-300 mb-1">
+                        1. Pesan Saat Status: PERLU DIPROSES (Antrean)
+                      </label>
+                      <textarea
+                        rows={3}
+                        value={settings.msg_template_queued || ''}
+                        onChange={(e) => setSettings({ ...settings, msg_template_queued: e.target.value })}
+                        className="w-full p-2.5 rounded-xl bg-[#1c1c21] border border-[#2e3036] text-white text-xs font-mono focus:outline-none focus:border-[#3058ae]"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-[11px] font-bold text-blue-300 mb-1">
+                        2. Pesan Saat Status: ON PROCESS (Sedang Dijoki)
+                      </label>
+                      <textarea
+                        rows={3}
+                        value={settings.msg_template_on_process || ''}
+                        onChange={(e) => setSettings({ ...settings, msg_template_on_process: e.target.value })}
+                        className="w-full p-2.5 rounded-xl bg-[#1c1c21] border border-[#2e3036] text-white text-xs font-mono focus:outline-none focus:border-[#3058ae]"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-[11px] font-bold text-emerald-300 mb-1">
+                        3. Pesan Saat Status: SELESAI (Done &amp; Minta Ulasan Web)
+                      </label>
+                      <textarea
+                        rows={3}
+                        value={settings.msg_template_completed || ''}
+                        onChange={(e) => setSettings({ ...settings, msg_template_completed: e.target.value })}
+                        className="w-full p-2.5 rounded-xl bg-[#1c1c21] border border-[#2e3036] text-white text-xs font-mono focus:outline-none focus:border-[#3058ae]"
+                      />
+                    </div>
+                  </div>
                 </div>
 
                 <div className="pt-4 border-t border-[#2e3036] flex justify-end">
@@ -2056,6 +2271,15 @@ export default function AdminPage() {
           </div>
         </div>
       )}
+
+      {/* Testimonial Card Generator Modal */}
+      <TestimonialCardGenerator
+        isOpen={isTestiGenOpen}
+        onClose={() => setIsTestiGenOpen(false)}
+        settings={settings}
+        initialData={testiGenData}
+        onSaveToWeb={handleSaveTestiToWeb}
+      />
     </div>
   );
 }

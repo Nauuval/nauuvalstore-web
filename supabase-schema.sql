@@ -171,3 +171,39 @@ ON CONFLICT (id) DO UPDATE SET
   original_price = EXCLUDED.original_price,
   is_discount = EXCLUDED.is_discount,
   stock = EXCLUDED.stock;
+
+-- =======================================================
+-- 7. TABEL LEAD ORDERS (CRM & Antrean Joki Roblox)
+-- =======================================================
+CREATE TABLE IF NOT EXISTS public.lead_orders (
+  id TEXT PRIMARY KEY,
+  customer_name TEXT NOT NULL,
+  wa_number TEXT NOT NULL,
+  country_code TEXT DEFAULT 'ID',
+  service_name TEXT NOT NULL,
+  category TEXT NOT NULL,
+  price NUMERIC DEFAULT 0,
+  currency TEXT DEFAULT 'IDR',
+  price_formatted TEXT,
+  status TEXT DEFAULT 'QUEUED',
+  is_repeat_customer BOOLEAN DEFAULT false,
+  roblox_username TEXT,
+  notes TEXT,
+  notify_customer BOOLEAN DEFAULT true,
+  created_at TIMESTAMPTZ DEFAULT now(),
+  updated_at TIMESTAMPTZ DEFAULT now()
+);
+
+-- Update Store Settings with QR Payments & WhatsApp Templates
+ALTER TABLE public.store_settings ADD COLUMN IF NOT EXISTS qr_dana_url TEXT DEFAULT '/logo-store.png';
+ALTER TABLE public.store_settings ADD COLUMN IF NOT EXISTS qr_gopay_url TEXT DEFAULT '/logo-store.png';
+ALTER TABLE public.store_settings ADD COLUMN IF NOT EXISTS msg_template_queued TEXT;
+ALTER TABLE public.store_settings ADD COLUMN IF NOT EXISTS msg_template_on_process TEXT;
+ALTER TABLE public.store_settings ADD COLUMN IF NOT EXISTS msg_template_completed TEXT;
+
+GRANT ALL ON TABLE public.lead_orders TO anon, authenticated, service_role;
+ALTER TABLE public.lead_orders ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS "Allow public all lead_orders" ON public.lead_orders;
+CREATE POLICY "Allow public all lead_orders" ON public.lead_orders FOR ALL USING (true);
+ALTER PUBLICATION supabase_realtime ADD TABLE public.lead_orders;
+

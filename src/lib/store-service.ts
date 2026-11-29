@@ -1,12 +1,14 @@
-import { Product, StoreSettings, TransactionProof, CartItem } from '@/types';
+import { Product, StoreSettings, TransactionProof, CartItem, LeadOrder, LeadStatus } from '@/types';
 import { getSupabaseClient, isSupabaseConfigured } from './supabase';
-import { INITIAL_PRODUCTS, INITIAL_SETTINGS, INITIAL_TRANSACTIONS } from './mock-data';
+import { INITIAL_PRODUCTS, INITIAL_SETTINGS, INITIAL_TRANSACTIONS, INITIAL_LEADS } from './mock-data';
 
 const LOCAL_PRODUCTS_KEY = 'nauuvalstore_products_v3';
 const LOCAL_PRODUCTS_INITIALIZED_KEY = 'nauuvalstore_prod_init_flag_v3';
 const LOCAL_SETTINGS_KEY = 'nauuvalstore_settings_v2';
 const LOCAL_TRANSACTIONS_KEY = 'nauuvalstore_transactions_v2';
 const LOCAL_TRANSACTIONS_INITIALIZED_KEY = 'nauuvalstore_trx_init_flag_v3';
+const LOCAL_LEADS_KEY = 'nauuvalstore_leads_v2';
+const LOCAL_LEADS_INITIALIZED_KEY = 'nauuvalstore_leads_init_flag_v2';
 const LOCAL_EVENT_NAME = 'nauuvalstore_store_update';
 
 // Format angka ke format Rupiah
@@ -205,6 +207,38 @@ function setLocalTransactions(transactions: TransactionProof[]): void {
     window.dispatchEvent(new CustomEvent(LOCAL_EVENT_NAME, { detail: { type: 'transactions', data: transactions } }));
   } catch (e) {
     console.error('Error saving local transactions', e);
+  }
+}
+
+function getLocalLeads(): LeadOrder[] {
+  if (typeof window === 'undefined') return [];
+  try {
+    const initialized = localStorage.getItem(LOCAL_LEADS_INITIALIZED_KEY);
+    const raw = localStorage.getItem(LOCAL_LEADS_KEY);
+
+    if (!initialized) {
+      localStorage.setItem(LOCAL_LEADS_INITIALIZED_KEY, 'true');
+      localStorage.setItem(LOCAL_LEADS_KEY, JSON.stringify(INITIAL_LEADS));
+      return INITIAL_LEADS;
+    }
+
+    if (raw !== null) {
+      return JSON.parse(raw);
+    }
+    return [];
+  } catch {
+    return [];
+  }
+}
+
+function setLocalLeads(leads: LeadOrder[]): void {
+  if (typeof window === 'undefined') return;
+  try {
+    localStorage.setItem(LOCAL_LEADS_INITIALIZED_KEY, 'true');
+    localStorage.setItem(LOCAL_LEADS_KEY, JSON.stringify(leads));
+    window.dispatchEvent(new CustomEvent(LOCAL_EVENT_NAME, { detail: { type: 'leads', data: leads } }));
+  } catch (e) {
+    console.error('Error saving local leads', e);
   }
 }
 
@@ -424,6 +458,181 @@ export async function deleteTransactionProof(id: string): Promise<boolean> {
   const updated = current.filter((t) => t.id !== id);
   setLocalTransactions(updated);
   return success;
+}
+
+// ==========================================
+// --- LEADS & ORDER QUEUE SERVICES ---
+// ==========================================
+
+export function detectCountryFromPhone(phone: string): 'ID' | 'MY' | 'SG' | 'TH' | 'OTHER' {
+  const clean = phone.replace(/[^0-9]/g, '');
+  if (clean.startsWith('60')) return 'MY';
+  if (clean.startsWith('65')) return 'SG';
+  if (clean.startsWith('66')) return 'TH';
+  if (clean.startsWith('62') || clean.startsWith('08')) return 'ID';
+  return 'OTHER';
+}
+
+export function formatCleanInternationalPhone(phone: string): string {
+  let clean = phone.replace(/[^0-9]/g, '');
+  if (clean.startsWith('08')) {
+    clean = '628' + clean.slice(2);
+  }
+  return clean;
+}
+
+export async function getLeadOrders(): Promise<LeadOrder[]> {
+  const supabase = getSupabaseClient();
+  if (supabase) {
+    const { data, error } = await supabase
+      .from('lead_orders')
+      .select('*')
+      .order('created_at', { ascending: false });
+
+    if (!error && data) {
+      setLocalLeads(data as LeadOrder[]);
+      return data as LeadOrder[];
+    }
+  }
+
+  return getLocalLeads();
+}
+
+export async function saveLeadOrder(
+  lead: Partial<LeadOrder> & {
+    customer_name: string;
+    wa_number: string;
+    service_name: string;
+    price: number;
+  }
+): Promise<LeadOrder | null> {
+  const supabase = getSupabaseClient();
+  const country = lead.country_code || detectCountryFromPhone(lead.wa_number);
+  const currency = lead.currency || (country === 'MY' ? 'MYR' : country === 'SG' ? 'SGD' : 'IDR');
+
+  // Format price display
+  let priceFormatted = lead.price_formatted;
+  if (!priceFormatted) {
+    if (currency === 'MYR') {
+      priceFormatted = `RM ${(lead.price / 3550).toFixed(1)}`;
+    } else if (currency === 'SGD') {
+      priceFormatted = `S$ ${(lead.price / 11800).toFixed(2)}`;
+    } else {
+      priceFormatted = formatRupiah(lead.price);
+    }
+  }
+
+  const payload: LeadOrder = {
+    id: lead.id || `lead_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`,
+    customer_name: lead.customer_name.trim(),
+    wa_number: formatCleanInternationalPhone(lead.wa_number),
+    country_code: country,
+    service_name: lead.service_name.trim(),
+    category: lead.category || 'JOKI FISCH',
+    price: lead.price,
+    currency,
+    price_formatted: priceFormatted,
+    status: lead.status || 'QUEUED',
+    is_repeat_customer: Boolean(lead.is_repeat_customer),
+    roblox_username: lead.roblox_username?.trim() || '',
+    notes: lead.notes || '',
+    notify_customer: lead.notify_customer !== false,
+    created_at: lead.created_at || new Date().toISOString(),
+    updated_at: new Date().toISOString(),
+  };
+
+  if (supabase) {
+    const { data, error } = await supabase
+      .from('lead_orders')
+      .upsert(payload)
+      .select()
+      .single();
+
+    if (!error && data) {
+      const current = getLocalLeads();
+      const updated = current.some((l) => l.id === payload.id)
+        ? current.map((l) => (l.id === payload.id ? (data as LeadOrder) : l))
+        : [data as LeadOrder, ...current];
+      setLocalLeads(updated);
+      return data as LeadOrder;
+    }
+  }
+
+  const current = getLocalLeads();
+  const exists = current.some((l) => l.id === payload.id);
+  const updated = exists
+    ? current.map((l) => (l.id === payload.id ? payload : l))
+    : [payload, ...current];
+  setLocalLeads(updated);
+  return payload;
+}
+
+export async function deleteLeadOrder(id: string): Promise<boolean> {
+  const supabase = getSupabaseClient();
+  let success = true;
+
+  if (supabase) {
+    const { error } = await supabase.from('lead_orders').delete().eq('id', id);
+    if (error) {
+      console.error('Supabase delete lead error:', error);
+      success = false;
+    }
+  }
+
+  const current = getLocalLeads();
+  const updated = current.filter((l) => l.id !== id);
+  setLocalLeads(updated);
+  return success;
+}
+
+export async function updateLeadStatus(id: string, status: LeadStatus): Promise<LeadOrder | null> {
+  const current = getLocalLeads();
+  const target = current.find((l) => l.id === id);
+  if (!target) return null;
+
+  const updatedLead: LeadOrder = {
+    ...target,
+    status,
+    updated_at: new Date().toISOString(),
+  };
+
+  return saveLeadOrder(updatedLead);
+}
+
+// Generate pre-filled WhatsApp notification message from template
+export function buildLeadNotificationMessage(
+  lead: LeadOrder,
+  status: LeadStatus,
+  settings: StoreSettings
+): string {
+  let template = '';
+
+  if (status === 'QUEUED') {
+    template = settings.msg_template_queued ||
+      `👋 Halo kak {nama}!\n\nPesanan Anda telah resmi tercatat di sistem NauuvalStore:\n📦 Layanan: {layanan}\n💰 Total: {nominal}\n⚡ Status: PERLU DIPROSES / DALAM ANTREAN ⏳\n\nPesanan Anda sudah masuk dalam daftar antrean joki kami. Mohon ditunggu ya kak, admin/worker kami akan segera memulai pengerjaan akun Anda. Kami akan menginfokan kembali begitu proses joki dimulai! 🙏`;
+  } else if (status === 'ON_PROCESS') {
+    template = settings.msg_template_on_process ||
+      `🚀 UPDATE STATUS // NAUUVALSTORE 🚀\n\nHalo kak {nama}!\nAkun Roblox Anda saat ini SEDANG DALAM PROSES PENGERJAAN (ON PROCESS) oleh tim joki kami. ⚡\n\n⚠️ PERINGATAN PENTING:\n• Mohon untuk TIDAK LOGIN ke dalam akun Roblox Anda selama proses joki berlangsung agar pengerjaan tidak terputus/ter-kick.\n\nKami akan segera menginfokan begitu pengerjaan joki telah selesai 100%. Terima kasih atas kesabarannya! 🔥`;
+  } else if (status === 'COMPLETED') {
+    template = settings.msg_template_completed ||
+      `🎉 JOKI SELESAI 100% // NAUUVALSTORE 🎉\n\nAlhamdulillah, pengerjaan joki {layanan} Anda telah SELESAI DENGAN AMAN! 🏆\n\n🔒 Langkah Selanjutnya:\n1. Silakan login dan cek item/progress di akun Anda.\n2. Sangat disarankan untuk segera ganti password demi keamanan akun Anda.\n\n⭐⭐⭐⭐⭐ Puas dengan layanan kilat kami? Mohon luangkan waktu 10 detik untuk beri ulasan di web kami ya kak: https://nauuvalstore.com/#bukti-transaksi\n\nTerima kasih banyak sudah order di NauuvalStore! 🔥`;
+  } else {
+    template = `Halo kak {nama}, status pesanan Anda untuk {layanan} saat ini: ${status}.`;
+  }
+
+  const nominalDisplay = lead.price_formatted || formatRupiah(lead.price);
+
+  return template
+    .replace(/{nama}/g, lead.customer_name)
+    .replace(/{layanan}/g, lead.service_name)
+    .replace(/{nominal}/g, nominalDisplay)
+    .replace(/{username}/g, lead.roblox_username || '-')
+    .replace(/{order_id}/g, lead.id);
+}
+
+export function buildWhatsAppNotificationUrl(lead: LeadOrder, messageText: string): string {
+  const cleanPhone = formatCleanInternationalPhone(lead.wa_number);
+  return `https://wa.me/${cleanPhone}?text=${encodeURIComponent(messageText)}`;
 }
 
 // Realtime subscription handler

@@ -1,4 +1,4 @@
-import { Product, StoreSettings, TransactionProof } from '@/types';
+import { Product, StoreSettings, TransactionProof, LeadOrder } from '@/types';
 
 export const INITIAL_SETTINGS: StoreSettings = {
   id: 'general',
@@ -9,6 +9,11 @@ export const INITIAL_SETTINGS: StoreSettings = {
   wa_group_url: 'https://chat.whatsapp.com/XXXXXX',
   announcement: '🔥 FLASH PROMO NAUUVALSTORE: TERMURAH - TERCEPAT - TERPERCAYA! Slot Terbatas Setiap Hari!',
   admin_pin: 'singularity2026',
+  qr_dana_url: '/logo-store.png',
+  qr_gopay_url: '/logo-store.png',
+  msg_template_queued: `👋 Halo kak {nama}!\n\nPesanan Anda telah resmi tercatat di sistem NauuvalStore:\n📦 Layanan: {layanan}\n💰 Total: {nominal}\n⚡ Status: PERLU DIPROSES / DALAM ANTREAN ⏳\n\nPesanan Anda sudah masuk dalam daftar antrean joki kami. Mohon ditunggu ya kak, admin/worker kami akan segera memulai pengerjaan akun Anda. Kami akan menginfokan kembali begitu proses joki dimulai! 🙏`,
+  msg_template_on_process: `🚀 UPDATE STATUS // NAUUVALSTORE 🚀\n\nHalo kak {nama}!\nAkun Roblox Anda saat ini SEDANG DALAM PROSES PENGERJAAN (ON PROCESS) oleh tim joki kami. ⚡\n\n⚠️ PERINGATAN PENTING:\n• Mohon untuk TIDAK LOGIN ke dalam akun Roblox Anda selama proses joki berlangsung agar pengerjaan tidak terputus/ter-kick.\n\nKami akan segera menginfokan begitu pengerjaan joki telah selesai 100%. Terima kasih atas kesabarannya! 🔥`,
+  msg_template_completed: `🎉 JOKI SELESAI 100% // NAUUVALSTORE 🎉\n\nAlhamdulillah, pengerjaan joki {layanan} Anda telah SELESAI DENGAN AMAN! 🏆\n\n🔒 Langkah Selanjutnya:\n1. Silakan login dan cek item/progress di akun Anda.\n2. Sangat disarankan untuk segera ganti password demi keamanan akun Anda.\n\n⭐⭐⭐⭐⭐ Puas dengan layanan kilat kami? Mohon luangkan waktu 10 detik untuk beri ulasan di web kami ya kak: https://nauuvalstore.com/#bukti-transaksi\n\nTerima kasih banyak sudah order di NauuvalStore! 🔥`,
 };
 
 export const INITIAL_PRODUCTS: Product[] = [
@@ -493,3 +498,56 @@ export const INITIAL_TRANSACTIONS: TransactionProof[] = [
     notes: 'Dapet enchant langka, makasih banyak min nauuvalstore!',
   },
 ];
+
+export const INITIAL_LEADS: LeadOrder[] = [
+  {
+    id: 'lead-1',
+    customer_name: 'Muhammad Amirul',
+    wa_number: '60123456789',
+    country_code: 'MY',
+    service_name: 'Joki Quest Rod of the Depths / Destiny Rod',
+    category: 'JOKI FISCH',
+    price: 65000,
+    currency: 'MYR',
+    price_formatted: 'RM 18.50',
+    status: 'QUEUED',
+    roblox_username: 'AmirulGamer99',
+    notes: 'Pembeli dari Malaysia via DuitNow (GoPay Merchant). Tunggu antrean rod.',
+    notify_customer: true,
+    created_at: new Date(Date.now() - 25 * 60 * 1000).toISOString(),
+  },
+  {
+    id: 'lead-2',
+    customer_name: 'Bintang Pratama',
+    wa_number: '6281234567890',
+    country_code: 'ID',
+    service_name: 'Joki Level Fisch (1 - 100 Express)',
+    category: 'JOKI FISCH',
+    price: 35000,
+    currency: 'IDR',
+    price_formatted: 'Rp 35.000',
+    status: 'ON_PROCESS',
+    roblox_username: 'Bintang_FischPro',
+    notes: 'Sedang dikerjakan worker, level sekarang 45.',
+    notify_customer: true,
+    created_at: new Date(Date.now() - 75 * 60 * 1000).toISOString(),
+  },
+  {
+    id: 'lead-3',
+    customer_name: 'Tan Wei Kang',
+    wa_number: '6591234567',
+    country_code: 'SG',
+    service_name: 'Mythical Fruit Kitsune (Physical)',
+    category: 'KEBUTUHAN BLOX FRUIT',
+    price: 120000,
+    currency: 'SGD',
+    price_formatted: 'S$ 10.20',
+    status: 'COMPLETED',
+    is_repeat_customer: true,
+    roblox_username: 'WeiKang_SG',
+    notes: 'Customer langganan Singapura, bayar via NETS PayNow. Transaksi kelar.',
+    notify_customer: true,
+    created_at: new Date(Date.now() - 180 * 60 * 1000).toISOString(),
+  },
+];
+

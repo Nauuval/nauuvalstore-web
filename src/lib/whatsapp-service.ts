@@ -174,6 +174,23 @@ export async function fetchLiveWhatsAppStatus(): Promise<{
   total_chats?: number;
   message?: string;
 }> {
+  // 1. Coba koneksi langsung ke backend local 127.0.0.1:3001 dari browser
+  if (typeof window !== 'undefined') {
+    try {
+      const direct = await fetch('http://127.0.0.1:3001/status', {
+        cache: 'no-store',
+        mode: 'cors',
+      });
+      if (direct.ok) {
+        const data = await direct.json();
+        return { isGatewayRunning: true, ...data };
+      }
+    } catch {
+      // Abaikan jika koneksi langsung gagal (misal jika diakses via HTTPS), lanjut ke proxy API
+    }
+  }
+
+  // 2. Fallback via Next.js API route
   try {
     const res = await fetch('/api/whatsapp?action=status', { cache: 'no-store' });
     if (!res.ok) throw new Error('API route error');
@@ -189,6 +206,16 @@ export async function fetchLiveWhatsAppStatus(): Promise<{
 }
 
 export async function fetchLiveWhatsAppChats(): Promise<WhatsAppConversation[]> {
+  if (typeof window !== 'undefined') {
+    try {
+      const direct = await fetch('http://127.0.0.1:3001/chats', { cache: 'no-store', mode: 'cors' });
+      if (direct.ok) {
+        const data = await direct.json();
+        if (Array.isArray(data)) return data;
+      }
+    } catch {}
+  }
+
   try {
     const res = await fetch('/api/whatsapp?action=chats', { cache: 'no-store' });
     if (!res.ok) return getStoredWhatsAppConversations();
@@ -203,6 +230,19 @@ export async function fetchLiveWhatsAppChats(): Promise<WhatsAppConversation[]> 
 }
 
 export async function fetchLiveWhatsAppMessages(chatId: string): Promise<WhatsAppMessage[]> {
+  if (typeof window !== 'undefined') {
+    try {
+      const direct = await fetch(`http://127.0.0.1:3001/messages?chatId=${encodeURIComponent(chatId)}`, {
+        cache: 'no-store',
+        mode: 'cors',
+      });
+      if (direct.ok) {
+        const data = await direct.json();
+        if (Array.isArray(data)) return data;
+      }
+    } catch {}
+  }
+
   try {
     const res = await fetch(`/api/whatsapp?action=messages&chatId=${encodeURIComponent(chatId)}`, {
       cache: 'no-store',
@@ -223,6 +263,19 @@ export async function sendLiveWhatsAppMessage(
   text: string,
   mediaUrl?: string
 ): Promise<{ success: boolean; message?: any }> {
+  if (typeof window !== 'undefined') {
+    try {
+      const direct = await fetch('http://127.0.0.1:3001/send', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ phone, text, mediaUrl }),
+      });
+      if (direct.ok) {
+        return await direct.json();
+      }
+    } catch {}
+  }
+
   try {
     const res = await fetch('/api/whatsapp', {
       method: 'POST',

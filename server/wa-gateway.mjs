@@ -133,10 +133,14 @@ async function startWhatsAppSocket() {
               light: '#ffffff',
             },
           });
+          const terminalQR = await QRCode.toString(qr, { type: 'terminal', small: true });
           console.log('\n======================================================');
-          console.log('⚡ [WA-Gateway] KODE QR WHATSAPP ASLI TERSEDIA!');
-          console.log('📱 Buka WhatsApp di HP -> Perangkat Tertaut -> Tautkan Perangkat');
-          console.log('🌐 Atau buka Admin Panel di tab "WhatsApp Bot & Chat"');
+          console.log('⚡ [WA-Gateway] KODE QR WHATSAPP ASLI SIAP DISCAN:');
+          console.log('======================================================\n');
+          console.log(terminalQR);
+          console.log('📱 Scan langsung kode QR di atas via WhatsApp HP Anda');
+          console.log('   (Menu: Perangkat Tertaut -> Tautkan Perangkat)');
+          console.log(`🌐 Atau buka di browser langsung: http://localhost:${PORT}/qr`);
           console.log('======================================================\n');
         } catch (e) {
           console.error('[WA-Gateway] Gagal encode QR to DataURL:', e.message);
@@ -333,6 +337,70 @@ const server = http.createServer(async (req, res) => {
   }
 
   const url = new URL(req.url, `http://${req.headers.host}`);
+
+  // Endpoint: GET /qr (Halaman Scan QR Mandiri di Browser)
+  if (url.pathname === '/qr' && req.method === 'GET') {
+    res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+    const html = `<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Scan WhatsApp - NauuvalStore Gateway</title>
+  <style>
+    body { background: #0f172a; color: #fff; font-family: system-ui, -apple-system, sans-serif; display: flex; align-items: center; justify-content: center; min-height: 100vh; margin: 0; padding: 20px; box-sizing: border-box; }
+    .card { background: #1e293b; border: 1px solid #334155; border-radius: 20px; padding: 30px; text-align: center; max-width: 440px; width: 100%; box-shadow: 0 25px 50px -12px rgba(0,0,0,0.5); }
+    h1 { font-size: 20px; margin: 0 0 10px; font-weight: 800; }
+    p { color: #94a3b8; font-size: 13px; margin: 0 0 20px; line-height: 1.5; }
+    .qr-box { background: #fff; padding: 15px; border-radius: 16px; display: inline-block; margin-bottom: 20px; box-shadow: 0 10px 25px rgba(0,0,0,0.3); }
+    img { width: 280px; height: 280px; display: block; object-fit: contain; }
+    .badge { background: #2563eb; color: #fff; padding: 6px 14px; border-radius: 999px; font-size: 11px; font-weight: bold; display: inline-block; margin-bottom: 15px; letter-spacing: 0.5px; }
+    .steps { text-align: left; background: #0f172a; padding: 15px 20px; border-radius: 12px; font-size: 12px; color: #cbd5e1; border: 1px solid #1e293b; }
+    .steps ol { margin: 0; padding-left: 20px; }
+    .steps li { margin-bottom: 6px; }
+    .status-badge { display: inline-flex; align-items: center; gap: 6px; font-size: 11px; font-family: monospace; color: #f59e0b; margin-top: 15px; }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: #f59e0b; animation: pulse 1.5s infinite; }
+    @keyframes pulse { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.4; transform: scale(1.2); } }
+  </style>
+  <script>
+    setInterval(async () => {
+      try {
+        const res = await fetch('/status');
+        const data = await res.json();
+        if (data.status === 'CONNECTED') {
+          document.body.innerHTML = '<div class="card"><h1 style="color:#22c55e;font-size:24px;">✅ WHATSAPP BERHASIL TERHUBUNG!</h1><p style="color:#fff; font-size:16px; font-weight:bold; margin-top:10px;">Nomor: +' + data.user + '</p><p style="color:#94a3b8; font-size:13px;">Protokol WhatsApp Multi-Device telah aktif. Anda sekarang bisa membuka Admin Panel NauuvalStore.</p></div>';
+        } else if (data.qr && document.getElementById('qr-img')) {
+          document.getElementById('qr-img').src = data.qr;
+        }
+      } catch(e) {}
+    }, 2500);
+  </script>
+</head>
+<body>
+  <div class="card">
+    <div class="badge">WHATSAPP MULTI-DEVICE PAIRING</div>
+    <h1>Scan QR WhatsApp Toko</h1>
+    <p>Arahkan kamera dari menu <strong>Perangkat Tertaut</strong> di WhatsApp HP Anda ke kode QR di bawah ini.</p>
+    <div class="qr-box">
+      ${currentQRDataUrl ? `<img id="qr-img" src="${currentQRDataUrl}" alt="WhatsApp QR">` : '<div style="width:280px;height:280px;display:flex;align-items:center;justify-content:center;color:#000;font-size:13px;">Sedang memuat QR Code dari WhatsApp...</div>'}
+    </div>
+    <div class="steps">
+      <ol>
+        <li>Buka WhatsApp di HP Anda.</li>
+        <li>Ketuk <strong>Titik Tiga</strong> / <strong>Pengaturan</strong>.</li>
+        <li>Pilih <strong>Perangkat Tertaut</strong> ➔ <strong>Tautkan Perangkat</strong>.</li>
+        <li>Arahkan kamera ke QR Code di atas.</li>
+      </ol>
+    </div>
+    <div class="status-badge">
+      <span class="dot"></span> Menunggu scan dari HP...
+    </div>
+  </div>
+</body>
+</html>`;
+    res.end(html);
+    return;
+  }
 
   // Endpoint: GET /status
   if (url.pathname === '/status' && req.method === 'GET') {

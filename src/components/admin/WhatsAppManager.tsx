@@ -384,6 +384,16 @@ export default function WhatsAppManager({
 
           {/* Connection Actions */}
           <div className="flex items-center gap-2 self-start lg:self-auto flex-wrap">
+            <a
+              href="http://localhost:3001/qr"
+              target="_blank"
+              rel="noreferrer"
+              className="px-3.5 py-2 rounded-xl bg-[#1c1c21] hover:bg-[#252833] text-[#60a5fa] hover:text-white border border-[#2e3036] text-xs font-bold font-mono uppercase tracking-wider flex items-center gap-1.5 transition-colors cursor-pointer"
+              title="Buka halaman QR standalone di port 3001"
+            >
+              <ExternalLink className="w-3.5 h-3.5" /> Buka QR Standalone
+            </a>
+
             {connectionStatus === 'CONNECTED' ? (
               <>
                 <button
@@ -436,18 +446,28 @@ export default function WhatsAppManager({
                     <span className="text-zinc-500">$</span>
                     <span className="font-bold">npm run wa</span>
                   </div>
-                  <button
-                    onClick={() => {
-                      navigator.clipboard.writeText('npm run wa');
-                      showNotify('success', 'Perintah disalin: npm run wa');
-                    }}
-                    className="px-3 py-1.5 rounded-lg bg-[#232428] hover:bg-[#2e3036] text-white text-xs font-bold font-mono uppercase flex items-center gap-1.5 transition-colors self-start sm:self-auto cursor-pointer"
-                  >
-                    <Copy className="w-3.5 h-3.5" /> Salin Perintah
-                  </button>
+                  <div className="flex items-center gap-2">
+                    <a
+                      href="http://localhost:3001/qr"
+                      target="_blank"
+                      rel="noreferrer"
+                      className="px-3 py-1.5 rounded-lg bg-[#3058ae] hover:bg-[#2563eb] text-white text-xs font-bold font-mono uppercase flex items-center gap-1.5 transition-colors cursor-pointer"
+                    >
+                      <ExternalLink className="w-3.5 h-3.5" /> Buka http://localhost:3001/qr
+                    </a>
+                    <button
+                      onClick={() => {
+                        navigator.clipboard.writeText('npm run wa');
+                        showNotify('success', 'Perintah disalin: npm run wa');
+                      }}
+                      className="px-3 py-1.5 rounded-lg bg-[#232428] hover:bg-[#2e3036] text-white text-xs font-bold font-mono uppercase flex items-center gap-1.5 transition-colors cursor-pointer"
+                    >
+                      <Copy className="w-3.5 h-3.5" /> Salin
+                    </button>
+                  </div>
                 </div>
                 <div className="flex items-center justify-between mt-2.5 flex-wrap gap-2 text-[11px] text-zinc-400 font-mono">
-                  <span>💡 Begitu dijalankan, QR resmi WhatsApp akan otomatis muncul di sini dan siap discan dari HP Anda!</span>
+                  <span>💡 Begitu dijalankan, QR resmi WhatsApp akan otomatis muncul di bawah dan siap discan dari HP Anda!</span>
                   <button
                     onClick={handleSimulatePairingSuccess}
                     className="text-xs text-blue-400 hover:text-blue-300 underline font-bold cursor-pointer"
@@ -460,8 +480,8 @@ export default function WhatsAppManager({
           </div>
         )}
 
-        {/* QR Scanner Display Card (When SCAN_QR active or Gateway ready) */}
-        {connectionStatus === 'SCAN_QR' && (
+        {/* QR Scanner Display Card (When SCAN_QR active or QR data is available) */}
+        {(connectionStatus === 'SCAN_QR' || (qrCodeData && connectionStatus !== 'CONNECTED')) && (
           <div className="mt-5 pt-5 border-t border-[#2e3036] grid grid-cols-1 md:grid-cols-12 gap-5 items-center">
             <div className="md:col-span-5 flex flex-col items-center justify-center p-4 bg-[#18181c] border border-[#2e3036] rounded-2xl">
               {qrCodeData ? (

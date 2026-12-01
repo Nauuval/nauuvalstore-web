@@ -110,32 +110,14 @@ export default function TestimonialCardGenerator({
   // Generate caption
   const generateCaption = useCallback(() => {
     const item = buyerItem.trim() || 'Jasa Joki & Kebutuhan Roblox';
-    const waDisplay = settings.wa_number
+    const rawWa = settings.wa_number
       ? settings.wa_number.replace(/[^0-9]/g, '')
       : '6289529834425';
+    const waDisplay = rawWa.startsWith('0') ? `62${rawWa.slice(1)}` : rawWa;
     const waLink = `wa.me/${waDisplay}`;
 
-    const hashtags = ['#Nauuvalstore', '#TermurahTercepatTerpercaya'];
-    const lower = item.toLowerCase();
-    if (lower.includes('blox')) {
-      hashtags.push('#JokiBloxFruits', '#BloxFruits');
-    }
-    if (lower.includes('fisch')) {
-      hashtags.push('#JokiFisch', '#Fisch');
-    }
-    if (!lower.includes('blox') && !lower.includes('fisch')) {
-      hashtags.push('#JokiRoblox', '#BloxFruits', '#JokiFisch');
-    }
-
-    const lines = [
-      `✅ ${item} — Beres! Makasih kepercayaannya 🙏`,
-      `Order: ${waLink}`,
-      settings.wa_channel_url ? `📢 Saluran: ${settings.wa_channel_url}` : '',
-      hashtags.join(' '),
-    ].filter(Boolean);
-
-    setCaption(lines.join('\n'));
-  }, [buyerItem, settings]);
+    setCaption(`Done — ${item}\n\nOrder / Tanya-tanya:\n${waLink}`);
+  }, [buyerItem, settings.wa_number]);
 
   useEffect(() => {
     generateCaption();

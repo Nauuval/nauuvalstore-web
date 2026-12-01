@@ -15,7 +15,8 @@ import {
   Crop,
   Radio,
   ExternalLink,
-  Image as ImageIcon
+  Image as ImageIcon,
+  ClipboardPaste
 } from 'lucide-react';
 import { StoreSettings } from '@/types';
 
@@ -70,6 +71,8 @@ export default function TestimonialCardGenerator({
   const [isPostingChannel, setIsPostingChannel] = useState(false);
   const [postChannelSuccess, setPostChannelSuccess] = useState(false);
   const [isPublishingAll, setIsPublishingAll] = useState(false);
+  const [photoSourceLabel, setPhotoSourceLabel] = useState<string | null>(null);
+  const [pasteError, setPasteError] = useState<string | null>(null);
 
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -1178,14 +1181,35 @@ export default function TestimonialCardGenerator({
     render();
   }, [render]);
 
-  // Image upload handler
-  const loadPhoto = (file: File) => {
-    if (!file.type.startsWith('image/')) return;
+  // Image upload & paste handler
+  const loadPhoto = useCallback((file: File, sourceLabel?: string) => {
+    const isImage =
+      file.type.startsWith('image/') ||
+      /\.(png|jpe?g|webp|gif|bmp)$/i.test(file.name);
+    if (!isImage) {
+      setPasteError('File bukan gambar. Gunakan PNG, JPG, atau screenshot.');
+      return;
+    }
+
+    setPasteError(null);
+
+    // Sync file ke input <input type="file"> jika didukung browser
+    if (fileInputRef.current && typeof DataTransfer !== 'undefined') {
+      try {
+        const dt = new DataTransfer();
+        dt.items.add(file);
+        fileInputRef.current.files = dt.files;
+      } catch {
+        // Abaikan jika browser membatasi assignment files secara programatis
+      }
+    }
+
     const reader = new FileReader();
     reader.onload = (e) => {
       const img = new Image();
       img.onload = () => {
         setPhoto(img);
+        setPhotoSourceLabel(sourceLabel || file.name || 'Gambar dimuat');
         stateRef.current.imgScale = 1;
         stateRef.current.imgOffsetX = 0;
         stateRef.current.imgOffsetY = 0;
@@ -1194,6 +1218,74 @@ export default function TestimonialCardGenerator({
       img.src = e.target?.result as string;
     };
     reader.readAsDataURL(file);
+  }, []);
+
+  // Global CTRL+V paste listener saat editor aktif
+  useEffect(() => {
+    if (!isInline && !isOpen) return;
+
+    const handleWindowPaste = (e: ClipboardEvent) => {
+      const clipboardData = e.clipboardData;
+      if (!clipboardData) return;
+
+      let imageFile: File | null = null;
+
+      if (clipboardData.items) {
+        for (let i = 0; i < clipboardData.items.length; i++) {
+          const item = clipboardData.items[i];
+          if (item.type.startsWith('image/') || item.kind === 'file') {
+            const f = item.getAsFile();
+            if (f && (f.type.startsWith('image/') || /\.(png|jpe?g|webp|gif|bmp)$/i.test(f.name))) {
+              imageFile = f;
+              break;
+            }
+          }
+        }
+      }
+
+      if (!imageFile && clipboardData.files && clipboardData.files.length > 0) {
+        for (let i = 0; i < clipboardData.files.length; i++) {
+          const f = clipboardData.files[i];
+          if (f.type.startsWith('image/') || /\.(png|jpe?g|webp|gif|bmp)$/i.test(f.name)) {
+            imageFile = f;
+            break;
+          }
+        }
+      }
+
+      if (imageFile) {
+        e.preventDefault();
+        loadPhoto(imageFile, 'Screenshot dari Clipboard (Ctrl+V)');
+      }
+    };
+
+    window.addEventListener('paste', handleWindowPaste);
+    return () => window.removeEventListener('paste', handleWindowPaste);
+  }, [isInline, isOpen, loadPhoto]);
+
+  const handlePasteFromClipboard = async (e: React.MouseEvent) => {
+    e.stopPropagation();
+    setPasteError(null);
+    try {
+      if (!navigator.clipboard || !navigator.clipboard.read) {
+        setPasteError('Browser tidak mendukung tombol paste. Tekan Ctrl+V langsung di keyboard.');
+        return;
+      }
+      const items = await navigator.clipboard.read();
+      for (const item of items) {
+        const imageType = item.types.find((t) => t.startsWith('image/'));
+        if (imageType) {
+          const blob = await item.getType(imageType);
+          const ext = imageType.split('/')[1] || 'png';
+          const file = new File([blob], `clipboard-${Date.now()}.${ext}`, { type: imageType });
+          loadPhoto(file, 'Screenshot dari Clipboard');
+          return;
+        }
+      }
+      setPasteError('Clipboard tidak berisi gambar. Copy screenshot dulu lalu tekan Ctrl+V.');
+    } catch {
+      setPasteError('Silakan tekan Ctrl+V langsung di keyboard untuk menempel screenshot.');
+    }
   };
 
   // Drag-and-pan on canvas
@@ -1418,15 +1510,28 @@ export default function TestimonialCardGenerator({
 
             {/* 2. Upload Screenshot */}
             <div className="space-y-2">
-              <label className="text-xs font-bold font-mono text-zinc-300 uppercase tracking-wider block">
-                2. Foto Screenshot Transaksi
-              </label>
+              <div className="flex items-center justify-between gap-2">
+                <label className="text-xs font-bold font-mono text-zinc-300 uppercase tracking-wider block">
+                  2. Foto Screenshot Transaksi
+                </label>
+                <button
+                  type="button"
+                  onClick={handlePasteFromClipboard}
+                  className="px-2.5 py-1 rounded-lg bg-[#1c202c] hover:bg-[#262c3d] text-blue-300 border border-[#2f3649] hover:border-blue-400/50 text-[11px] font-semibold flex items-center gap-1.5 transition-colors cursor-pointer"
+                  title="Tempel gambar langsung dari clipboard (atau tekan Ctrl+V di mana saja)"
+                >
+                  <ClipboardPaste className="w-3.5 h-3.5 text-blue-400" />
+                  <span>Paste Clipboard</span>
+                </button>
+              </div>
               <div
                 onClick={() => fileInputRef.current?.click()}
                 onDragOver={(e) => e.preventDefault()}
                 onDrop={(e) => {
                   e.preventDefault();
-                  if (e.dataTransfer.files?.[0]) loadPhoto(e.dataTransfer.files[0]);
+                  if (e.dataTransfer.files?.[0]) {
+                    loadPhoto(e.dataTransfer.files[0], `Drop: ${e.dataTransfer.files[0].name}`);
+                  }
                 }}
                 className="border-2 border-dashed border-[#2e3342] hover:border-[#3058ae] bg-[#14161f]/50 hover:bg-[#161924] rounded-xl p-4 text-center cursor-pointer transition-colors"
               >
@@ -1444,9 +1549,17 @@ export default function TestimonialCardGenerator({
                 <p className="text-[10px] text-zinc-500 mt-0.5">Bisa juga tekan CTRL + V untuk paste langsung</p>
               </div>
 
+              {pasteError && (
+                <div className="text-[11px] text-amber-300 bg-amber-500/10 border border-amber-500/25 px-2.5 py-1.5 rounded-lg">
+                  ⚠ {pasteError}
+                </div>
+              )}
+
               {photo && (
-                <div className="flex items-center justify-between text-[11px] text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-2.5 py-1.5 rounded-lg">
-                  <span>✓ Foto berhasil dimuat. Drag pada canvas untuk geser posisi.</span>
+                <div className="flex items-center justify-between gap-2 text-[11px] text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-2.5 py-1.5 rounded-lg">
+                  <span className="truncate">
+                    ✓ {photoSourceLabel ? `${photoSourceLabel} dimuat` : 'Foto berhasil dimuat'}. Drag pada canvas untuk geser.
+                  </span>
                 </div>
               )}
             </div>

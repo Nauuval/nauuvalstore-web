@@ -98,6 +98,11 @@ export default function Catalog({
         return true;
       })
       .sort((a, b) => {
+        // Selalu letakkan produk yang stoknya habis (<= 0) di urutan paling belakang
+        const aOut = a.stock <= 0;
+        const bOut = b.stock <= 0;
+        if (aOut !== bOut) return aOut ? 1 : -1;
+
         if (sortBy === 'default') {
           const aPromo = isActivePromoProduct(a);
           const bPromo = isActivePromoProduct(b);

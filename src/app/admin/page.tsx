@@ -533,24 +533,31 @@ export default function AdminPage() {
     return false;
   };
 
-  // Filtered list for products
+  // Filtered list for products (stok habis otomatis diletakkan di urutan paling belakang)
   const filteredProducts = useMemo(() => {
-    return products.filter((p) => {
-      if (selectedCategory === 'PROMO') {
-        if (!isActivePromoProduct(p)) return false;
-      } else if (selectedCategory !== 'ALL' && p.category !== selectedCategory) {
-        return false;
-      }
+    return products
+      .filter((p) => {
+        if (selectedCategory === 'PROMO') {
+          if (!isActivePromoProduct(p)) return false;
+        } else if (selectedCategory !== 'ALL' && p.category !== selectedCategory) {
+          return false;
+        }
 
-      if (searchQuery.trim()) {
-        const q = searchQuery.toLowerCase();
-        return (
-          p.name.toLowerCase().includes(q) ||
-          p.category.toLowerCase().includes(q)
-        );
-      }
-      return true;
-    });
+        if (searchQuery.trim()) {
+          const q = searchQuery.toLowerCase();
+          return (
+            p.name.toLowerCase().includes(q) ||
+            p.category.toLowerCase().includes(q)
+          );
+        }
+        return true;
+      })
+      .sort((a, b) => {
+        const aOut = a.stock <= 0;
+        const bOut = b.stock <= 0;
+        if (aOut !== bOut) return aOut ? 1 : -1;
+        return (a.sort_order ?? 0) - (b.sort_order ?? 0);
+      });
   }, [products, selectedCategory, searchQuery]);
 
   // Product counts by category

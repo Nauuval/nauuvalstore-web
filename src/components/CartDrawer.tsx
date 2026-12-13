@@ -12,8 +12,6 @@ import {
   Check,
   ArrowRight,
   ShieldCheck,
-  Loader2,
-  AlertCircle,
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { useCart } from '@/context/CartContext';
@@ -35,13 +33,11 @@ export default function CartDrawer({ settings }: CartDrawerProps) {
     clearCart,
     totalItems,
     totalPrice,
-    showToast,
   } = useCart();
 
   const [copied, setCopied] = useState(false);
-  const [orderId, setOrderId] = useState<string>('');
   const [isCheckingOut, setIsCheckingOut] = useState(false);
-  const [checkoutError, setCheckoutError] = useState<string | null>(null);
+  const [orderId, setOrderId] = useState<string>('');
   const { currency, formatPrice, detectedCountry } = useCurrency();
   const [paymentRegion, setPaymentRegion] = useState<'ID' | 'MY' | 'SG' | 'TH'>(
     detectedCountry === 'MY' || currency === 'MYR'
@@ -64,8 +60,7 @@ export default function CartDrawer({ settings }: CartDrawerProps) {
   useEffect(() => {
     const randomCode = Math.floor(100000 + Math.random() * 900000);
     setOrderId(`NVL-${randomCode}`);
-    setCheckoutError(null);
-  }, [cart.length, isCartOpen]);
+  }, [cart.length]);
 
   // Close on Escape key press
   useEffect(() => {
@@ -104,81 +99,10 @@ export default function CartDrawer({ settings }: CartDrawerProps) {
       ? `Estimasi: ± ${formatPrice(totalPrice, 'SGD')}`
       : undefined;
 
-  const hasStockIssue = cart.some(
-    (item) => item.product.stock <= 0 || item.quantity > item.product.stock
-  );
-
-  const handleCartCheckout = async () => {
-    if (isCheckingOut || cart.length === 0) return;
-    setCheckoutError(null);
-
-    const problemItem = cart.find(
-      (item) => item.product.stock <= 0 || item.quantity > item.product.stock
-    );
-    if (problemItem) {
-      setCheckoutError(
-        problemItem.product.stock <= 0
-          ? `Stok "${problemItem.product.name}" sudah habis. Hapus item tersebut untuk melanjutkan.`
-          : `Stok "${problemItem.product.name}" hanya tersisa ${problemItem.product.stock}.`
-      );
-      return;
-    }
-
-    const activeOrderId = orderId || `NVL-${Math.floor(100000 + Math.random() * 900000)}`;
-    const targetWaUrl = buildWhatsAppCartOrderUrl(settings.wa_number, cart, activeOrderId, {
-      paymentRegion: regionLabels[paymentRegion],
-      convertedTotalText,
-    });
-
-    // Open blank window synchronously to prevent browser popup blocking
-    const waWin = window.open('about:blank', '_blank');
-    if (waWin) {
-      try {
-        waWin.document.write(
-          '<!doctype html><html><head><title>Mengarahkan ke WhatsApp...</title></head><body style="background:#0d0e12;color:#e4e4e7;font-family:sans-serif;display:flex;align-items:center;justify-content:center;height:100vh;margin:0;"><div style="text-align:center;"><p style="font-size:15px;font-weight:700;margin-bottom:6px;">Mengonfirmasi stok keranjang &amp; membuka WhatsApp...</p><p style="font-size:12px;color:#9ca3af;">Mohon tunggu sebentar.</p></div></body></html>'
-        );
-      } catch {
-        // ignore cross-context write error
-      }
-    }
-
-    setIsCheckingOut(true);
-    try {
-      const result = await checkoutAndDeductStock(
-        cart.map((item) => ({
-          productId: item.product.id,
-          quantity: item.quantity,
-        })),
-        {
-          orderCode: activeOrderId,
-          paymentRegion,
-          source: 'CART',
-        }
-      );
-
-      if (!result.ok) {
-        if (waWin && !waWin.closed) waWin.close();
-        setCheckoutError(result.error || 'Stok salah satu produk di keranjang tidak mencukupi.');
-        return;
-      }
-
-      if (waWin && !waWin.closed) {
-        waWin.opener = null;
-        waWin.location.href = targetWaUrl;
-      } else {
-        window.location.href = targetWaUrl;
-      }
-
-      clearCart();
-      closeCart();
-      showToast(`✓ Checkout #${activeOrderId} diproses! Stok otomatis diperbarui.`);
-    } catch {
-      if (waWin && !waWin.closed) waWin.close();
-      setCheckoutError('Terjadi kesalahan saat memproses checkout. Silakan coba lagi.');
-    } finally {
-      setIsCheckingOut(false);
-    }
-  };
+  const checkoutUrl = buildWhatsAppCartOrderUrl(settings.wa_number, cart, orderId, {
+    paymentRegion: regionLabels[paymentRegion],
+    convertedTotalText,
+  });
 
   const handleCopyOrder = () => {
     const currentOrderId = orderId || `NVL-${Math.floor(100000 + Math.random() * 900000)}`;
@@ -301,37 +225,17 @@ export default function CartDrawer({ settings }: CartDrawerProps) {
               cart.map((item) => {
                 const subtotal = item.product.price * item.quantity;
                 const isOutOfStock = item.product.stock <= 0;
-                const isExceedingStock = !isOutOfStock && item.quantity > item.product.stock;
 
                 return (
                   <div
                     key={item.product.id}
-                    className={`p-3.5 rounded-xl bg-[#232428] border transition-all flex flex-col gap-2.5 ${
-                      isOutOfStock || isExceedingStock
-                        ? 'border-rose-500/60'
-                        : 'border-[#2e3036] hover:border-[#3058ae]/50'
-                    }`}
+                    className="p-3.5 rounded-xl bg-[#232428] border border-[#2e3036] hover:border-[#3058ae]/50 transition-all flex flex-col gap-2.5"
                   >
                     <div className="flex items-start justify-between gap-2">
                       <div>
-                        <div className="flex items-center gap-1.5 flex-wrap">
-                          <span className="text-[9px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-[#1c1c1f] border border-[#2e3036] text-[#60a5fa] font-mono">
-                            {item.product.category}
-                          </span>
-                          {isOutOfStock ? (
-                            <span className="text-[9px] font-bold uppercase px-2 py-0.5 rounded bg-rose-950/80 border border-rose-500/40 text-rose-300 font-mono">
-                              Stok Habis
-                            </span>
-                          ) : isExceedingStock ? (
-                            <span className="text-[9px] font-bold uppercase px-2 py-0.5 rounded bg-amber-950/80 border border-amber-500/40 text-amber-300 font-mono">
-                              Sisa Stok: {item.product.stock}
-                            </span>
-                          ) : (
-                            <span className="text-[9px] font-mono text-zinc-500">
-                              Stok: {item.product.stock}
-                            </span>
-                          )}
-                        </div>
+                        <span className="text-[9px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-[#1c1c1f] border border-[#2e3036] text-[#60a5fa] font-mono">
+                          {item.product.category}
+                        </span>
                         <h5 className="font-bold text-white text-xs sm:text-sm mt-1 leading-snug">
                           {item.product.name}
                         </h5>
@@ -490,36 +394,37 @@ export default function CartDrawer({ settings }: CartDrawerProps) {
                 </div>
               </div>
 
-              {/* Checkout Error Alert */}
-              {checkoutError && (
-                <div className="p-2.5 rounded-xl bg-rose-950/60 border border-rose-500/40 text-rose-200 text-[11px] flex items-start gap-2">
-                  <AlertCircle className="w-4 h-4 text-rose-400 shrink-0 mt-0.5" />
-                  <span>{checkoutError}</span>
-                </div>
-              )}
-
               {/* Checkout Action Buttons */}
               <div className="flex flex-col gap-2">
-                <button
-                  type="button"
-                  onClick={handleCartCheckout}
-                  disabled={isCheckingOut || hasStockIssue}
-                  className="w-full py-3 px-4 rounded-xl bg-[#3058ae] text-white hover:bg-[#2563eb] disabled:bg-zinc-800 disabled:text-zinc-500 disabled:shadow-none disabled:cursor-not-allowed font-bold font-tech text-xs sm:text-sm text-center flex items-center justify-center gap-2 shadow-[0_0_20px_rgba(48,88,174,0.35)] transition-all active:scale-[0.98] uppercase tracking-wider cursor-pointer"
+                <a
+                  href={checkoutUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={async (e) => {
+                    if (isCheckingOut || cart.length === 0) {
+                      e.preventDefault();
+                      return;
+                    }
+                    setIsCheckingOut(true);
+                    const itemsToDeduct = cart.map((item) => ({
+                      productId: item.product.id,
+                      quantity: item.quantity,
+                    }));
+                    try {
+                      await checkoutAndDeductStock(itemsToDeduct);
+                      clearCart();
+                    } finally {
+                      setIsCheckingOut(false);
+                      closeCart();
+                    }
+                  }}
+                  className={`w-full py-3 px-4 rounded-xl bg-[#3058ae] text-white hover:bg-[#2563eb] font-bold font-tech text-xs sm:text-sm text-center flex items-center justify-center gap-2 shadow-[0_0_20px_rgba(48,88,174,0.35)] transition-all active:scale-[0.98] uppercase tracking-wider cursor-pointer ${
+                    isCheckingOut ? 'opacity-60 pointer-events-none' : ''
+                  }`}
                 >
-                  {isCheckingOut ? (
-                    <>
-                      <Loader2 className="w-4 h-4 animate-spin text-white" />
-                      <span>Memperbarui Stok...</span>
-                    </>
-                  ) : hasStockIssue ? (
-                    <span>Periksa Stok Item Keranjang</span>
-                  ) : (
-                    <>
-                      <MessageCircle className="w-4 h-4 text-white" />
-                      <span>Kirim Pesanan ke WhatsApp</span>
-                    </>
-                  )}
-                </button>
+                  <MessageCircle className="w-4 h-4 text-white" />
+                  <span>{isCheckingOut ? 'Memproses Stok...' : 'Kirim Pesanan ke WhatsApp'}</span>
+                </a>
 
                 <div className="flex items-center gap-2">
                   <button

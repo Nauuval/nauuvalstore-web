@@ -42,17 +42,9 @@ import {
   SlidersHorizontal,
   ExternalLink,
   MessageSquare,
-  RotateCcw,
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
-import {
-  Product,
-  ProductCategory,
-  StoreSettings,
-  VisitorAnalytics,
-  TransactionProof,
-  CheckoutStockLog,
-} from '@/types';
+import { Product, ProductCategory, StoreSettings, VisitorAnalytics, TransactionProof } from '@/types';
 import { compressImageFile } from '@/lib/image-utils';
 import {
   getProducts,
@@ -65,9 +57,6 @@ import {
   saveTransactionProof,
   deleteTransactionProof,
   subscribeToProducts,
-  getCheckoutStockLogs,
-  subscribeToCheckoutLogs,
-  restoreCheckoutStock,
   formatRupiah,
   formatReviewDate,
 } from '@/lib/store-service';
@@ -126,13 +115,11 @@ export default function AdminPage() {
   const [trxImageError, setTrxImageError] = useState<string | null>(null);
   const trxFileInputRef = useRef<HTMLInputElement>(null);
 
-  // Stock edit & auto-checkout log state
+  // Stock edit state
   const [stockInputs, setStockInputs] = useState<Record<string, number>>({});
   const [savingStockId, setSavingStockId] = useState<string | null>(null);
-  const [checkoutLogs, setCheckoutLogs] = useState<CheckoutStockLog[]>([]);
-  const [restoringLogId, setRestoringLogId] = useState<string | null>(null);
-  const [showCheckoutLogs, setShowCheckoutLogs] = useState<boolean>(true);
-  const productsRef = useRef<Product[]>([]);
+  const savingStockIdRef = useRef<string | null>(null);
+  savingStockIdRef.current = savingStockId;
   const [notification, setNotification] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
 
   // Schema Modal
@@ -164,24 +151,20 @@ export default function AdminPage() {
   const loadData = async () => {
     setLoading(true);
     try {
-      const [prodList, storeConfig, analyticsData, proofList, stockLogList] = await Promise.all([
+      const [prodList, storeConfig, analyticsData, proofList] = await Promise.all([
         getProducts(),
         getStoreSettings(),
         getVisitorAnalytics(),
         getTransactionProofs(),
-        getCheckoutStockLogs(),
       ]);
-      const nextProducts = prodList || [];
-      setProducts(nextProducts);
-      productsRef.current = nextProducts;
+      setProducts(prodList || []);
       if (storeConfig) setSettings(storeConfig);
       if (analyticsData) setAnalytics(analyticsData);
       if (proofList) setTransactions(proofList);
-      if (stockLogList) setCheckoutLogs(stockLogList);
 
       // Initialize stock inputs
       const initialStockMap: Record<string, number> = {};
-      nextProducts.forEach((p) => {
+      (prodList || []).forEach((p) => {
         initialStockMap[p.id] = p.stock;
       });
       setStockInputs(initialStockMap);
@@ -196,34 +179,23 @@ export default function AdminPage() {
     if (!isAuthenticated) return;
     loadData();
 
-    // Realtime sync for products (auto-updates stock when a buyer checks out from the web)
-    const unsubProducts = subscribeToProducts((updatedProducts) => {
+    // Realtime sync stok & katalog (termasuk saat ada pembeli checkout dari web)
+    const unsubscribe = subscribeToProducts((updatedProducts) => {
       if (!updatedProducts) return;
-      const prevMap = new Map(productsRef.current.map((p) => [p.id, p.stock]));
-      productsRef.current = updatedProducts;
       setProducts(updatedProducts);
-
-      // Sync stockInputs for items not currently being manually edited by admin
-      setStockInputs((prevInputs) => {
-        const nextInputs = { ...prevInputs };
+      setStockInputs((prev) => {
+        const next = { ...prev };
         updatedProducts.forEach((p) => {
-          const prevStock = prevMap.get(p.id);
-          const currentInput = prevInputs[p.id];
-          if (currentInput === undefined || currentInput === prevStock) {
-            nextInputs[p.id] = p.stock;
+          if (savingStockIdRef.current !== p.id) {
+            next[p.id] = p.stock;
           }
         });
-        return nextInputs;
+        return next;
       });
     });
 
-    const unsubLogs = subscribeToCheckoutLogs((updatedLogs) => {
-      if (updatedLogs) setCheckoutLogs(updatedLogs);
-    });
-
     return () => {
-      unsubProducts();
-      unsubLogs();
+      unsubscribe();
     };
   }, [isAuthenticated]);
 
@@ -282,11 +254,9 @@ export default function AdminPage() {
     try {
       const ok = await updateProductStock(id, newStock);
       if (ok) {
-        setProducts((prev) => {
-          const next = prev.map((p) => (p.id === id ? { ...p, stock: newStock } : p));
-          productsRef.current = next;
-          return next;
-        });
+        setProducts((prev) =>
+          prev.map((p) => (p.id === id ? { ...p, stock: newStock } : p))
+        );
         showNotify('success', 'Stok berhasil diperbarui secara realtime!');
       } else {
         showNotify('error', 'Gagal update stok.');
@@ -295,29 +265,6 @@ export default function AdminPage() {
       showNotify('error', 'Terjadi kesalahan.');
     } finally {
       setSavingStockId(null);
-    }
-  };
-
-  // Restore stock if a customer canceled after checking out on web
-  const handleRestoreCheckoutStock = async (log: CheckoutStockLog) => {
-    if (log.status === 'RESTORED') return;
-    if (!confirm(`Kembalikan +${log.quantity} stok untuk "${log.product_name}" (Order #${log.order_code})?`)) {
-      return;
-    }
-    setRestoringLogId(log.id);
-    try {
-      const ok = await restoreCheckoutStock(log);
-      if (ok) {
-        const freshLogs = await getCheckoutStockLogs();
-        setCheckoutLogs(freshLogs);
-        showNotify('success', `Stok "${log.product_name}" (+${log.quantity}) berhasil dikembalikan!`);
-      } else {
-        showNotify('error', 'Gagal mengembalikan stok.');
-      }
-    } catch {
-      showNotify('error', 'Terjadi kesalahan saat mengembalikan stok.');
-    } finally {
-      setRestoringLogId(null);
     }
   };
 
@@ -363,12 +310,12 @@ export default function AdminPage() {
       if (ok) {
         setProducts((prev) => {
           const idx = prev.findIndex((p) => p.id === prodToSave.id);
-          const next =
-            idx >= 0
-              ? prev.map((p, i) => (i === idx ? prodToSave : p))
-              : [prodToSave, ...prev];
-          productsRef.current = next;
-          return next;
+          if (idx >= 0) {
+            const next = [...prev];
+            next[idx] = prodToSave;
+            return next;
+          }
+          return [prodToSave, ...prev];
         });
         setStockInputs((prev) => ({ ...prev, [prodToSave.id]: prodToSave.stock }));
         setIsProductModalOpen(false);
@@ -387,11 +334,7 @@ export default function AdminPage() {
     if (confirm('Hapus produk ini dari katalog?')) {
       const ok = await deleteProduct(id);
       if (ok) {
-        setProducts((prev) => {
-          const next = prev.filter((p) => p.id !== id);
-          productsRef.current = next;
-          return next;
-        });
+        setProducts((prev) => prev.filter((p) => p.id !== id));
         showNotify('success', 'Produk berhasil dihapus.');
       } else {
         showNotify('error', 'Gagal menghapus produk.');
@@ -1489,17 +1432,11 @@ export default function AdminPage() {
             <div className="space-y-5">
               <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
                 <div>
-                  <div className="flex flex-wrap items-center gap-2.5">
-                    <h2 className="text-xl font-bold text-white uppercase font-mono">
-                      Manajemen Stok Realtime
-                    </h2>
-                    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 text-[10px] font-mono font-bold">
-                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-                      Auto-Update Checkout Web Aktif
-                    </span>
-                  </div>
+                  <h2 className="text-xl font-bold text-white uppercase font-mono">
+                    Manajemen Stok Realtime
+                  </h2>
                   <p className="text-xs text-zinc-400 mt-0.5">
-                    Stok berkurang otomatis saat pembeli checkout langsung dari web. Anda juga bisa ubah manual dengan + / - dan simpan.
+                    Ubah jumlah stok dengan tombol + / - dan simpan. Indikator di halaman publik langsung tersinkron seketika.
                   </p>
                 </div>
 
@@ -1518,98 +1455,18 @@ export default function AdminPage() {
                   <select
                     value={selectedCategory}
                     onChange={(e) => setSelectedCategory(e.target.value as any)}
-                    className="px-3 py-2 rounded-xl bg-[#232428] border border-[#2e3036] text-xs text-white font-semibold focus:outline-none focus:border-[#3058ae] cursor-pointer"
+                    className="px-3 py-2 rounded-xl bg-[#232428] border border-[#2e3036] text-xs text-white font-semibold focus:outline-none"
                   >
-                    <option value="ALL">Semua Kategori ({categoryCounts.ALL ?? 0})</option>
-                    <option value="PROMO">Produk Promo ({categoryCounts.PROMO ?? 0})</option>
+                    <option value="ALL">Semua Kategori</option>
+                    <option value="PROMO">Produk Promo</option>
                     {CATEGORIES.map((cat) => (
                       <option key={cat} value={cat}>
-                        {cat} ({categoryCounts[cat] ?? 0})
+                        {cat}
                       </option>
                     ))}
                   </select>
                 </div>
               </div>
-
-              {/* Recent Auto-Checkout Stock Log (with 1-Click Restock if buyer cancels) */}
-              {checkoutLogs.length > 0 && (
-                <div className="bg-[#232428] border border-[#2e3036] rounded-2xl overflow-hidden">
-                  <button
-                    type="button"
-                    onClick={() => setShowCheckoutLogs((prev) => !prev)}
-                    className="w-full px-4 py-3 flex items-center justify-between text-left bg-[#1c1c21]/70 hover:bg-[#1c1c21] transition-colors cursor-pointer"
-                  >
-                    <div className="flex items-center gap-2">
-                      <Zap className="w-3.5 h-3.5 text-emerald-400" />
-                      <span className="text-xs font-bold font-mono uppercase text-white">
-                        Riwayat Pengurangan Stok Otomatis (Checkout Web)
-                      </span>
-                      <span className="px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 text-[10px] font-mono font-bold">
-                        {checkoutLogs.filter((l) => l.status === 'DEDUCTED').length} aktif
-                      </span>
-                    </div>
-                    <span className="text-[11px] font-mono text-zinc-400">
-                      {showCheckoutLogs ? 'Sembunyikan' : 'Tampilkan'}
-                    </span>
-                  </button>
-
-                  {showCheckoutLogs && (
-                    <div className="divide-y divide-[#2e3036] max-h-60 overflow-y-auto">
-                      {checkoutLogs.slice(0, 10).map((log) => {
-                        const isRestored = log.status === 'RESTORED';
-                        const isRestoring = restoringLogId === log.id;
-                        return (
-                          <div
-                            key={log.id}
-                            className="px-4 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs hover:bg-[#1c1c21]/40"
-                          >
-                            <div className="flex flex-wrap items-center gap-2 min-w-0">
-                              <span className="px-2 py-0.5 rounded bg-[#1c1c21] border border-[#2e3036] text-[#60a5fa] font-mono text-[10px] font-bold">
-                                #{log.order_code}
-                              </span>
-                              <span className="font-semibold text-white truncate">
-                                {log.product_name}
-                              </span>
-                              <span className="font-mono text-[11px] text-amber-300 font-bold">
-                                -{log.quantity}x
-                              </span>
-                              <span className="font-mono text-[11px] text-zinc-400">
-                                ({log.stock_before} → {log.stock_after})
-                              </span>
-                              <span className="text-[10px] font-mono text-zinc-500">
-                                • {log.source === 'CART' ? 'Keranjang' : 'Beli Langsung'} •{' '}
-                                {new Date(log.created_at).toLocaleTimeString('id-ID', {
-                                  hour: '2-digit',
-                                  minute: '2-digit',
-                                })}
-                              </span>
-                            </div>
-
-                            <div className="flex items-center gap-2 shrink-0">
-                              {isRestored ? (
-                                <span className="px-2.5 py-1 rounded-lg bg-zinc-800/80 text-zinc-400 text-[10px] font-mono font-bold">
-                                  ✓ Stok Dikembalikan
-                                </span>
-                              ) : (
-                                <button
-                                  type="button"
-                                  disabled={isRestoring}
-                                  onClick={() => handleRestoreCheckoutStock(log)}
-                                  className="px-2.5 py-1 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/30 text-amber-300 text-[11px] font-bold flex items-center gap-1 transition-colors cursor-pointer disabled:opacity-50"
-                                  title="Klik jika pembeli batal transfer di WhatsApp"
-                                >
-                                  <RotateCcw className={`w-3 h-3 ${isRestoring ? 'animate-spin' : ''}`} />
-                                  <span>{isRestoring ? 'Memproses...' : 'Kembalikan Stok'}</span>
-                                </button>
-                              )}
-                            </div>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  )}
-                </div>
-              )}
 
               {/* Stock Items Container */}
               <div className="bg-[#232428] border border-[#2e3036] rounded-2xl overflow-hidden shadow-sm">
@@ -1626,98 +1483,78 @@ export default function AdminPage() {
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-[#2e3036]">
-                      {filteredProducts.length === 0 ? (
-                        <tr>
-                          <td colSpan={6} className="py-10 px-4 text-center text-zinc-400">
-                            <p className="text-xs font-semibold text-zinc-300">
-                              Tidak ada layanan yang cocok dengan filter saat ini.
-                            </p>
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setSelectedCategory('ALL');
-                                setSearchQuery('');
-                              }}
-                              className="mt-2.5 px-3 py-1.5 rounded-lg bg-[#1c1c21] border border-[#2e3036] hover:border-[#3058ae] text-xs font-bold text-[#60a5fa] cursor-pointer"
-                            >
-                              Reset Filter
-                            </button>
-                          </td>
-                        </tr>
-                      ) : (
-                        filteredProducts.map((p) => {
-                          const currentVal = stockInputs[p.id] ?? p.stock;
-                          const isSaving = savingStockId === p.id;
-                          const hasChanged = currentVal !== p.stock;
+                      {filteredProducts.map((p) => {
+                        const currentVal = stockInputs[p.id] ?? p.stock;
+                        const isSaving = savingStockId === p.id;
+                        const hasChanged = currentVal !== p.stock;
 
-                          return (
-                            <tr key={p.id} className="hover:bg-[#0e1611]/60 transition-colors">
-                              <td className="py-3.5 px-4 font-semibold text-white">
-                                <div className="flex items-center gap-2">
-                                  {p.is_discount && (
-                                    <Zap className="w-3.5 h-3.5 text-[#60a5fa] fill-[#3058ae] shrink-0" />
-                                  )}
-                                  <span>{p.name}</span>
-                                </div>
-                              </td>
-                              <td className="py-3.5 px-4">
-                                <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-[#1c1c21] border border-[#2e3036] text-zinc-300 font-mono">
-                                  {p.category}
-                                </span>
-                              </td>
-                              <td className="py-3.5 px-4 font-mono font-bold text-white">
-                                {formatRupiah(p.price)}
-                              </td>
-                              <td className="py-3.5 px-4 text-center">
-                                <span
-                                  className={`px-2 py-0.5 rounded text-[10px] font-bold font-mono ${
-                                    p.stock > 0
-                                      ? 'bg-[#1c1c1f] text-[#60a5fa] border border-[#2e3036]'
-                                      : 'bg-zinc-900 text-zinc-500 border border-zinc-800'
-                                  }`}
-                                >
-                                  {p.stock > 0 ? `Ready: ${p.stock}` : 'Habis'}
-                                </span>
-                              </td>
-                              <td className="py-3.5 px-4 text-center">
-                                <div className="inline-flex items-center gap-2 bg-[#1c1c21] border border-[#2e3036] rounded-xl p-1">
-                                  <button
-                                    type="button"
-                                    onClick={() => handleStockChange(p.id, -1)}
-                                    className="w-7 h-7 rounded-lg bg-[#232428] hover:bg-[#2e3036] text-zinc-300 hover:text-white flex items-center justify-center font-bold text-sm transition-colors"
-                                  >
-                                    -
-                                  </button>
-                                  <span className="w-8 text-center font-mono font-bold text-white text-xs">
-                                    {currentVal}
-                                  </span>
-                                  <button
-                                    type="button"
-                                    onClick={() => handleStockChange(p.id, 1)}
-                                    className="w-7 h-7 rounded-lg bg-[#232428] hover:bg-[#2e3036] text-zinc-300 hover:text-white flex items-center justify-center font-bold text-sm transition-colors"
-                                  >
-                                    +
-                                  </button>
-                                </div>
-                              </td>
-                              <td className="py-3.5 px-4 text-right">
+                        return (
+                          <tr key={p.id} className="hover:bg-[#0e1611]/60 transition-colors">
+                            <td className="py-3.5 px-4 font-semibold text-white">
+                              <div className="flex items-center gap-2">
+                                {p.is_discount && (
+                                  <Zap className="w-3.5 h-3.5 text-[#60a5fa] fill-[#3058ae] shrink-0" />
+                                )}
+                                <span>{p.name}</span>
+                              </div>
+                            </td>
+                            <td className="py-3.5 px-4">
+                              <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-[#1c1c21] border border-[#2e3036] text-zinc-300 font-mono">
+                                {p.category}
+                              </span>
+                            </td>
+                            <td className="py-3.5 px-4 font-mono font-bold text-white">
+                              {formatRupiah(p.price)}
+                            </td>
+                            <td className="py-3.5 px-4 text-center">
+                              <span
+                                className={`px-2 py-0.5 rounded text-[10px] font-bold font-mono ${
+                                  p.stock > 0
+                                    ? 'bg-[#1c1c1f] text-[#60a5fa] border border-[#2e3036]'
+                                    : 'bg-zinc-900 text-zinc-500 border border-zinc-800'
+                                }`}
+                              >
+                                {p.stock > 0 ? `Ready: ${p.stock}` : 'Habis'}
+                              </span>
+                            </td>
+                            <td className="py-3.5 px-4 text-center">
+                              <div className="inline-flex items-center gap-2 bg-[#1c1c21] border border-[#2e3036] rounded-xl p-1">
                                 <button
                                   type="button"
-                                  onClick={() => handleSaveStock(p.id)}
-                                  disabled={isSaving || !hasChanged}
-                                  className={`px-3 py-1.5 rounded-xl font-bold text-xs transition-all ${
-                                    hasChanged
-                                      ? 'bg-[#3058ae] text-white hover:bg-[#2563eb] shadow-sm'
-                                      : 'bg-[#1c1c21] text-zinc-600 border border-[#2e3036] cursor-not-allowed'
-                                  }`}
+                                  onClick={() => handleStockChange(p.id, -1)}
+                                  className="w-7 h-7 rounded-lg bg-[#232428] hover:bg-[#2e3036] text-zinc-300 hover:text-white flex items-center justify-center font-bold text-sm transition-colors"
                                 >
-                                  {isSaving ? 'Menyimpan...' : 'Simpan'}
+                                  -
                                 </button>
-                              </td>
-                            </tr>
-                          );
-                        })
-                      )}
+                                <span className="w-8 text-center font-mono font-bold text-white text-xs">
+                                  {currentVal}
+                                </span>
+                                <button
+                                  type="button"
+                                  onClick={() => handleStockChange(p.id, 1)}
+                                  className="w-7 h-7 rounded-lg bg-[#232428] hover:bg-[#2e3036] text-zinc-300 hover:text-white flex items-center justify-center font-bold text-sm transition-colors"
+                                >
+                                  +
+                                </button>
+                              </div>
+                            </td>
+                            <td className="py-3.5 px-4 text-right">
+                              <button
+                                type="button"
+                                onClick={() => handleSaveStock(p.id)}
+                                disabled={isSaving || !hasChanged}
+                                className={`px-3 py-1.5 rounded-xl font-bold text-xs transition-all ${
+                                  hasChanged
+                                    ? 'bg-[#3058ae] text-white hover:bg-[#2563eb] shadow-sm'
+                                    : 'bg-[#1c1c21] text-zinc-600 border border-[#2e3036] cursor-not-allowed'
+                                }`}
+                              >
+                                {isSaving ? 'Menyimpan...' : 'Simpan'}
+                              </button>
+                            </td>
+                          </tr>
+                        );
+                      })}
                     </tbody>
                   </table>
                 </div>
@@ -1730,13 +1567,13 @@ export default function AdminPage() {
           {/* ============================================================== */}
           {activeTab === 'products' && (
             <div className="space-y-5">
-              <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+              <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
                 <div>
                   <h2 className="text-xl font-bold text-white uppercase font-mono">
-                    Katalog Produk &amp; Promo ({filteredProducts.length})
+                    Katalog Produk &amp; Promo
                   </h2>
                   <p className="text-xs text-zinc-400 mt-0.5">
-                    Tambah layanan baru, atur harga diskon, atau filter berdasarkan kategori.
+                    Tambah layanan baru, atur harga diskon, atau nonaktifkan produk sementara.
                   </p>
                 </div>
 
@@ -1748,14 +1585,14 @@ export default function AdminPage() {
                       value={searchQuery}
                       onChange={(e) => setSearchQuery(e.target.value)}
                       placeholder="Cari layanan..."
-                      className="pl-8 pr-3 py-2 rounded-xl bg-[#232428] border border-[#2e3036] text-xs text-white focus:outline-none focus:border-[#3058ae] w-44 sm:w-56"
+                      className="pl-8 pr-3 py-2 rounded-xl bg-[#232428] border border-[#2e3036] text-xs text-white focus:outline-none focus:border-[#3058ae] w-48 sm:w-60"
                     />
                   </div>
 
                   <select
                     value={selectedCategory}
-                    onChange={(e) => setSelectedCategory(e.target.value as any)}
-                    className="px-3 py-2 rounded-xl bg-[#232428] border border-[#2e3036] text-xs text-white font-semibold focus:outline-none focus:border-[#3058ae] cursor-pointer"
+                    onChange={(e) => setSelectedCategory(e.target.value as 'ALL' | 'PROMO' | ProductCategory)}
+                    className="px-3 py-2 rounded-xl bg-[#232428] border border-[#2e3036] text-xs text-white font-semibold focus:outline-none cursor-pointer"
                   >
                     <option value="ALL">Semua Kategori ({categoryCounts.ALL ?? 0})</option>
                     <option value="PROMO">Produk Promo ({categoryCounts.PROMO ?? 0})</option>
@@ -1778,10 +1615,9 @@ export default function AdminPage() {
 
               {/* Products Grid */}
               {filteredProducts.length === 0 ? (
-                <div className="bg-[#232428] border border-[#2e3036] rounded-2xl p-10 text-center">
-                  <p className="text-sm font-bold text-white">Tidak ada produk ditemukan</p>
-                  <p className="text-xs text-zinc-400 mt-1">
-                    Coba ubah pilihan kategori di dropdown atau hapus kata kunci pencarian.
+                <div className="bg-[#232428] border border-[#2e3036] rounded-2xl p-8 text-center">
+                  <p className="text-sm font-semibold text-zinc-300">
+                    Tidak ada layanan yang sesuai dengan filter saat ini.
                   </p>
                   <button
                     type="button"
@@ -1789,7 +1625,7 @@ export default function AdminPage() {
                       setSelectedCategory('ALL');
                       setSearchQuery('');
                     }}
-                    className="mt-4 px-4 py-2 rounded-xl bg-[#1c1c21] border border-[#2e3036] hover:border-[#3058ae] text-xs font-bold text-[#60a5fa] cursor-pointer"
+                    className="mt-3 px-4 py-1.5 rounded-lg bg-[#1c1c21] border border-[#2e3036] hover:border-[#3058ae] text-xs text-[#60a5fa] font-semibold cursor-pointer"
                   >
                     Reset Filter
                   </button>
@@ -1831,7 +1667,7 @@ export default function AdminPage() {
                         <span className="text-xs font-mono text-zinc-400">
                           Stok:{' '}
                           <strong className={p.stock > 0 ? 'text-white' : 'text-rose-400'}>
-                            {p.stock > 0 ? p.stock : 'Habis (0)'}
+                            {p.stock > 0 ? p.stock : '0 (Habis)'}
                           </strong>
                         </span>
                         <div className="flex items-center gap-1.5">

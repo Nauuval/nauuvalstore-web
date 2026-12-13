@@ -174,10 +174,10 @@ export default function OrderModal({ product, settings, isOpen, onClose }: Order
               className={`px-2 py-0.5 rounded text-[10px] font-bold shrink-0 border font-mono ${
                 product.stock > 0
                   ? 'bg-[#1c1c1f] text-[#60a5fa] border-[#2e3036]'
-                  : 'bg-zinc-900 text-zinc-500 border-zinc-800'
+                  : 'bg-rose-500/20 text-rose-300 border-rose-500/50 uppercase'
               }`}
             >
-              {product.stock > 0 ? `Stok: ${product.stock}` : 'Habis'}
+              {product.stock > 0 ? `Stok: ${product.stock}` : 'Stok Habis'}
             </span>
           </div>
 

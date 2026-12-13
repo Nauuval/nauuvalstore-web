@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { MessageCircle, Flame, ArrowRight, ShoppingCart } from 'lucide-react';
+import { Flame, ArrowRight, ShoppingCart, Ban } from 'lucide-react';
 import { motion } from 'motion/react';
 import { Product } from '@/types';
 import { formatRupiah } from '@/lib/store-service';
@@ -35,10 +35,18 @@ export default function ProductCard({ product, onOrder }: ProductCardProps) {
 
   return (
     <motion.div
-      whileHover={{ y: -6, scale: 1.015, transition: { type: 'spring', stiffness: 350, damping: 22 } }}
-      whileTap={{ scale: 0.985 }}
-      className={`metallic-card rounded-xl sm:rounded-2xl p-3 sm:p-5 flex flex-col justify-between group relative transition-colors duration-300 overflow-hidden hover:shadow-[0_12px_35px_-5px_rgba(48,88,174,0.3)] ${
-        isPromo ? 'promo-lime-border shadow-[0_0_20px_rgba(48,88,174,0.35)]' : ''
+      whileHover={
+        isOutOfStock
+          ? undefined
+          : { y: -6, scale: 1.015, transition: { type: 'spring', stiffness: 350, damping: 22 } }
+      }
+      whileTap={isOutOfStock ? undefined : { scale: 0.985 }}
+      className={`metallic-card rounded-xl sm:rounded-2xl p-3 sm:p-5 flex flex-col justify-between group relative transition-colors duration-300 overflow-hidden ${
+        isOutOfStock
+          ? 'border-rose-500/40 bg-rose-950/[0.08] opacity-90'
+          : isPromo
+          ? 'promo-lime-border shadow-[0_0_20px_rgba(48,88,174,0.35)] hover:shadow-[0_12px_35px_-5px_rgba(48,88,174,0.3)]'
+          : 'hover:shadow-[0_12px_35px_-5px_rgba(48,88,174,0.3)]'
       }`}
     >
       <div>
@@ -50,7 +58,7 @@ export default function ProductCard({ product, onOrder }: ProductCardProps) {
 
           <div className="flex items-center gap-1 sm:gap-1.5 flex-wrap justify-end">
             {/* Eye-Catching Royal Blue Promo Badge */}
-            {isPromo && (
+            {isPromo && !isOutOfStock && (
               <span className="promo-lime-badge px-1.5 sm:px-2.5 py-0.5 rounded text-[8px] sm:text-[11px] font-tech font-bold uppercase tracking-wide flex items-center gap-0.5 sm:gap-1">
                 <Flame className="w-2.5 h-2.5 sm:w-3.5 sm:h-3.5 fill-white text-white shrink-0" />
                 <span>{discountPercent ? `-${discountPercent}%` : 'PROMO'}</span>
@@ -61,7 +69,7 @@ export default function ProductCard({ product, onOrder }: ProductCardProps) {
             <span
               className={`px-1.5 sm:px-2.5 py-0.5 sm:py-1 rounded text-[8px] sm:text-[10px] font-bold border font-mono flex items-center gap-1 sm:gap-1.5 ${
                 isOutOfStock
-                  ? 'bg-zinc-950 text-zinc-500 border-zinc-800'
+                  ? 'bg-rose-500/20 text-rose-300 border-rose-500/60 shadow-[0_0_12px_rgba(244,63,94,0.28)] uppercase tracking-wide'
                   : isLowStock
                   ? 'bg-amber-950/80 text-amber-300 border-amber-600/70'
                   : 'bg-[#1c1c1f] text-[#60a5fa] border-[#2e3036]'
@@ -82,12 +90,12 @@ export default function ProductCard({ product, onOrder }: ProductCardProps) {
                   />
                 </span>
               ) : (
-                <span className="w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full bg-zinc-600 shrink-0" />
+                <span className="w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full bg-rose-500 shrink-0 shadow-[0_0_6px_rgba(244,63,94,0.9)]" />
               )}
 
               <span>
                 {isOutOfStock
-                  ? 'Habis'
+                  ? 'STOK HABIS'
                   : isLowStock
                   ? `Sisa ${product.stock}`
                   : `Stok: ${product.stock}`}
@@ -97,7 +105,11 @@ export default function ProductCard({ product, onOrder }: ProductCardProps) {
         </div>
 
         {/* Product Title */}
-        <h4 className="font-bold text-white text-xs sm:text-base group-hover:text-blue-400 transition-colors leading-snug line-clamp-2 min-h-[2rem] sm:min-h-[2.5rem]">
+        <h4
+          className={`font-bold text-xs sm:text-base transition-colors leading-snug line-clamp-2 min-h-[2rem] sm:min-h-[2.5rem] ${
+            isOutOfStock ? 'text-zinc-300' : 'text-white group-hover:text-blue-400'
+          }`}
+        >
           {product.name}
         </h4>
       </div>
@@ -105,7 +117,7 @@ export default function ProductCard({ product, onOrder }: ProductCardProps) {
       {/* Price & Action Section */}
       <div className="mt-3 sm:mt-5 pt-2.5 sm:pt-4 border-t border-[#2e3036] flex flex-col gap-2 sm:gap-3">
         <div>
-          {isPromo && product.original_price && (
+          {isPromo && !isOutOfStock && product.original_price && (
             <div className="flex items-center gap-1 sm:gap-1.5 text-[9px] sm:text-xs text-zinc-500 font-mono mb-0.5">
               <span className="line-through">{formatPrice(product.original_price)}</span>
               {savingsAmount > 0 && (
@@ -122,7 +134,11 @@ export default function ProductCard({ product, onOrder }: ProductCardProps) {
               <div className="flex items-baseline gap-1.5 flex-wrap">
                 <span
                   className={`text-base sm:text-2xl font-bold font-price tracking-tight ${
-                    isPromo ? 'text-[#60a5fa] drop-shadow-[0_0_10px_rgba(48,88,174,0.45)]' : 'text-white'
+                    isOutOfStock
+                      ? 'text-zinc-400 line-through decoration-rose-500/70'
+                      : isPromo
+                      ? 'text-[#60a5fa] drop-shadow-[0_0_10px_rgba(48,88,174,0.45)]'
+                      : 'text-white'
                   }`}
                 >
                   {dual.main}
@@ -135,43 +151,49 @@ export default function ProductCard({ product, onOrder }: ProductCardProps) {
           })()}
         </div>
 
-        {/* Action Buttons: Dual Action Grid (Add to Cart + Direct Buy) */}
-        <div className="grid grid-cols-2 gap-1.5 sm:gap-2">
-          <motion.button
-            whileHover={{ scale: 1.02 }}
-            whileTap={{ scale: 0.95 }}
-            onClick={() => promptAddToCart(product)}
-            disabled={isOutOfStock}
-            type="button"
-            className="py-2 sm:py-2.5 px-1 sm:px-2 min-h-[38px] sm:min-h-[42px] rounded-lg sm:rounded-xl border border-[#2e3036] bg-[#232428] hover:bg-[#2e3036] hover:border-[#3058ae]/60 text-zinc-200 hover:text-white font-tech text-[10px] sm:text-xs font-bold flex items-center justify-center gap-1 transition-colors disabled:opacity-35 disabled:pointer-events-none cursor-pointer"
-            title="Tentukan jumlah & tambah ke keranjang"
-            aria-label={`Tambah ${product.name} ke keranjang pesanan`}
+        {/* Action Buttons: Clear Red Out-of-Stock Banner OR Dual Action Grid */}
+        {isOutOfStock ? (
+          <div
+            className="w-full py-2 sm:py-2.5 px-3 min-h-[38px] sm:min-h-[42px] rounded-lg sm:rounded-xl bg-rose-500/15 border border-rose-500/50 text-rose-300 font-bold text-[10px] sm:text-xs flex items-center justify-center gap-1.5 font-tech tracking-wider uppercase select-none cursor-not-allowed shadow-[0_0_14px_rgba(244,63,94,0.16)]"
+            aria-label={`${product.name} stok habis`}
           >
-            <ShoppingCart className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-[#60a5fa] shrink-0" aria-hidden="true" />
-            <span className="truncate hidden xs:inline">+ Keranjang</span>
-            <span className="truncate xs:hidden">+ Cart</span>
-          </motion.button>
+            <Ban className="w-3.5 h-3.5 text-rose-400 shrink-0" aria-hidden="true" />
+            <span>Stok Habis</span>
+          </div>
+        ) : (
+          <div className="grid grid-cols-2 gap-1.5 sm:gap-2">
+            <motion.button
+              whileHover={{ scale: 1.02 }}
+              whileTap={{ scale: 0.95 }}
+              onClick={() => promptAddToCart(product)}
+              type="button"
+              className="py-2 sm:py-2.5 px-1 sm:px-2 min-h-[38px] sm:min-h-[42px] rounded-lg sm:rounded-xl border border-[#2e3036] bg-[#232428] hover:bg-[#2e3036] hover:border-[#3058ae]/60 text-zinc-200 hover:text-white font-tech text-[10px] sm:text-xs font-bold flex items-center justify-center gap-1 transition-colors cursor-pointer"
+              title="Tentukan jumlah & tambah ke keranjang"
+              aria-label={`Tambah ${product.name} ke keranjang pesanan`}
+            >
+              <ShoppingCart className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-[#60a5fa] shrink-0" aria-hidden="true" />
+              <span className="truncate hidden xs:inline">+ Keranjang</span>
+              <span className="truncate xs:hidden">+ Cart</span>
+            </motion.button>
 
-          <motion.button
-            whileHover={{ scale: 1.02 }}
-            whileTap={{ scale: 0.95 }}
-            onClick={() => onOrder(product)}
-            disabled={isOutOfStock}
-            type="button"
-            className={`py-2 sm:py-2.5 px-1.5 sm:px-2.5 min-h-[38px] sm:min-h-[42px] rounded-lg sm:rounded-xl font-bold text-[10px] sm:text-xs flex items-center justify-center gap-1 transition-colors shadow-md font-tech tracking-wider uppercase cursor-pointer ${
-              isOutOfStock
-                ? 'bg-zinc-900 text-zinc-600 cursor-not-allowed border border-zinc-800'
-                : isPromo
-                ? 'bg-[#3058ae] hover:bg-[#2563eb] text-white shadow-[#3058ae]/30'
-                : 'bg-[#3058ae] text-white hover:bg-[#2563eb]'
-            }`}
-            aria-label={`Beli langsung ${product.name}`}
-          >
-            <span className="truncate hidden sm:inline">Beli Langsung</span>
-            <span className="truncate sm:hidden">Beli</span>
-            <ArrowRight className="w-3 h-3 sm:w-3.5 sm:h-3.5 shrink-0" aria-hidden="true" />
-          </motion.button>
-        </div>
+            <motion.button
+              whileHover={{ scale: 1.02 }}
+              whileTap={{ scale: 0.95 }}
+              onClick={() => onOrder(product)}
+              type="button"
+              className={`py-2 sm:py-2.5 px-1.5 sm:px-2.5 min-h-[38px] sm:min-h-[42px] rounded-lg sm:rounded-xl font-bold text-[10px] sm:text-xs flex items-center justify-center gap-1 transition-colors shadow-md font-tech tracking-wider uppercase cursor-pointer ${
+                isPromo
+                  ? 'bg-[#3058ae] hover:bg-[#2563eb] text-white shadow-[#3058ae]/30'
+                  : 'bg-[#3058ae] text-white hover:bg-[#2563eb]'
+              }`}
+              aria-label={`Beli langsung ${product.name}`}
+            >
+              <span className="truncate hidden sm:inline">Beli Langsung</span>
+              <span className="truncate sm:hidden">Beli</span>
+              <ArrowRight className="w-3 h-3 sm:w-3.5 sm:h-3.5 shrink-0" aria-hidden="true" />
+            </motion.button>
+          </div>
+        )}
       </div>
     </motion.div>
   );

@@ -1600,10 +1600,10 @@ export default function AdminPage() {
                                 className={`px-2 py-0.5 rounded text-[10px] font-bold font-mono ${
                                   p.stock > 0
                                     ? 'bg-[#1c1c1f] text-[#60a5fa] border border-[#2e3036]'
-                                    : 'bg-zinc-900 text-zinc-500 border border-zinc-800'
+                                    : 'bg-rose-500/20 text-rose-300 border border-rose-500/50 uppercase'
                                 }`}
                               >
-                                {p.stock > 0 ? `Ready: ${p.stock}` : 'Habis'}
+                                {p.stock > 0 ? `Ready: ${p.stock}` : 'Stok Habis'}
                               </span>
                             </td>
                             <td className="py-3.5 px-4 text-center">

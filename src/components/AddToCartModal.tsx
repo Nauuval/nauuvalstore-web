@@ -115,7 +115,13 @@ export default function AddToCartModal({
                 <span>PROMO</span>
               </span>
             )}
-            <span className="text-[10px] text-zinc-400 font-mono ml-auto">
+            <span
+              className={`text-[10px] font-mono ml-auto ${
+                isOutOfStock
+                  ? 'px-2 py-0.5 rounded bg-rose-500/20 border border-rose-500/50 text-rose-300 font-bold uppercase'
+                  : 'text-zinc-400'
+              }`}
+            >
               {product.stock > 0 ? `Ready: ${product.stock}` : 'Stok Habis'}
             </span>
           </div>
@@ -233,9 +239,9 @@ export default function AddToCartModal({
             type="button"
             disabled={isOutOfStock}
             onClick={handleConfirm}
-            className="flex-[2] py-3 px-4 rounded-xl bg-[#3058ae] text-white hover:bg-[#2563eb] disabled:bg-zinc-800 disabled:text-zinc-500 disabled:shadow-none disabled:cursor-not-allowed font-bold font-tech text-xs sm:text-sm text-center flex items-center justify-center gap-2 shadow-[0_0_20px_rgba(48,88,174,0.35)] transition-all active:scale-[0.98] uppercase tracking-wider"
+            className="flex-[2] py-3 px-4 rounded-xl bg-[#3058ae] text-white hover:bg-[#2563eb] disabled:bg-rose-500/15 disabled:text-rose-300 disabled:border disabled:border-rose-500/50 disabled:shadow-none disabled:cursor-not-allowed font-bold font-tech text-xs sm:text-sm text-center flex items-center justify-center gap-2 shadow-[0_0_20px_rgba(48,88,174,0.35)] transition-all active:scale-[0.98] uppercase tracking-wider"
           >
-            <ShoppingCart className="w-4 h-4 text-white" />
+            <ShoppingCart className={`w-4 h-4 ${isOutOfStock ? 'text-rose-400' : 'text-white'}`} />
             <span>{isOutOfStock ? 'Stok Habis' : `Masukkan (${quantity} Item)`}</span>
           </button>
         </div>

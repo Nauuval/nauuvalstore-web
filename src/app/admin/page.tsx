@@ -273,7 +273,6 @@ export default function AdminPage() {
                 stock: 0,
                 is_discount: false,
                 original_price: null,
-                is_active: false,
               };
             }
             if (willReactivate) {
@@ -285,7 +284,7 @@ export default function AdminPage() {
         if (willExpirePromo) {
           showNotify(
             'success',
-            'Stok habis — item otomatis dihapus dari Promo & disembunyikan di halaman depan.'
+            'Stok habis — label Promo otomatis dihapus & produk dipindahkan ke urutan paling belakang.'
           );
         } else if (willReactivate) {
           showNotify(
@@ -368,7 +367,7 @@ export default function AdminPage() {
         showNotify(
           'success',
           willExpirePromo
-            ? 'Produk disimpan — karena stok 0, status Promo otomatis dihapus & disembunyikan di halaman depan.'
+            ? 'Produk disimpan — karena stok 0, label Promo otomatis dihapus & ditempatkan di urutan paling belakang.'
             : 'Produk berhasil disimpan!'
         );
       } else {
@@ -2259,7 +2258,7 @@ export default function AdminPage() {
                       Number(editingProduct.original_price) > Number(editingProduct.price || 0))
                 ) && (
                   <p className="text-[11px] text-amber-300 bg-amber-500/10 border border-amber-500/25 rounded-lg px-3 py-2">
-                    Catatan: Item promo dengan stok 0 otomatis dihapus dari Promo dan disembunyikan dari halaman depan.
+                    Catatan: Item promo dengan stok 0 otomatis dihapus label Promonya dan ditampilkan di urutan paling belakang.
                   </p>
                 )}
 

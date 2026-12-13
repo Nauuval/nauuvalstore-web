@@ -259,20 +259,22 @@ export function isActivePromoProduct(
   return Boolean(p.is_active && Number(p.stock) > 0 && isPromoProduct(p));
 }
 
-/** Produk yang boleh tampil di halaman depan (item promo habis otomatis disembunyikan) */
+/** Produk yang tampil di halaman depan (tetap tampil walau stok 0, dan otomatis diurutkan ke paling belakang) */
 export function isVisibleOnStorefront(
-  p: Pick<Product, 'is_active' | 'stock' | 'is_discount' | 'original_price' | 'price'>
+  p: Pick<Product, 'is_active'>
 ): boolean {
-  if (!p.is_active) return false;
-  if (Number(p.stock) <= 0 && isPromoProduct(p)) return false;
-  return true;
+  return Boolean(p.is_active);
 }
+
+const RESTORE_OOS_ACTIVE_KEY = 'nauuvalstore_restore_oos_active_v1';
 
 // --- API / SERVICE FUNCTIONS ---
 
 export async function getProducts(): Promise<Product[]> {
   const supabase = getSupabaseClient();
   const now = new Date().toISOString();
+  const shouldRestoreAutoHidden =
+    typeof window !== 'undefined' && !localStorage.getItem(RESTORE_OOS_ACTIVE_KEY);
 
   if (supabase) {
     const { data, error } = await supabase
@@ -283,17 +285,27 @@ export async function getProducts(): Promise<Product[]> {
     if (!error && data) {
       const list = data as Product[];
       const expiredPromoIds: string[] = [];
+      const restoreActiveIds: string[] = [];
 
-      // Item promo yang stoknya sudah habis (<= 0): auto hapus dari promo & sembunyikan dari depan
+      // Item promo yang stoknya sudah habis (<= 0): hanya hapus label promo saja, tetap aktif agar tampil di paling belakang
       const normalized = list.map((p) => {
-        if (Number(p.stock) <= 0 && isPromoProduct(p)) {
+        const isOut = Number(p.stock) <= 0;
+        if (isOut && isPromoProduct(p)) {
           expiredPromoIds.push(p.id);
           return {
             ...p,
             stock: 0,
             is_discount: false,
             original_price: null,
-            is_active: false,
+            is_active: true,
+            updated_at: now,
+          };
+        }
+        if (shouldRestoreAutoHidden && isOut && !p.is_active) {
+          restoreActiveIds.push(p.id);
+          return {
+            ...p,
+            is_active: true,
             updated_at: now,
           };
         }
@@ -301,17 +313,34 @@ export async function getProducts(): Promise<Product[]> {
       });
 
       if (expiredPromoIds.length > 0) {
-        // Sinkronkan pembersihan promo habis ke Supabase secara otomatis
         void supabase
           .from('products')
           .update({
             stock: 0,
             is_discount: false,
             original_price: null,
-            is_active: false,
+            is_active: true,
             updated_at: now,
           })
           .in('id', expiredPromoIds);
+      }
+
+      if (restoreActiveIds.length > 0) {
+        void supabase
+          .from('products')
+          .update({
+            is_active: true,
+            updated_at: now,
+          })
+          .in('id', restoreActiveIds);
+      }
+
+      if (shouldRestoreAutoHidden && typeof window !== 'undefined') {
+        try {
+          localStorage.setItem(RESTORE_OOS_ACTIVE_KEY, 'true');
+        } catch {
+          // ignore
+        }
       }
 
       setLocalProducts(normalized);
@@ -319,25 +348,42 @@ export async function getProducts(): Promise<Product[]> {
     }
   }
 
-  // Fallback to local storage (tetap bersihkan promo habis)
+  // Fallback to local storage (tetap bersihkan label promo habis & pulihkan item yang sempat tersembunyi)
   const local = getLocalProducts();
-  let hasExpired = false;
+  let changed = false;
   const normalizedLocal = local.map((p) => {
-    if (Number(p.stock) <= 0 && isPromoProduct(p)) {
-      hasExpired = true;
+    const isOut = Number(p.stock) <= 0;
+    if (isOut && isPromoProduct(p)) {
+      changed = true;
       return {
         ...p,
         stock: 0,
         is_discount: false,
         original_price: null,
-        is_active: false,
+        is_active: true,
+        updated_at: now,
+      };
+    }
+    if (shouldRestoreAutoHidden && isOut && !p.is_active) {
+      changed = true;
+      return {
+        ...p,
+        is_active: true,
         updated_at: now,
       };
     }
     return p;
   });
 
-  if (hasExpired) {
+  if (shouldRestoreAutoHidden && typeof window !== 'undefined') {
+    try {
+      localStorage.setItem(RESTORE_OOS_ACTIVE_KEY, 'true');
+    } catch {
+      // ignore
+    }
+  }
+
+  if (changed) {
     setLocalProducts(normalizedLocal);
   }
   return normalizedLocal;
@@ -400,9 +446,9 @@ export async function updateProductStock(id: string, newStock: number): Promise<
   };
 
   if (shouldExpirePromo) {
+    // Hanya hapus label promo saja, jangan disembunyikan — otomatis tampil di urutan paling belakang
     updateFields.is_discount = false;
     updateFields.original_price = null;
-    updateFields.is_active = false;
   } else if (shouldReactivate) {
     updateFields.is_active = true;
   }
@@ -428,7 +474,6 @@ export async function updateProductStock(id: string, newStock: number): Promise<
         stock: 0,
         is_discount: false,
         original_price: null,
-        is_active: false,
         updated_at: now,
       };
     }
@@ -525,7 +570,6 @@ export async function checkoutAndDeductStock(
                 stock: 0,
                 is_discount: false,
                 original_price: null,
-                is_active: false,
                 updated_at: now,
               })
               .eq('id', productId);
@@ -543,9 +587,9 @@ export async function checkoutAndDeductStock(
           updated_at: now,
         };
         if (expiredPromo) {
+          // Hanya hapus label promo saja, item tetap tampil di urutan paling belakang
           updatePayload.is_discount = false;
           updatePayload.original_price = null;
-          updatePayload.is_active = false;
         }
 
         const { data: updatedRows, error: updateError } = await supabase
@@ -585,7 +629,6 @@ export async function checkoutAndDeductStock(
           stock: 0,
           is_discount: false,
           original_price: null,
-          is_active: false,
           updated_at: now,
         };
       }
@@ -603,7 +646,6 @@ export async function checkoutAndDeductStock(
           stock: 0,
           is_discount: false,
           original_price: null,
-          is_active: false,
           updated_at: now,
         };
       }
@@ -630,11 +672,11 @@ export async function saveProduct(product: Partial<Product> & { name: string }):
       ? true
       : Boolean(product.is_discount);
 
-  // Jika item promo disimpan dengan stok 0, otomatis hapus dari promo & sembunyikan di depan
+  // Jika item promo disimpan dengan stok 0, hanya hapus label promo saja — tetap tampil di paling belakang
   const isExpiredPromo = stockVal <= 0 && rawIsDiscount;
   const finalIsDiscount = isExpiredPromo ? false : rawIsDiscount;
   const finalOriginalPrice = isExpiredPromo ? null : (product.original_price ?? null);
-  const finalIsActive = isExpiredPromo ? false : (product.is_active ?? true);
+  const finalIsActive = product.is_active ?? true;
 
   const payload: Product = {
     id: product.id || `prod_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`,

@@ -573,18 +573,30 @@ export default function AdminPage() {
     let rawData: { date: string; count: number }[] = [];
     if (history.length >= days) {
       rawData = history.slice(-days);
-    } else {
-      rawData = Array.from({ length: days }).map((_, i) => {
-        const offset = days - 1 - i;
-        const dayNum = String(Math.max(1, ((i + 10) % 30) + 1)).padStart(2, '0');
-        const dateStr = `2026-11-${dayNum}`;
-        const count =
-          offset === 0
-            ? analytics.today || 24
-            : Math.max(8, Math.floor(analytics.thisWeek / 7) + ((i * 7) % 15));
-        return { date: dateStr, count };
-      });
+    } else if (history.length > 0) {
+      rawData = history;
     }
+
+    const periodTotal = rawData.reduce((sum, item) => sum + item.count, 0);
+    const periodAvg = Math.round(periodTotal / Math.max(1, rawData.length));
+
+    const yesterdayCount =
+      history.length >= 2 ? history[history.length - 2].count : 0;
+
+    // Hitung tren periode saat ini dibanding periode sebelumnya
+    const prevWindow =
+      history.length >= days * 2
+        ? history.slice(-days * 2, -days)
+        : rawData.slice(0, Math.floor(rawData.length / 2));
+    const currWindow =
+      history.length >= days * 2
+        ? rawData
+        : rawData.slice(Math.floor(rawData.length / 2));
+
+    const prevSum = prevWindow.reduce((sum, item) => sum + item.count, 0);
+    const currSum = currWindow.reduce((sum, item) => sum + item.count, 0);
+    const periodTrendPct =
+      prevSum > 0 ? Math.round(((currSum - prevSum) / prevSum) * 1000) / 10 : null;
 
     const padL = 30;
     const padR = 25;
@@ -640,6 +652,11 @@ export default function AdminPage() {
       mainLine,
       mainArea,
       peakPoint,
+      days,
+      periodTotal,
+      periodAvg,
+      yesterdayCount,
+      periodTrendPct,
     };
   }, [analytics, chartTimeframe]);
 
@@ -1113,9 +1130,9 @@ export default function AdminPage() {
                     <span className="text-[11px] text-zinc-500 font-mono">user</span>
                   </div>
                   <div className="flex items-center gap-1 text-[10px] sm:text-[11px] font-semibold text-[#60a5fa]">
-                    <ArrowUpRight className="w-3 h-3" />
-                    <span>+33.4%</span>
-                    <span className="text-zinc-500 font-normal">vs kemarin</span>
+                    <Activity className="w-3 h-3" />
+                    <span>Kemarin: {chartMetrics.yesterdayCount.toLocaleString('id-ID')}</span>
+                    <span className="text-zinc-500 font-normal">user</span>
                   </div>
                 </div>
 
@@ -1202,15 +1219,28 @@ export default function AdminPage() {
                         </span>
                         <span className="w-2 h-2 rounded-full bg-[#3058ae] animate-pulse" />
                       </div>
-                      <div className="flex items-baseline gap-3 mt-1">
+                      <div className="flex items-baseline gap-3 mt-1 flex-wrap">
                         <span className="text-2xl sm:text-3xl font-black text-white font-mono">
-                          {analytics.thisWeek.toLocaleString('id-ID')}
+                          {chartMetrics.periodTotal.toLocaleString('id-ID')}
                         </span>
-                        <span className="text-xs text-zinc-400 font-mono">total 7 hari</span>
-                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#3058ae]/10 text-[#60a5fa] text-[11px] font-bold font-mono">
-                          <ArrowUpRight className="w-3 h-3" />
-                          +43.5% tren
+                        <span className="text-xs text-zinc-400 font-mono">
+                          total {chartMetrics.days} hari
                         </span>
+                        {chartMetrics.periodTrendPct !== null && (
+                          <span
+                            className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold font-mono ${
+                              chartMetrics.periodTrendPct >= 0
+                                ? 'bg-[#3058ae]/10 text-[#60a5fa]'
+                                : 'bg-rose-500/10 text-rose-400'
+                            }`}
+                          >
+                            <ArrowUpRight
+                              className={`w-3 h-3 ${chartMetrics.periodTrendPct < 0 ? 'rotate-90' : ''}`}
+                            />
+                            {chartMetrics.periodTrendPct >= 0 ? '+' : ''}
+                            {chartMetrics.periodTrendPct}% tren
+                          </span>
+                        )}
                       </div>
                     </div>
 
@@ -1399,7 +1429,7 @@ export default function AdminPage() {
                     <div>
                       <span className="text-[10px] text-zinc-500 font-mono block uppercase">Rata-Rata Harian</span>
                       <span className="text-sm font-black text-[#60a5fa] font-mono mt-0.5 block">
-                        {Math.round(analytics.thisWeek / 7)} user/hari
+                        {chartMetrics.periodAvg} user/hari
                       </span>
                     </div>
                     <div>

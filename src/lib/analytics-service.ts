@@ -4,12 +4,15 @@ import { getSupabaseClient, isSupabaseConfigured } from './supabase';
 const LOCAL_ANALYTICS_KEY = 'nauuvalstore_analytics_v2';
 const SESSION_VISITED_KEY = 'nauuvalstore_session_visited';
 
-function getTodayString(): string {
-  const now = new Date();
-  const year = now.getFullYear();
-  const month = String(now.getMonth() + 1).padStart(2, '0');
-  const day = String(now.getDate()).padStart(2, '0');
+function formatLocalDate(d: Date): string {
+  const year = d.getFullYear();
+  const month = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
   return `${year}-${month}-${day}`;
+}
+
+function getTodayString(): string {
+  return formatLocalDate(new Date());
 }
 
 // Generate realistic baseline analytics for local mode
@@ -89,68 +92,59 @@ export async function getVisitorAnalytics(): Promise<VisitorAnalytics> {
   const todayStr = getTodayString();
   const supabase = getSupabaseClient();
 
+  // Siapkan daftar 30 tanggal terakhir (terurut dari terlama ke hari ini)
+  const last30Dates: string[] = [];
+  for (let i = 29; i >= 0; i--) {
+    const d = new Date();
+    d.setDate(d.getDate() - i);
+    last30Dates.push(formatLocalDate(d));
+  }
+
   if (supabase && isSupabaseConfigured()) {
     try {
-      const now = new Date();
-      const sevenDaysAgo = new Date(now);
-      sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
-      const thirtyDaysAgo = new Date(now);
-      thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
-
-      const sevenDaysStr = `${sevenDaysAgo.getFullYear()}-${String(sevenDaysAgo.getMonth() + 1).padStart(2, '0')}-${String(sevenDaysAgo.getDate()).padStart(2, '0')}`;
-      const thirtyDaysStr = `${thirtyDaysAgo.getFullYear()}-${String(thirtyDaysAgo.getMonth() + 1).padStart(2, '0')}-${String(thirtyDaysAgo.getDate()).padStart(2, '0')}`;
-
-      // Today
-      const { count: todayCount } = await supabase
-        .from('site_visits')
-        .select('*', { count: 'exact', head: true })
-        .eq('visited_date', todayStr);
-
-      // This Week
-      const { count: weekCount } = await supabase
-        .from('site_visits')
-        .select('*', { count: 'exact', head: true })
-        .gte('visited_date', sevenDaysStr);
-
-      // This Month
-      const { count: monthCount } = await supabase
-        .from('site_visits')
-        .select('*', { count: 'exact', head: true })
-        .gte('visited_date', thirtyDaysStr);
-
-      // Total
-      const { count: totalCount } = await supabase
+      // Total kumulatif semua kunjungan (head: true agar tidak kena batas 1000 baris Supabase)
+      const totalPromise = supabase
         .from('site_visits')
         .select('*', { count: 'exact', head: true });
 
-      // History
-      const { data: historyData } = await supabase
-        .from('site_visits')
-        .select('visited_date')
-        .gte('visited_date', thirtyDaysStr);
-
-      const historyMap: Record<string, number> = {};
-      historyData?.forEach((row) => {
-        const d = row.visited_date;
-        historyMap[d] = (historyMap[d] || 0) + 1;
-      });
-
+      // Hitung kunjungan harian untuk 30 hari terakhir secara akurat via exact count per tanggal
+      // (menggunakan index idx_site_visits_date dan bebas dari limit default 1000 baris PostgREST)
       const dailyHistory: DailyVisit[] = [];
-      for (let i = 13; i >= 0; i--) {
-        const d = new Date();
-        d.setDate(d.getDate() - i);
-        const dateStr = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-        dailyHistory.push({
-          date: dateStr,
-          count: historyMap[dateStr] || 0,
-        });
+      const BATCH_SIZE = 10;
+      for (let start = 0; start < last30Dates.length; start += BATCH_SIZE) {
+        const batch = last30Dates.slice(start, start + BATCH_SIZE);
+        const batchResults = await Promise.all(
+          batch.map(async (dateStr) => {
+            const { count, error } = await supabase
+              .from('site_visits')
+              .select('*', { count: 'exact', head: true })
+              .eq('visited_date', dateStr);
+
+            if (error) {
+              throw error;
+            }
+            return {
+              date: dateStr,
+              count: count || 0,
+            };
+          })
+        );
+        dailyHistory.push(...batchResults);
       }
 
+      const { count: totalCount } = await totalPromise;
+
+      const todayCount = dailyHistory[dailyHistory.length - 1]?.count || 0;
+      const weekCount = dailyHistory
+        .slice(-7)
+        .reduce((sum, item) => sum + item.count, 0);
+      const monthCount = dailyHistory.reduce((sum, item) => sum + item.count, 0);
+
       return {
-        today: todayCount || 0,
-        thisWeek: weekCount || 0,
-        thisMonth: monthCount || 0,
-        total: totalCount || 0,
+        today: todayCount,
+        thisWeek: weekCount,
+        thisMonth: monthCount,
+        total: totalCount ?? monthCount,
         dailyHistory,
       };
     } catch (e) {
@@ -160,39 +154,19 @@ export async function getVisitorAnalytics(): Promise<VisitorAnalytics> {
 
   // Local calculation
   const map = getStoredDailyMap();
+  const dailyHistory: DailyVisit[] = last30Dates.map((dateStr) => ({
+    date: dateStr,
+    count: map[dateStr] || 0,
+  }));
+
   const todayCount = map[todayStr] || 0;
-
-  let weekCount = 0;
-  for (let i = 0; i < 7; i++) {
-    const d = new Date();
-    d.setDate(d.getDate() - i);
-    const dateStr = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-    weekCount += map[dateStr] || 0;
-  }
-
-  let monthCount = 0;
-  for (let i = 0; i < 30; i++) {
-    const d = new Date();
-    d.setDate(d.getDate() - i);
-    const dateStr = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-    monthCount += map[dateStr] || 0;
-  }
+  const weekCount = dailyHistory.slice(-7).reduce((sum, item) => sum + item.count, 0);
+  const monthCount = dailyHistory.reduce((sum, item) => sum + item.count, 0);
 
   let totalCount = 0;
   Object.values(map).forEach((v) => {
     totalCount += v;
   });
-
-  const dailyHistory: DailyVisit[] = [];
-  for (let i = 13; i >= 0; i--) {
-    const d = new Date();
-    d.setDate(d.getDate() - i);
-    const dateStr = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-    dailyHistory.push({
-      date: dateStr,
-      count: map[dateStr] || 0,
-    });
-  }
 
   return {
     today: todayCount,

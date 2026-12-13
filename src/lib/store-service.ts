@@ -1,4 +1,13 @@
-import { Product, StoreSettings, TransactionProof, CartItem, LeadOrder, LeadStatus } from '@/types';
+import {
+  Product,
+  StoreSettings,
+  TransactionProof,
+  CartItem,
+  LeadOrder,
+  LeadStatus,
+  CheckoutStockItem,
+  CheckoutStockLog,
+} from '@/types';
 import { getSupabaseClient, isSupabaseConfigured } from './supabase';
 import { INITIAL_PRODUCTS, INITIAL_SETTINGS, INITIAL_TRANSACTIONS, INITIAL_LEADS } from './mock-data';
 
@@ -9,6 +18,7 @@ const LOCAL_TRANSACTIONS_KEY = 'nauuvalstore_transactions_v2';
 const LOCAL_TRANSACTIONS_INITIALIZED_KEY = 'nauuvalstore_trx_init_flag_v3';
 const LOCAL_LEADS_KEY = 'nauuvalstore_leads_v2';
 const LOCAL_LEADS_INITIALIZED_KEY = 'nauuvalstore_leads_init_flag_v2';
+const LOCAL_CHECKOUT_LOGS_KEY = 'nauuvalstore_checkout_logs_v1';
 const LOCAL_EVENT_NAME = 'nauuvalstore_store_update';
 
 // Format angka ke format Rupiah
@@ -689,13 +699,337 @@ Dapat discan via:
 Setelah transfer, mohon kirimkan foto / screenshot struk bukti pembayaran ke chat ini ya kak agar akun langsung kami proses ke antrean! Terima kasih! 🙏`;
 }
 
-// Realtime subscription handler
-export function subscribeToProducts(onUpdate: (products: Product[]) => void): () => void {
+// ==========================================
+// --- AUTO STOCK DEDUCTION ON WEB CHECKOUT ---
+// ==========================================
+
+export interface CheckoutStockResult {
+  ok: boolean;
+  orderCode?: string;
+  error?: string;
+  insufficientItems?: {
+    productId: string;
+    name: string;
+    available: number;
+    requested: number;
+  }[];
+  updatedProducts?: Product[];
+  logs?: CheckoutStockLog[];
+}
+
+export function getLocalCheckoutLogs(): CheckoutStockLog[] {
+  if (typeof window === 'undefined') return [];
+  try {
+    const raw = localStorage.getItem(LOCAL_CHECKOUT_LOGS_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+function setLocalCheckoutLogs(logs: CheckoutStockLog[]): void {
+  if (typeof window === 'undefined') return;
+  try {
+    const trimmed = logs.slice(0, 60);
+    localStorage.setItem(LOCAL_CHECKOUT_LOGS_KEY, JSON.stringify(trimmed));
+    window.dispatchEvent(
+      new CustomEvent(LOCAL_EVENT_NAME, { detail: { type: 'checkout_logs', data: trimmed } })
+    );
+  } catch (e) {
+    console.error('Error saving local checkout logs', e);
+  }
+}
+
+function appendLocalCheckoutLogs(newLogs: CheckoutStockLog[]): void {
+  if (!newLogs || newLogs.length === 0) return;
+  const existing = getLocalCheckoutLogs();
+  const existingIds = new Set(existing.map((l) => l.id));
+  const merged = [...newLogs.filter((l) => !existingIds.has(l.id)), ...existing];
+  setLocalCheckoutLogs(merged);
+}
+
+export async function getCheckoutStockLogs(): Promise<CheckoutStockLog[]> {
+  const supabase = getSupabaseClient();
+  if (supabase) {
+    try {
+      const { data, error } = await supabase
+        .from('checkout_stock_logs')
+        .select('*')
+        .order('created_at', { ascending: false })
+        .limit(50);
+
+      if (!error && data) {
+        setLocalCheckoutLogs(data as CheckoutStockLog[]);
+        return data as CheckoutStockLog[];
+      }
+    } catch {
+      // Optional table may not exist yet; fall back to local cache
+    }
+  }
+  return getLocalCheckoutLogs();
+}
+
+export async function checkoutAndDeductStock(
+  items: CheckoutStockItem[],
+  options?: {
+    orderCode?: string;
+    paymentRegion?: string;
+    source?: 'DIRECT' | 'CART';
+  }
+): Promise<CheckoutStockResult> {
+  const orderCode =
+    options?.orderCode?.trim() || `NVL-${Math.floor(100000 + Math.random() * 900000)}`;
+  const paymentRegion = options?.paymentRegion || 'ID';
+  const source: 'DIRECT' | 'CART' = options?.source === 'CART' ? 'CART' : 'DIRECT';
+
+  // Merge duplicate items
+  const mergedMap = new Map<string, number>();
+  for (const item of items) {
+    const qty = Math.floor(Number(item.quantity) || 0);
+    if (!item.productId || qty <= 0) continue;
+    mergedMap.set(item.productId, (mergedMap.get(item.productId) || 0) + qty);
+  }
+
+  const mergedItems: CheckoutStockItem[] = Array.from(mergedMap.entries()).map(
+    ([productId, quantity]) => ({ productId, quantity })
+  );
+
+  if (mergedItems.length === 0) {
+    return { ok: false, error: 'Tidak ada item pesanan yang valid.' };
+  }
+
+  // Try Server API first (atomic CAS against Supabase if configured)
+  try {
+    const res = await fetch('/api/checkout/stock', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        action: 'deduct',
+        items: mergedItems,
+        orderCode,
+        paymentRegion,
+        source,
+      }),
+    });
+
+    const data = await res.json();
+
+    if (!res.ok || !data.ok) {
+      // Refresh local cache with latest real stock from server
+      await getProducts();
+      return {
+        ok: false,
+        orderCode,
+        error: data.error || 'Stok produk tidak mencukupi.',
+        insufficientItems: data.insufficientItems,
+      };
+    }
+
+    if (data.mode === 'supabase') {
+      const updatedMap = new Map<string, number>(
+        (data.updatedProducts || []).map((u: { id: string; stock: number }) => [u.id, u.stock])
+      );
+      const localProducts = getLocalProducts();
+      const syncedProducts = localProducts.map((p) =>
+        updatedMap.has(p.id)
+          ? { ...p, stock: updatedMap.get(p.id)!, updated_at: new Date().toISOString() }
+          : p
+      );
+      setLocalProducts(syncedProducts);
+
+      if (Array.isArray(data.logs) && data.logs.length > 0) {
+        appendLocalCheckoutLogs(data.logs as CheckoutStockLog[]);
+      }
+
+      return {
+        ok: true,
+        orderCode: data.orderCode || orderCode,
+        updatedProducts: syncedProducts,
+        logs: data.logs || [],
+      };
+    }
+  } catch (err) {
+    console.error('Checkout stock API fallback triggered:', err);
+    // If Supabase is configured client-side, don't silently fake local deduction if network failed
+    if (isSupabaseConfigured()) {
+      return {
+        ok: false,
+        orderCode,
+        error: 'Gagal terhubung ke server stok. Periksa koneksi internet Anda lalu coba lagi.',
+      };
+    }
+  }
+
+  // Offline / LocalStorage mode deduction
+  const currentProducts = getLocalProducts();
+  const insufficientItems: {
+    productId: string;
+    name: string;
+    available: number;
+    requested: number;
+  }[] = [];
+
+  for (const item of mergedItems) {
+    const prod = currentProducts.find((p) => p.id === item.productId);
+    if (!prod || prod.stock < item.quantity) {
+      insufficientItems.push({
+        productId: item.productId,
+        name: prod?.name || item.productId,
+        available: prod?.stock ?? 0,
+        requested: item.quantity,
+      });
+    }
+  }
+
+  if (insufficientItems.length > 0) {
+    const first = insufficientItems[0];
+    const msg =
+      first.available <= 0
+        ? `Stok "${first.name}" sudah habis.`
+        : `Stok "${first.name}" tersisa ${first.available}, sedangkan pesanan Anda ${first.requested}.`;
+    return { ok: false, orderCode, error: msg, insufficientItems };
+  }
+
+  const nowIso = new Date().toISOString();
+  const logs: CheckoutStockLog[] = [];
+  const updatedProducts = currentProducts.map((p) => {
+    const qty = mergedMap.get(p.id);
+    if (!qty) return p;
+    const nextStock = Math.max(0, p.stock - qty);
+    logs.push({
+      id: `stk_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+      order_code: orderCode,
+      product_id: p.id,
+      product_name: p.name,
+      quantity: qty,
+      stock_before: p.stock,
+      stock_after: nextStock,
+      payment_region: paymentRegion,
+      source,
+      status: 'DEDUCTED',
+      created_at: nowIso,
+    });
+    return { ...p, stock: nextStock, updated_at: nowIso };
+  });
+
+  setLocalProducts(updatedProducts);
+  appendLocalCheckoutLogs(logs);
+
+  return {
+    ok: true,
+    orderCode,
+    updatedProducts,
+    logs,
+  };
+}
+
+export async function restoreCheckoutStock(log: CheckoutStockLog): Promise<boolean> {
+  if (log.status === 'RESTORED') return true;
+
+  try {
+    const res = await fetch('/api/checkout/stock', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        action: 'restore',
+        logId: log.id,
+        productId: log.product_id,
+        quantity: log.quantity,
+      }),
+    });
+
+    const data = await res.json();
+    if (!res.ok || !data.ok) {
+      return false;
+    }
+
+    const localProducts = getLocalProducts();
+    const updatedProducts = localProducts.map((p) => {
+      if (p.id !== log.product_id) return p;
+      const nextStock =
+        data.mode === 'supabase' && typeof data.stockAfter === 'number'
+          ? data.stockAfter
+          : p.stock + log.quantity;
+      return { ...p, stock: nextStock, updated_at: new Date().toISOString() };
+    });
+    setLocalProducts(updatedProducts);
+
+    const updatedLogs = getLocalCheckoutLogs().map((item) =>
+      item.id === log.id ? { ...item, status: 'RESTORED' as const } : item
+    );
+    setLocalCheckoutLogs(updatedLogs);
+    return true;
+  } catch (err) {
+    console.error('Restore checkout stock error:', err);
+    return false;
+  }
+}
+
+export function subscribeToCheckoutLogs(
+  onUpdate: (logs: CheckoutStockLog[]) => void
+): () => void {
+  const cleanups: (() => void)[] = [];
   const supabase = getSupabaseClient();
 
   if (supabase && isSupabaseConfigured()) {
     const channel = supabase
-      .channel('realtime_products_feed')
+      .channel(`realtime_checkout_logs_${Math.random().toString(36).slice(2, 8)}`)
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'checkout_stock_logs' },
+        async () => {
+          const fresh = await getCheckoutStockLogs();
+          onUpdate(fresh);
+        }
+      )
+      .subscribe();
+
+    cleanups.push(() => {
+      supabase.removeChannel(channel);
+    });
+  }
+
+  if (typeof window !== 'undefined') {
+    const handleCustomEvent = (e: Event) => {
+      const customEvent = e as CustomEvent;
+      if (customEvent.detail?.type === 'checkout_logs') {
+        onUpdate(customEvent.detail.data);
+      }
+    };
+
+    const handleStorageEvent = (e: StorageEvent) => {
+      if (e.key === LOCAL_CHECKOUT_LOGS_KEY && e.newValue) {
+        try {
+          onUpdate(JSON.parse(e.newValue));
+        } catch (err) {
+          console.error(err);
+        }
+      }
+    };
+
+    window.addEventListener(LOCAL_EVENT_NAME, handleCustomEvent);
+    window.addEventListener('storage', handleStorageEvent);
+    cleanups.push(() => {
+      window.removeEventListener(LOCAL_EVENT_NAME, handleCustomEvent);
+      window.removeEventListener('storage', handleStorageEvent);
+    });
+  }
+
+  return () => {
+    cleanups.forEach((fn) => fn());
+  };
+}
+
+// Realtime subscription handler (Supabase Realtime + Instant Local & Cross-Tab Sync)
+export function subscribeToProducts(onUpdate: (products: Product[]) => void): () => void {
+  const cleanups: (() => void)[] = [];
+  const supabase = getSupabaseClient();
+
+  if (supabase && isSupabaseConfigured()) {
+    const channel = supabase
+      .channel(`realtime_products_feed_${Math.random().toString(36).slice(2, 8)}`)
       .on(
         'postgres_changes',
         { event: '*', schema: 'public', table: 'products' },
@@ -706,40 +1040,42 @@ export function subscribeToProducts(onUpdate: (products: Product[]) => void): ()
       )
       .subscribe();
 
-    return () => {
+    cleanups.push(() => {
       supabase.removeChannel(channel);
-    };
+    });
   }
 
-  // Local sync across tabs and same tab
-  const handleCustomEvent = (e: Event) => {
-    const customEvent = e as CustomEvent;
-    if (customEvent.detail?.type === 'products') {
-      onUpdate(customEvent.detail.data);
-    }
-  };
-
-  const handleStorageEvent = (e: StorageEvent) => {
-    if (e.key === LOCAL_PRODUCTS_KEY && e.newValue) {
-      try {
-        onUpdate(JSON.parse(e.newValue));
-      } catch (err) {
-        console.error(err);
-      }
-    }
-  };
-
+  // Always listen for local & cross-tab updates for instant UI sync
   if (typeof window !== 'undefined') {
+    const handleCustomEvent = (e: Event) => {
+      const customEvent = e as CustomEvent;
+      if (customEvent.detail?.type === 'products') {
+        onUpdate(customEvent.detail.data);
+      }
+    };
+
+    const handleStorageEvent = (e: StorageEvent) => {
+      if (e.key === LOCAL_PRODUCTS_KEY && e.newValue) {
+        try {
+          onUpdate(JSON.parse(e.newValue));
+        } catch (err) {
+          console.error(err);
+        }
+      }
+    };
+
     window.addEventListener(LOCAL_EVENT_NAME, handleCustomEvent);
     window.addEventListener('storage', handleStorageEvent);
 
-    return () => {
+    cleanups.push(() => {
       window.removeEventListener(LOCAL_EVENT_NAME, handleCustomEvent);
       window.removeEventListener('storage', handleStorageEvent);
-    };
+    });
   }
 
-  return () => {};
+  return () => {
+    cleanups.forEach((fn) => fn());
+  };
 }
 
 // WhatsApp Link Generator with Pre-filled message (Clean, Professional, No Emoji Clutter)
@@ -752,6 +1088,7 @@ export function buildWhatsAppOrderUrl(
     notes?: string;
     paymentRegion?: string;
     convertedPriceText?: string;
+    orderCode?: string;
   }
 ): string {
   const cleanPhone = waNumber.replace(/[^0-9]/g, '');
@@ -770,10 +1107,15 @@ export function buildWhatsAppOrderUrl(
     ? [`- Metode / Asal Bayar: ${details.paymentRegion}`]
     : [];
 
+  const orderCodeLine = details?.orderCode
+    ? [`- Kode Pesanan: #${details.orderCode}`]
+    : [];
+
   const message = [
     `Halo Admin Nauuvalstore, saya ingin order:`,
     ``,
     `*Detail Pesanan:*`,
+    ...orderCodeLine,
     `- Layanan / Produk: ${product.name}`,
     `- Kategori: ${product.category}`,
     `- Harga Satuan: ${finalSinglePrice}${discountText}`,

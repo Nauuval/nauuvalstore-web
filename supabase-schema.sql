@@ -207,3 +207,28 @@ DROP POLICY IF EXISTS "Allow public all lead_orders" ON public.lead_orders;
 CREATE POLICY "Allow public all lead_orders" ON public.lead_orders FOR ALL USING (true);
 ALTER PUBLICATION supabase_realtime ADD TABLE public.lead_orders;
 
+-- =======================================================
+-- 8. TABEL CHECKOUT STOCK LOGS (Riwayat Auto-Update Stok Checkout Web)
+-- =======================================================
+CREATE TABLE IF NOT EXISTS public.checkout_stock_logs (
+  id TEXT PRIMARY KEY,
+  order_code TEXT NOT NULL,
+  product_id TEXT NOT NULL,
+  product_name TEXT NOT NULL,
+  quantity INTEGER NOT NULL DEFAULT 1,
+  stock_before INTEGER NOT NULL DEFAULT 0,
+  stock_after INTEGER NOT NULL DEFAULT 0,
+  payment_region TEXT DEFAULT 'ID',
+  source TEXT DEFAULT 'DIRECT' CHECK (source IN ('DIRECT', 'CART')),
+  status TEXT DEFAULT 'DEDUCTED' CHECK (status IN ('DEDUCTED', 'RESTORED')),
+  created_at TIMESTAMPTZ DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS idx_checkout_stock_logs_created_at ON public.checkout_stock_logs(created_at DESC);
+
+GRANT ALL ON TABLE public.checkout_stock_logs TO anon, authenticated, service_role;
+ALTER TABLE public.checkout_stock_logs ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS "Allow public all checkout_stock_logs" ON public.checkout_stock_logs;
+CREATE POLICY "Allow public all checkout_stock_logs" ON public.checkout_stock_logs FOR ALL USING (true) WITH CHECK (true);
+ALTER PUBLICATION supabase_realtime ADD TABLE public.checkout_stock_logs;
+

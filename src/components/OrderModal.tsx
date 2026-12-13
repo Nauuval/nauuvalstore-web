@@ -1,10 +1,10 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { X, MessageCircle, Copy, Check, Zap, ShoppingCart, Plus, Minus } from 'lucide-react';
+import { X, MessageCircle, Copy, Check, Zap, ShoppingCart, Plus, Minus, Loader2, AlertCircle } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { Product, StoreSettings } from '@/types';
-import { buildWhatsAppOrderUrl, formatRupiah } from '@/lib/store-service';
+import { buildWhatsAppOrderUrl, checkoutAndDeductStock, formatRupiah } from '@/lib/store-service';
 import { useCart } from '@/context/CartContext';
 import { useCurrency } from '@/context/CurrencyContext';
 
@@ -16,10 +16,13 @@ interface OrderModalProps {
 }
 
 export default function OrderModal({ product, settings, isOpen, onClose }: OrderModalProps) {
-  const { addToCart } = useCart();
+  const { addToCart, showToast } = useCart();
   const { currency, formatPrice, detectedCountry } = useCurrency();
   const [quantity, setQuantity] = useState<number>(1);
   const [copied, setCopied] = useState(false);
+  const [orderCode, setOrderCode] = useState<string>('');
+  const [isCheckingOut, setIsCheckingOut] = useState(false);
+  const [checkoutError, setCheckoutError] = useState<string | null>(null);
   const [paymentRegion, setPaymentRegion] = useState<'ID' | 'MY' | 'SG' | 'TH'>(
     detectedCountry === 'MY' || currency === 'MYR'
       ? 'MY'
@@ -37,15 +40,28 @@ export default function OrderModal({ product, settings, isOpen, onClose }: Order
     else if (detectedCountry === 'TH') setPaymentRegion('TH');
   }, [currency, detectedCountry]);
 
-  // Reset quantity when modal opens with a product
+  // Reset quantity & generate order code when modal opens with a product
   useEffect(() => {
     if (isOpen) {
       setQuantity(1);
       setCopied(false);
+      setCheckoutError(null);
+      setIsCheckingOut(false);
+      setOrderCode(`NVL-${Math.floor(100000 + Math.random() * 900000)}`);
     }
-  }, [isOpen, product]);
+  }, [isOpen, product?.id]);
+
+  // Clamp quantity if realtime stock drops below selected quantity
+  useEffect(() => {
+    if (product && product.stock > 0 && quantity > product.stock) {
+      setQuantity(product.stock);
+    }
+  }, [product, quantity]);
 
   if (!isOpen || !product) return null;
+
+  const isOutOfStock = product.stock <= 0;
+  const maxStock = Math.max(1, product.stock);
 
   const isPromo = Boolean(
     product.is_discount || (product.original_price && product.original_price > product.price)
@@ -67,11 +83,74 @@ export default function OrderModal({ product, settings, isOpen, onClose }: Order
       ? `Estimasi: ± ${formatPrice(totalPrice, 'SGD')}`
       : undefined;
 
-  const orderUrl = buildWhatsAppOrderUrl(settings.wa_number, product, {
-    quantity,
-    paymentRegion: regionLabels[paymentRegion],
-    convertedPriceText: convertedTotalText,
-  });
+  const handleCheckout = async () => {
+    if (isCheckingOut) return;
+    setCheckoutError(null);
+
+    if (product.stock <= 0) {
+      setCheckoutError(`Stok "${product.name}" sedang habis.`);
+      return;
+    }
+
+    if (quantity > product.stock) {
+      setCheckoutError(`Stok "${product.name}" tersisa ${product.stock}. Kurangi jumlah pesanan Anda.`);
+      setQuantity(product.stock);
+      return;
+    }
+
+    const activeOrderCode = orderCode || `NVL-${Math.floor(100000 + Math.random() * 900000)}`;
+    const targetWaUrl = buildWhatsAppOrderUrl(settings.wa_number, product, {
+      quantity,
+      paymentRegion: regionLabels[paymentRegion],
+      convertedPriceText: convertedTotalText,
+      orderCode: activeOrderCode,
+    });
+
+    // Open blank tab synchronously inside click event so browser popup blockers don't block WhatsApp
+    const waWin = window.open('about:blank', '_blank');
+    if (waWin) {
+      try {
+        waWin.document.write(
+          '<!doctype html><html><head><title>Mengarahkan ke WhatsApp...</title></head><body style="background:#0d0e12;color:#e4e4e7;font-family:sans-serif;display:flex;align-items:center;justify-content:center;height:100vh;margin:0;"><div style="text-align:center;"><p style="font-size:15px;font-weight:700;margin-bottom:6px;">Mengonfirmasi stok &amp; membuka WhatsApp...</p><p style="font-size:12px;color:#9ca3af;">Mohon tunggu sebentar.</p></div></body></html>'
+        );
+      } catch {
+        // ignore cross-context write error
+      }
+    }
+
+    setIsCheckingOut(true);
+    try {
+      const result = await checkoutAndDeductStock(
+        [{ productId: product.id, quantity }],
+        {
+          orderCode: activeOrderCode,
+          paymentRegion,
+          source: 'DIRECT',
+        }
+      );
+
+      if (!result.ok) {
+        if (waWin && !waWin.closed) waWin.close();
+        setCheckoutError(result.error || 'Stok tidak mencukupi untuk pesanan ini.');
+        return;
+      }
+
+      if (waWin && !waWin.closed) {
+        waWin.opener = null;
+        waWin.location.href = targetWaUrl;
+      } else {
+        window.location.href = targetWaUrl;
+      }
+
+      showToast(`✓ Pesanan #${activeOrderCode} diproses! Stok otomatis diperbarui.`);
+      onClose();
+    } catch {
+      if (waWin && !waWin.closed) waWin.close();
+      setCheckoutError('Terjadi kesalahan saat memproses checkout. Silakan coba lagi.');
+    } finally {
+      setIsCheckingOut(false);
+    }
+  };
 
   const handleCopy = () => {
     const finalSinglePrice = formatRupiah(product.price);
@@ -199,7 +278,7 @@ export default function OrderModal({ product, settings, isOpen, onClose }: Order
                 <span>Jumlah Pembelian:</span>
               </span>
               <span className="text-[11px] text-zinc-400 font-mono font-normal">
-                {product.stock > 0 ? `Tersedia ${product.stock} stok` : 'Pre-order ready'}
+                {product.stock > 0 ? `Tersedia ${product.stock} stok (Auto-update)` : 'Stok Habis'}
               </span>
             </label>
 
@@ -209,7 +288,7 @@ export default function OrderModal({ product, settings, isOpen, onClose }: Order
                 <button
                   type="button"
                   onClick={() => setQuantity((q) => Math.max(1, q - 1))}
-                  disabled={quantity <= 1}
+                  disabled={quantity <= 1 || isOutOfStock}
                   className="w-9 h-9 rounded-lg bg-[#252629] hover:bg-[#2e3036] disabled:opacity-30 disabled:pointer-events-none text-white font-bold flex items-center justify-center transition-colors active:scale-95"
                   aria-label="Kurangi jumlah"
                 >
@@ -218,14 +297,21 @@ export default function OrderModal({ product, settings, isOpen, onClose }: Order
                 <input
                   type="number"
                   min="1"
+                  max={maxStock}
+                  disabled={isOutOfStock}
                   value={quantity}
-                  onChange={(e) => setQuantity(Math.max(1, parseInt(e.target.value, 10) || 1))}
-                  className="w-16 text-center bg-transparent text-[#60a5fa] font-price font-bold text-lg focus:outline-none"
+                  onChange={(e) => {
+                    const parsed = parseInt(e.target.value, 10);
+                    if (isNaN(parsed)) setQuantity(1);
+                    else setQuantity(Math.min(maxStock, Math.max(1, parsed)));
+                  }}
+                  className="w-16 text-center bg-transparent text-[#60a5fa] font-price font-bold text-lg focus:outline-none disabled:opacity-40"
                 />
                 <button
                   type="button"
-                  onClick={() => setQuantity((q) => q + 1)}
-                  className="w-9 h-9 rounded-lg bg-[#252629] hover:bg-[#2e3036] text-white font-bold flex items-center justify-center transition-colors active:scale-95"
+                  onClick={() => setQuantity((q) => Math.min(maxStock, q + 1))}
+                  disabled={isOutOfStock || quantity >= maxStock}
+                  className="w-9 h-9 rounded-lg bg-[#252629] hover:bg-[#2e3036] disabled:opacity-30 disabled:pointer-events-none text-white font-bold flex items-center justify-center transition-colors active:scale-95"
                   aria-label="Tambah jumlah"
                 >
                   <Plus className="w-3.5 h-3.5" />
@@ -238,9 +324,10 @@ export default function OrderModal({ product, settings, isOpen, onClose }: Order
                   <button
                     key={num}
                     type="button"
-                    onClick={() => setQuantity(num)}
-                    className={`px-3 py-2 rounded-xl font-tech text-xs font-bold transition-all ${
-                      quantity === num
+                    disabled={isOutOfStock || num > maxStock}
+                    onClick={() => setQuantity(Math.min(maxStock, num))}
+                    className={`px-3 py-2 rounded-xl font-tech text-xs font-bold transition-all disabled:opacity-30 disabled:pointer-events-none ${
+                      quantity === num && !isOutOfStock
                         ? 'bg-[#3058ae] text-white shadow-md shadow-[#3058ae]/30'
                         : 'bg-[#252629] border border-[#2e3036] text-zinc-300 hover:text-white hover:border-[#3058ae]/50'
                     }`}
@@ -348,29 +435,48 @@ export default function OrderModal({ product, settings, isOpen, onClose }: Order
           </div>
         </div>
 
+        {/* Checkout Error Alert */}
+        {checkoutError && (
+          <div className="mb-3 p-3 rounded-xl bg-rose-950/60 border border-rose-500/40 text-rose-200 text-xs flex items-start gap-2">
+            <AlertCircle className="w-4 h-4 text-rose-400 shrink-0 mt-0.5" />
+            <span>{checkoutError}</span>
+          </div>
+        )}
+
         {/* Action Buttons */}
         <div className="space-y-2.5">
           <div className="flex flex-col sm:flex-row items-center gap-2.5">
-            <a
-              href={orderUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              onClick={onClose}
-              className="w-full sm:flex-1 py-3 px-4 rounded-xl bg-[#3058ae] text-white hover:bg-[#2563eb] font-bold font-tech text-xs sm:text-sm text-center flex items-center justify-center gap-2 shadow-[0_0_20px_rgba(48,88,174,0.35)] transition-all active:scale-[0.98] uppercase tracking-wide"
+            <button
+              type="button"
+              onClick={handleCheckout}
+              disabled={isOutOfStock || isCheckingOut}
+              className="w-full sm:flex-1 py-3 px-4 rounded-xl bg-[#3058ae] text-white hover:bg-[#2563eb] disabled:bg-zinc-800 disabled:text-zinc-500 disabled:shadow-none disabled:cursor-not-allowed font-bold font-tech text-xs sm:text-sm text-center flex items-center justify-center gap-2 shadow-[0_0_20px_rgba(48,88,174,0.35)] transition-all active:scale-[0.98] uppercase tracking-wide cursor-pointer"
             >
-              <MessageCircle className="w-4 h-4 text-white" />
-              <span>Kirim Pesanan ke WhatsApp</span>
-            </a>
+              {isCheckingOut ? (
+                <>
+                  <Loader2 className="w-4 h-4 animate-spin text-white" />
+                  <span>Memperbarui Stok...</span>
+                </>
+              ) : isOutOfStock ? (
+                <span>Stok Sedang Habis</span>
+              ) : (
+                <>
+                  <MessageCircle className="w-4 h-4 text-white" />
+                  <span>Kirim Pesanan ke WhatsApp</span>
+                </>
+              )}
+            </button>
 
             <button
               onClick={() => {
-                if (product) {
+                if (product && !isOutOfStock) {
                   addToCart(product, quantity);
                   onClose();
                 }
               }}
+              disabled={isOutOfStock || isCheckingOut}
               type="button"
-              className="w-full sm:w-auto py-3 px-4 rounded-xl bg-[#252629] hover:bg-[#2e3036] border border-[#2e3036] text-[#60a5fa] text-xs font-bold flex items-center justify-center gap-1.5 transition-all font-tech"
+              className="w-full sm:w-auto py-3 px-4 rounded-xl bg-[#252629] hover:bg-[#2e3036] disabled:opacity-40 disabled:cursor-not-allowed border border-[#2e3036] text-[#60a5fa] text-xs font-bold flex items-center justify-center gap-1.5 transition-all font-tech cursor-pointer"
             >
               <ShoppingCart className="w-4 h-4" />
               <span>+ Keranjang ({quantity}x)</span>

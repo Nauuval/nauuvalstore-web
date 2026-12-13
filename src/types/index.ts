@@ -91,3 +91,22 @@ export interface CartItem {
   product: Product;
   quantity: number;
 }
+
+export interface CheckoutStockItem {
+  productId: string;
+  quantity: number;
+}
+
+export interface CheckoutStockLog {
+  id: string;
+  order_code: string;
+  product_id: string;
+  product_name: string;
+  quantity: number;
+  stock_before: number;
+  stock_after: number;
+  payment_region?: string;
+  source: 'DIRECT' | 'CART';
+  status: 'DEDUCTED' | 'RESTORED';
+  created_at: string;
+}

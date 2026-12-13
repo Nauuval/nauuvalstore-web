@@ -1,8 +1,9 @@
 'use client';
 
-import React, { createContext, useContext, useState, useEffect, useMemo } from 'react';
+import React, { createContext, useContext, useState, useEffect, useMemo, useCallback } from 'react';
 import { Product, CartItem } from '@/types';
 import AddToCartModal from '@/components/AddToCartModal';
+import { subscribeToProducts, getLocalProducts } from '@/lib/store-service';
 
 const LOCAL_CART_KEY = 'nauuvalstore_cart_v1';
 
@@ -20,6 +21,7 @@ interface CartContextType {
   openCart: () => void;
   closeCart: () => void;
   toastMessage: string | null;
+  showToast: (msg: string) => void;
 }
 
 const CartContext = createContext<CartContextType | undefined>(undefined);
@@ -46,21 +48,69 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   // Save cart to localStorage
-  const saveCart = (newCart: CartItem[]) => {
+  const saveCart = useCallback((newCart: CartItem[]) => {
     setCart(newCart);
     try {
       localStorage.setItem(LOCAL_CART_KEY, JSON.stringify(newCart));
     } catch (e) {
       console.error('Failed to save cart to localStorage', e);
     }
-  };
+  }, []);
 
-  const showToast = (msg: string) => {
+  // Keep cart item stocks & prices synced with realtime product updates
+  useEffect(() => {
+    const syncWithList = (latestProducts: Product[]) => {
+      if (!latestProducts || latestProducts.length === 0) return;
+      const prodMap = new Map(latestProducts.map((p) => [p.id, p]));
+      setCart((prev) => {
+        if (prev.length === 0) return prev;
+        let changed = false;
+        const next = prev.map((item) => {
+          const fresh = prodMap.get(item.product.id);
+          if (!fresh) return item;
+          if (
+            fresh.stock !== item.product.stock ||
+            fresh.price !== item.product.price ||
+            fresh.name !== item.product.name ||
+            fresh.is_active !== item.product.is_active
+          ) {
+            changed = true;
+            const adjustedQty =
+              fresh.stock > 0 && item.quantity > fresh.stock
+                ? fresh.stock
+                : item.quantity;
+            return { ...item, product: fresh, quantity: adjustedQty };
+          }
+          return item;
+        });
+
+        if (changed) {
+          try {
+            localStorage.setItem(LOCAL_CART_KEY, JSON.stringify(next));
+          } catch {
+            // ignore storage errors
+          }
+          return next;
+        }
+        return prev;
+      });
+    };
+
+    const cached = getLocalProducts();
+    if (cached.length > 0) {
+      syncWithList(cached);
+    }
+
+    const unsubscribe = subscribeToProducts(syncWithList);
+    return () => unsubscribe();
+  }, []);
+
+  const showToast = useCallback((msg: string) => {
     setToastMessage(msg);
     setTimeout(() => {
       setToastMessage((current) => (current === msg ? null : current));
-    }, 2800);
-  };
+    }, 3200);
+  }, []);
 
   const promptAddToCart = (product: Product) => {
     setModalProduct(product);
@@ -68,19 +118,23 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   };
 
   const addToCart = (product: Product, quantity = 1) => {
-    const qty = Math.max(1, quantity);
+    if (product.stock <= 0) {
+      showToast(`⚠ Stok "${product.name}" sedang habis.`);
+      return;
+    }
+
+    const qty = Math.min(product.stock, Math.max(1, quantity));
     const existingIndex = cart.findIndex((item) => item.product.id === product.id);
 
     let updated: CartItem[];
     if (existingIndex > -1) {
       updated = [...cart];
       const newQty = updated[existingIndex].quantity + qty;
-      // Cap at product stock if available
-      const maxQty = product.stock > 0 ? Math.min(newQty, product.stock) : newQty;
+      const maxQty = Math.min(newQty, product.stock);
       updated[existingIndex] = {
         ...updated[existingIndex],
         quantity: maxQty,
-        product, // refresh product details (price, discount)
+        product, // refresh product details (price, discount, stock)
       };
     } else {
       updated = [...cart, { product, quantity: qty }];
@@ -143,6 +197,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
         openCart,
         closeCart,
         toastMessage,
+        showToast,
       }}
     >
       {children}

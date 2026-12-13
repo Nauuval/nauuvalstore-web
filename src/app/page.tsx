@@ -105,6 +105,12 @@ export default function HomePage() {
     setIsModalOpen(true);
   };
 
+  // Always pass the latest live product (with updated stock) to OrderModal
+  const liveSelectedProduct = useMemo(() => {
+    if (!selectedProduct) return null;
+    return products.find((p) => p.id === selectedProduct.id) || selectedProduct;
+  }, [products, selectedProduct]);
+
   const scrollToCatalog = () => {
     const el = document.getElementById('catalog');
     el?.scrollIntoView({ behavior: 'smooth' });
@@ -169,7 +175,7 @@ export default function HomePage() {
       <AnimatePresence>
         {isModalOpen && (
           <OrderModal
-            product={selectedProduct}
+            product={liveSelectedProduct}
             settings={settings}
             isOpen={isModalOpen}
             onClose={() => {

@@ -43,7 +43,8 @@ export default function AddToCartModal({
   const isPromo = Boolean(
     product.is_discount || (product.original_price && product.original_price > product.price)
   );
-  const maxStock = product.stock > 0 ? product.stock : 999;
+  const isOutOfStock = product.stock <= 0;
+  const maxStock = Math.max(1, product.stock);
   const totalPrice = product.price * quantity;
 
   const handleIncrement = () => {
@@ -115,7 +116,7 @@ export default function AddToCartModal({
               </span>
             )}
             <span className="text-[10px] text-zinc-400 font-mono ml-auto">
-              {product.stock > 0 ? `Ready: ${product.stock}` : 'Pre-Order'}
+              {product.stock > 0 ? `Ready: ${product.stock}` : 'Stok Habis'}
             </span>
           </div>
 
@@ -230,11 +231,12 @@ export default function AddToCartModal({
 
           <button
             type="button"
+            disabled={isOutOfStock}
             onClick={handleConfirm}
-            className="flex-[2] py-3 px-4 rounded-xl bg-[#3058ae] text-white hover:bg-[#2563eb] font-bold font-tech text-xs sm:text-sm text-center flex items-center justify-center gap-2 shadow-[0_0_20px_rgba(48,88,174,0.35)] transition-all active:scale-[0.98] uppercase tracking-wider"
+            className="flex-[2] py-3 px-4 rounded-xl bg-[#3058ae] text-white hover:bg-[#2563eb] disabled:bg-zinc-800 disabled:text-zinc-500 disabled:shadow-none disabled:cursor-not-allowed font-bold font-tech text-xs sm:text-sm text-center flex items-center justify-center gap-2 shadow-[0_0_20px_rgba(48,88,174,0.35)] transition-all active:scale-[0.98] uppercase tracking-wider"
           >
             <ShoppingCart className="w-4 h-4 text-white" />
-            <span>Masukkan ({quantity} Item)</span>
+            <span>{isOutOfStock ? 'Stok Habis' : `Masukkan (${quantity} Item)`}</span>
           </button>
         </div>
       </div>

@@ -57,6 +57,8 @@ import {
   saveTransactionProof,
   deleteTransactionProof,
   subscribeToProducts,
+  isPromoProduct,
+  isActivePromoProduct,
   formatRupiah,
   formatReviewDate,
 } from '@/lib/store-service';
@@ -249,15 +251,50 @@ export default function AdminPage() {
   };
 
   const handleSaveStock = async (id: string) => {
-    const newStock = stockInputs[id] ?? 0;
+    const newStock = Math.max(0, Math.floor(stockInputs[id] ?? 0));
+    const currentProduct = products.find((p) => p.id === id);
+    const willExpirePromo = Boolean(
+      currentProduct && newStock <= 0 && isPromoProduct(currentProduct)
+    );
+    const willReactivate = Boolean(
+      currentProduct && newStock > 0 && !currentProduct.is_active
+    );
+
     setSavingStockId(id);
     try {
       const ok = await updateProductStock(id, newStock);
       if (ok) {
         setProducts((prev) =>
-          prev.map((p) => (p.id === id ? { ...p, stock: newStock } : p))
+          prev.map((p) => {
+            if (p.id !== id) return p;
+            if (willExpirePromo) {
+              return {
+                ...p,
+                stock: 0,
+                is_discount: false,
+                original_price: null,
+                is_active: false,
+              };
+            }
+            if (willReactivate) {
+              return { ...p, stock: newStock, is_active: true };
+            }
+            return { ...p, stock: newStock };
+          })
         );
-        showNotify('success', 'Stok berhasil diperbarui secara realtime!');
+        if (willExpirePromo) {
+          showNotify(
+            'success',
+            'Stok habis — item otomatis dihapus dari Promo & disembunyikan di halaman depan.'
+          );
+        } else if (willReactivate) {
+          showNotify(
+            'success',
+            'Stok diperbarui & produk otomatis ditampilkan kembali di halaman depan!'
+          );
+        } else {
+          showNotify('success', 'Stok berhasil diperbarui secara realtime!');
+        }
       } else {
         showNotify('error', 'Gagal update stok.');
       }
@@ -295,32 +332,45 @@ export default function AdminPage() {
     }
 
     try {
+      const wantsPromo = Boolean(
+        editingProduct.is_discount ||
+          (editingProduct.original_price &&
+            Number(editingProduct.original_price) > Number(editingProduct.price))
+      );
+      const stockVal = Math.max(0, Number(editingProduct.stock || 0));
+      const willExpirePromo = stockVal <= 0 && wantsPromo;
+
       const prodToSave = {
         ...editingProduct,
         id: editingProduct.id || `custom-${Date.now()}`,
         name: editingProduct.name.trim(),
         price: Number(editingProduct.price),
         original_price: editingProduct.original_price ? Number(editingProduct.original_price) : null,
-        stock: Math.max(0, Number(editingProduct.stock || 0)),
+        stock: stockVal,
         is_discount: Boolean(editingProduct.is_discount),
         is_active: editingProduct.is_active !== false,
       } as Product;
 
-      const ok = await saveProduct(prodToSave);
-      if (ok) {
+      const saved = await saveProduct(prodToSave);
+      if (saved) {
         setProducts((prev) => {
-          const idx = prev.findIndex((p) => p.id === prodToSave.id);
+          const idx = prev.findIndex((p) => p.id === saved.id);
           if (idx >= 0) {
             const next = [...prev];
-            next[idx] = prodToSave;
+            next[idx] = saved;
             return next;
           }
-          return [prodToSave, ...prev];
+          return [saved, ...prev];
         });
-        setStockInputs((prev) => ({ ...prev, [prodToSave.id]: prodToSave.stock }));
+        setStockInputs((prev) => ({ ...prev, [saved.id]: saved.stock }));
         setIsProductModalOpen(false);
         setEditingProduct(null);
-        showNotify('success', 'Produk berhasil disimpan!');
+        showNotify(
+          'success',
+          willExpirePromo
+            ? 'Produk disimpan — karena stok 0, status Promo otomatis dihapus & disembunyikan di halaman depan.'
+            : 'Produk berhasil disimpan!'
+        );
       } else {
         showNotify('error', 'Gagal menyimpan produk.');
       }
@@ -487,8 +537,7 @@ export default function AdminPage() {
   const filteredProducts = useMemo(() => {
     return products.filter((p) => {
       if (selectedCategory === 'PROMO') {
-        const isPromo = p.is_discount || (p.original_price && p.original_price > p.price);
-        if (!isPromo) return false;
+        if (!isActivePromoProduct(p)) return false;
       } else if (selectedCategory !== 'ALL' && p.category !== selectedCategory) {
         return false;
       }
@@ -508,9 +557,7 @@ export default function AdminPage() {
   const categoryCounts = useMemo(() => {
     const counts: Record<string, number> = {
       ALL: products.length,
-      PROMO: products.filter(
-        (p) => p.is_discount || (p.original_price && p.original_price > p.price)
-      ).length,
+      PROMO: products.filter((p) => isActivePromoProduct(p)).length,
     };
     CATEGORIES.forEach((cat) => {
       counts[cat] = products.filter((p) => p.category === cat).length;
@@ -612,7 +659,7 @@ export default function AdminPage() {
   };
 
   const promoProductsCount = useMemo(() => {
-    return products.filter((p) => p.is_active && (p.is_discount || (p.original_price && p.original_price > p.price))).length;
+    return products.filter((p) => isActivePromoProduct(p)).length;
   }, [products]);
 
   // Render Login Screen if not authenticated
@@ -1491,11 +1538,16 @@ export default function AdminPage() {
                         return (
                           <tr key={p.id} className="hover:bg-[#0e1611]/60 transition-colors">
                             <td className="py-3.5 px-4 font-semibold text-white">
-                              <div className="flex items-center gap-2">
-                                {p.is_discount && (
+                              <div className="flex items-center gap-2 flex-wrap">
+                                {isActivePromoProduct(p) && (
                                   <Zap className="w-3.5 h-3.5 text-[#60a5fa] fill-[#3058ae] shrink-0" />
                                 )}
                                 <span>{p.name}</span>
+                                {!p.is_active && (
+                                  <span className="px-1.5 py-0.5 rounded text-[9px] font-bold uppercase bg-zinc-900 border border-zinc-700 text-zinc-400">
+                                    Disembunyikan
+                                  </span>
+                                )}
                               </div>
                             </td>
                             <td className="py-3.5 px-4">
@@ -1642,11 +1694,18 @@ export default function AdminPage() {
                           <span className="text-[9px] font-mono font-bold uppercase px-2 py-0.5 rounded bg-[#1c1c21] border border-[#2e3036] text-zinc-400">
                             {p.category}
                           </span>
-                          {p.is_discount && (
-                            <span className="text-[9px] font-bold uppercase px-2 py-0.5 rounded bg-[#3058ae] text-white">
-                              PROMO
-                            </span>
-                          )}
+                          <div className="flex items-center gap-1">
+                            {!p.is_active && (
+                              <span className="text-[9px] font-bold uppercase px-2 py-0.5 rounded bg-zinc-900 border border-zinc-700 text-zinc-400">
+                                Disembunyikan
+                              </span>
+                            )}
+                            {isActivePromoProduct(p) && (
+                              <span className="text-[9px] font-bold uppercase px-2 py-0.5 rounded bg-[#3058ae] text-white">
+                                PROMO
+                              </span>
+                            )}
+                          </div>
                         </div>
                         <h4 className="font-bold text-white text-sm mb-2 leading-snug">
                           {p.name}
@@ -2122,12 +2181,20 @@ export default function AdminPage() {
                   <label className="block font-bold text-zinc-300 mb-1">Jumlah Stok:</label>
                   <input
                     type="number"
-                    value={editingProduct.stock || 0}
-                    onChange={(e) => setEditingProduct({ ...editingProduct, stock: Number(e.target.value) })}
+                    min="0"
+                    value={editingProduct.stock ?? 0}
+                    onChange={(e) => {
+                      const nextStock = Math.max(0, Number(e.target.value));
+                      setEditingProduct({
+                        ...editingProduct,
+                        stock: nextStock,
+                        ...(nextStock > 0 && editingProduct.is_active === false ? { is_active: true } : {}),
+                      });
+                    }}
                     className="w-full px-3 py-2 rounded-xl bg-[#1c1c21] border border-[#2e3036] text-white font-mono focus:outline-none focus:border-[#3058ae]"
                   />
                 </div>
-                <div className="flex items-center pt-5">
+                <div className="flex flex-col justify-center gap-2 pt-4">
                   <label className="flex items-center gap-2 cursor-pointer">
                     <input
                       type="checkbox"
@@ -2137,8 +2204,27 @@ export default function AdminPage() {
                     />
                     <span className="font-bold text-zinc-200">Tandai Promo</span>
                   </label>
+                  <label className="flex items-center gap-2 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={editingProduct.is_active !== false}
+                      onChange={(e) => setEditingProduct({ ...editingProduct, is_active: e.target.checked })}
+                      className="rounded bg-[#1c1c21] border-[#2e3036] text-[#60a5fa] focus:ring-0"
+                    />
+                    <span className="font-bold text-zinc-300">Tampil di Web</span>
+                  </label>
                 </div>
               </div>
+              {Number(editingProduct.stock ?? 0) <= 0 &&
+                Boolean(
+                  editingProduct.is_discount ||
+                    (editingProduct.original_price &&
+                      Number(editingProduct.original_price) > Number(editingProduct.price || 0))
+                ) && (
+                  <p className="text-[11px] text-amber-300 bg-amber-500/10 border border-amber-500/25 rounded-lg px-3 py-2">
+                    Catatan: Item promo dengan stok 0 otomatis dihapus dari Promo dan disembunyikan dari halaman depan.
+                  </p>
+                )}
 
               <div className="flex justify-end gap-2.5 pt-4 border-t border-[#2e3036]">
                 <button

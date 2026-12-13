@@ -13,6 +13,7 @@ import {
   ArrowUpDown,
 } from 'lucide-react';
 import { Product, ProductCategory } from '@/types';
+import { isActivePromoProduct, isVisibleOnStorefront } from '@/lib/store-service';
 import ProductCard from './ProductCard';
 import ProductCardSkeleton from './ProductCardSkeleton';
 import PromoCarousel from './PromoCarousel';
@@ -55,38 +56,32 @@ export default function Catalog({
   // Dynamic Product Counts per Category Tab
   const categoryCounts = useMemo(() => {
     const counts: Record<string, number> = {
-      ALL: products.filter((p) => p.is_active).length,
-      PROMO: products.filter(
-        (p) =>
-          p.is_active &&
-          (p.is_discount || (p.original_price && p.original_price > p.price))
-      ).length,
+      ALL: products.filter((p) => isVisibleOnStorefront(p)).length,
+      PROMO: products.filter((p) => isActivePromoProduct(p)).length,
     };
     TABS.forEach((tab) => {
       if (tab !== 'ALL' && tab !== 'PROMO') {
-        counts[tab] = products.filter((p) => p.is_active && p.category === tab).length;
+        counts[tab] = products.filter(
+          (p) => isVisibleOnStorefront(p) && p.category === tab
+        ).length;
       }
     });
     return counts;
   }, [products]);
 
-  // Pinned Promo Products (Highlighted at the top to notify visitors of special offers)
+  // Pinned Promo Products (Hanya tampilkan promo aktif yang stoknya masih ready > 0)
   const pinnedPromoProducts = useMemo(() => {
-    return products.filter(
-      (p) =>
-        p.is_active &&
-        (p.is_discount || (p.original_price && p.original_price > p.price))
-    );
+    return products.filter((p) => isActivePromoProduct(p));
   }, [products]);
 
   // Main filtered products
   const filteredProducts = useMemo(() => {
     return products
       .filter((p) => {
-        if (!p.is_active) return false;
+        if (!isVisibleOnStorefront(p)) return false;
 
         if (selectedTab === 'PROMO') {
-          if (!p.is_discount && !(p.original_price && p.original_price > p.price)) return false;
+          if (!isActivePromoProduct(p)) return false;
         } else if (selectedTab !== 'ALL') {
           if (p.category !== selectedTab) return false;
         }
@@ -104,8 +99,8 @@ export default function Catalog({
       })
       .sort((a, b) => {
         if (sortBy === 'default') {
-          const aPromo = a.is_discount || (a.original_price && a.original_price > a.price);
-          const bPromo = b.is_discount || (b.original_price && b.original_price > b.price);
+          const aPromo = isActivePromoProduct(a);
+          const bPromo = isActivePromoProduct(b);
           if (aPromo && !bPromo) return -1;
           if (!aPromo && bPromo) return 1;
           return (a.sort_order ?? 0) - (b.sort_order ?? 0);

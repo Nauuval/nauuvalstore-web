@@ -40,7 +40,20 @@ export default function PromoCarousel({
     return () => window.removeEventListener('resize', handleResize);
   }, []);
 
-  const total = promoProducts.length;
+  // Pastikan hanya item promo aktif & masih ada stok (> 0) yang tampil di carousel
+  const activePromoProducts = useMemo(
+    () => promoProducts.filter((p) => p.is_active && Number(p.stock) > 0),
+    [promoProducts]
+  );
+
+  const total = activePromoProducts.length;
+
+  // Reset startIndex jika daftar promo berkurang saat ada item habis terjual
+  useEffect(() => {
+    if (total > 0 && startIndex >= total) {
+      setStartIndex(0);
+    }
+  }, [total, startIndex]);
 
   // Auto-rotate every 5 seconds when not paused
   useEffect(() => {
@@ -76,15 +89,15 @@ export default function PromoCarousel({
   // Get current slice with wrap-around
   const visibleProducts = useMemo(() => {
     if (total === 0) return [];
-    if (total <= itemsPerView) return promoProducts;
+    if (total <= itemsPerView) return activePromoProducts;
 
     const list: Product[] = [];
     for (let i = 0; i < itemsPerView; i++) {
       const idx = (startIndex + i) % total;
-      list.push(promoProducts[idx]);
+      list.push(activePromoProducts[idx]);
     }
     return list;
-  }, [promoProducts, startIndex, itemsPerView, total]);
+  }, [activePromoProducts, startIndex, itemsPerView, total]);
 
   if (total === 0) return null;
 
@@ -187,7 +200,7 @@ export default function PromoCarousel({
       {total > itemsPerView && (
         <div className="mt-5 pt-3.5 border-t border-zinc-800/80 flex items-center justify-between relative z-10">
           <div className="flex items-center gap-1.5">
-            {promoProducts.map((p, idx) => {
+            {activePromoProducts.map((p, idx) => {
               const isActive =
                 (idx >= startIndex && idx < startIndex + itemsPerView) ||
                 (startIndex + itemsPerView > total && idx < (startIndex + itemsPerView) % total);

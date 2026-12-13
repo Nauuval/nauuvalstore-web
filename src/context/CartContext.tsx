@@ -65,24 +65,37 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       setCart((prev) => {
         if (prev.length === 0) return prev;
         let changed = false;
-        const next = prev.map((item) => {
+        const next: CartItem[] = [];
+
+        for (const item of prev) {
           const fresh = prodMap.get(item.product.id);
-          if (!fresh) return item;
+          if (!fresh) {
+            next.push(item);
+            continue;
+          }
+          // Jika produk dinonaktifkan / disembunyikan (mis. item promo yang sudah habis), hapus dari keranjang
+          if (!fresh.is_active) {
+            changed = true;
+            continue;
+          }
           if (
             fresh.stock !== item.product.stock ||
             fresh.price !== item.product.price ||
             fresh.name !== item.product.name ||
-            fresh.is_active !== item.product.is_active
+            fresh.is_active !== item.product.is_active ||
+            fresh.is_discount !== item.product.is_discount ||
+            fresh.original_price !== item.product.original_price
           ) {
             changed = true;
             const adjustedQty =
               fresh.stock > 0 && item.quantity > fresh.stock
                 ? fresh.stock
                 : item.quantity;
-            return { ...item, product: fresh, quantity: adjustedQty };
+            next.push({ ...item, product: fresh, quantity: adjustedQty });
+          } else {
+            next.push(item);
           }
-          return item;
-        });
+        }
 
         if (changed) {
           try {

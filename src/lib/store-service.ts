@@ -242,10 +242,38 @@ function setLocalLeads(leads: LeadOrder[]): void {
   }
 }
 
+// --- PROMO & STOREFRONT VISIBILITY HELPERS ---
+
+export function isPromoProduct(
+  p: Pick<Product, 'is_discount' | 'original_price' | 'price'>
+): boolean {
+  return Boolean(
+    p.is_discount || (p.original_price && Number(p.original_price) > Number(p.price))
+  );
+}
+
+/** Promo yang masih aktif & ready stok (> 0) */
+export function isActivePromoProduct(
+  p: Pick<Product, 'is_active' | 'stock' | 'is_discount' | 'original_price' | 'price'>
+): boolean {
+  return Boolean(p.is_active && Number(p.stock) > 0 && isPromoProduct(p));
+}
+
+/** Produk yang boleh tampil di halaman depan (item promo habis otomatis disembunyikan) */
+export function isVisibleOnStorefront(
+  p: Pick<Product, 'is_active' | 'stock' | 'is_discount' | 'original_price' | 'price'>
+): boolean {
+  if (!p.is_active) return false;
+  if (Number(p.stock) <= 0 && isPromoProduct(p)) return false;
+  return true;
+}
+
 // --- API / SERVICE FUNCTIONS ---
 
 export async function getProducts(): Promise<Product[]> {
   const supabase = getSupabaseClient();
+  const now = new Date().toISOString();
+
   if (supabase) {
     const { data, error } = await supabase
       .from('products')
@@ -253,13 +281,66 @@ export async function getProducts(): Promise<Product[]> {
       .order('sort_order', { ascending: true });
 
     if (!error && data) {
-      setLocalProducts(data as Product[]);
-      return data as Product[];
+      const list = data as Product[];
+      const expiredPromoIds: string[] = [];
+
+      // Item promo yang stoknya sudah habis (<= 0): auto hapus dari promo & sembunyikan dari depan
+      const normalized = list.map((p) => {
+        if (Number(p.stock) <= 0 && isPromoProduct(p)) {
+          expiredPromoIds.push(p.id);
+          return {
+            ...p,
+            stock: 0,
+            is_discount: false,
+            original_price: null,
+            is_active: false,
+            updated_at: now,
+          };
+        }
+        return p;
+      });
+
+      if (expiredPromoIds.length > 0) {
+        // Sinkronkan pembersihan promo habis ke Supabase secara otomatis
+        void supabase
+          .from('products')
+          .update({
+            stock: 0,
+            is_discount: false,
+            original_price: null,
+            is_active: false,
+            updated_at: now,
+          })
+          .in('id', expiredPromoIds);
+      }
+
+      setLocalProducts(normalized);
+      return normalized;
     }
   }
 
-  // Fallback to local storage
-  return getLocalProducts();
+  // Fallback to local storage (tetap bersihkan promo habis)
+  const local = getLocalProducts();
+  let hasExpired = false;
+  const normalizedLocal = local.map((p) => {
+    if (Number(p.stock) <= 0 && isPromoProduct(p)) {
+      hasExpired = true;
+      return {
+        ...p,
+        stock: 0,
+        is_discount: false,
+        original_price: null,
+        is_active: false,
+        updated_at: now,
+      };
+    }
+    return p;
+  });
+
+  if (hasExpired) {
+    setLocalProducts(normalizedLocal);
+  }
+  return normalizedLocal;
 }
 
 export async function getStoreSettings(): Promise<StoreSettings> {
@@ -283,12 +364,53 @@ export async function getStoreSettings(): Promise<StoreSettings> {
 export async function updateProductStock(id: string, newStock: number): Promise<boolean> {
   const stockVal = Math.max(0, Math.floor(newStock));
   const supabase = getSupabaseClient();
+  const now = new Date().toISOString();
   let success = true;
+
+  const localProducts = getLocalProducts();
+  const existingLocal = localProducts.find((p) => p.id === id);
+
+  let wasPromo = existingLocal ? isPromoProduct(existingLocal) : false;
+  let wasInactive = existingLocal ? !existingLocal.is_active : false;
+
+  if (supabase) {
+    // Cek kondisi terbaru di Supabase untuk mengetahui apakah item merupakan promo / nonaktif
+    const { data: currentRow } = await supabase
+      .from('products')
+      .select('id, stock, price, original_price, is_discount, is_active')
+      .eq('id', id)
+      .single();
+
+    if (currentRow) {
+      wasPromo = isPromoProduct({
+        is_discount: Boolean(currentRow.is_discount),
+        original_price: currentRow.original_price,
+        price: Number(currentRow.price ?? 0),
+      });
+      wasInactive = !currentRow.is_active;
+    }
+  }
+
+  const shouldExpirePromo = stockVal <= 0 && wasPromo;
+  const shouldReactivate = stockVal > 0 && wasInactive;
+
+  const updateFields: Record<string, unknown> = {
+    stock: stockVal,
+    updated_at: now,
+  };
+
+  if (shouldExpirePromo) {
+    updateFields.is_discount = false;
+    updateFields.original_price = null;
+    updateFields.is_active = false;
+  } else if (shouldReactivate) {
+    updateFields.is_active = true;
+  }
 
   if (supabase) {
     const { error } = await supabase
       .from('products')
-      .update({ stock: stockVal, updated_at: new Date().toISOString() })
+      .update(updateFields)
       .eq('id', id);
 
     if (error) {
@@ -298,8 +420,28 @@ export async function updateProductStock(id: string, newStock: number): Promise<
   }
 
   // Always update local cache
-  const products = getLocalProducts();
-  const updated = products.map((p) => (p.id === id ? { ...p, stock: stockVal } : p));
+  const updated = localProducts.map((p) => {
+    if (p.id !== id) return p;
+    if (shouldExpirePromo) {
+      return {
+        ...p,
+        stock: 0,
+        is_discount: false,
+        original_price: null,
+        is_active: false,
+        updated_at: now,
+      };
+    }
+    if (shouldReactivate) {
+      return {
+        ...p,
+        stock: stockVal,
+        is_active: true,
+        updated_at: now,
+      };
+    }
+    return { ...p, stock: stockVal, updated_at: now };
+  });
   setLocalProducts(updated);
   return success;
 }
@@ -318,8 +460,8 @@ export interface CheckoutStockResult {
 /**
  * Kurangi stok produk secara otomatis saat pembeli melakukan checkout langsung dari web.
  * Mengambil stok terbaru dari Supabase terlebih dahulu untuk mencegah race condition,
- * melakukan update stok atomik (optimistic concurrency), dan menyinkronkan ke cache lokal
- * agar katalog web & Admin Panel langsung ter-update secara realtime.
+ * melakukan update stok atomik (optimistic concurrency), menghapus status promo +
+ * menyembunyikan dari halaman depan jika item promo habis, lalu menyinkronkan ke cache lokal.
  */
 export async function checkoutAndDeductStock(
   items: CheckoutStockItem[]
@@ -342,7 +484,11 @@ export async function checkoutAndDeductStock(
   }
 
   const supabase = getSupabaseClient();
-  const updatedStockMap: Record<string, number> = {};
+  const now = new Date().toISOString();
+  const updatedStateMap: Record<
+    string,
+    { stock: number; expiredPromo: boolean }
+  > = {};
   const outOfStockIds: string[] = [];
   let allSuccess = true;
 
@@ -354,7 +500,7 @@ export async function checkoutAndDeductStock(
       for (let attempt = 0; attempt < 2; attempt++) {
         const { data: currentRow, error: fetchError } = await supabase
           .from('products')
-          .select('id, stock')
+          .select('id, stock, price, original_price, is_discount, is_active')
           .eq('id', productId)
           .single();
 
@@ -364,17 +510,47 @@ export async function checkoutAndDeductStock(
         }
 
         const currentStock = Math.max(0, Number(currentRow.stock ?? 0));
+        const wasPromo = isPromoProduct({
+          is_discount: Boolean(currentRow.is_discount),
+          original_price: currentRow.original_price,
+          price: Number(currentRow.price ?? 0),
+        });
+
         if (currentStock <= 0) {
           outOfStockIds.push(productId);
-          updatedStockMap[productId] = 0;
+          if (wasPromo) {
+            await supabase
+              .from('products')
+              .update({
+                stock: 0,
+                is_discount: false,
+                original_price: null,
+                is_active: false,
+                updated_at: now,
+              })
+              .eq('id', productId);
+          }
+          updatedStateMap[productId] = { stock: 0, expiredPromo: wasPromo };
           itemHandled = true;
           break;
         }
 
         const nextStock = Math.max(0, currentStock - requestedQty);
+        const expiredPromo = nextStock <= 0 && wasPromo;
+
+        const updatePayload: Record<string, unknown> = {
+          stock: nextStock,
+          updated_at: now,
+        };
+        if (expiredPromo) {
+          updatePayload.is_discount = false;
+          updatePayload.original_price = null;
+          updatePayload.is_active = false;
+        }
+
         const { data: updatedRows, error: updateError } = await supabase
           .from('products')
-          .update({ stock: nextStock, updated_at: new Date().toISOString() })
+          .update(updatePayload)
           .eq('id', productId)
           .eq('stock', currentStock)
           .select('id, stock');
@@ -386,13 +562,13 @@ export async function checkoutAndDeductStock(
         }
 
         if (updatedRows && updatedRows.length > 0) {
-          updatedStockMap[productId] = nextStock;
+          updatedStateMap[productId] = { stock: nextStock, expiredPromo };
           itemHandled = true;
           break;
         }
       }
 
-      if (!itemHandled && updatedStockMap[productId] === undefined) {
+      if (!itemHandled && updatedStateMap[productId] === undefined) {
         allSuccess = false;
       }
     }
@@ -401,14 +577,37 @@ export async function checkoutAndDeductStock(
   // Selalu sinkronkan cache lokal & trigger event pembaruan UI seketika
   const localProducts = getLocalProducts();
   const updatedProducts = localProducts.map((p) => {
-    if (updatedStockMap[p.id] !== undefined) {
-      return { ...p, stock: updatedStockMap[p.id], updated_at: new Date().toISOString() };
+    const dbState = updatedStateMap[p.id];
+    if (dbState !== undefined) {
+      if (dbState.expiredPromo) {
+        return {
+          ...p,
+          stock: 0,
+          is_discount: false,
+          original_price: null,
+          is_active: false,
+          updated_at: now,
+        };
+      }
+      return { ...p, stock: dbState.stock, updated_at: now };
     }
+
     const localQty = qtyMap.get(p.id);
     if (localQty && (!supabase || !isSupabaseConfigured())) {
       const nextLocalStock = Math.max(0, p.stock - localQty);
       if (p.stock <= 0) outOfStockIds.push(p.id);
-      return { ...p, stock: nextLocalStock, updated_at: new Date().toISOString() };
+      const expiredPromo = nextLocalStock <= 0 && isPromoProduct(p);
+      if (expiredPromo) {
+        return {
+          ...p,
+          stock: 0,
+          is_discount: false,
+          original_price: null,
+          is_active: false,
+          updated_at: now,
+        };
+      }
+      return { ...p, stock: nextLocalStock, updated_at: now };
     }
     return p;
   });
@@ -425,9 +624,17 @@ export async function checkoutAndDeductStock(
 export async function saveProduct(product: Partial<Product> & { name: string }): Promise<Product | null> {
   const supabase = getSupabaseClient();
 
-  const isDiscount = product.original_price && product.original_price > (product.price ?? 0)
-    ? true
-    : Boolean(product.is_discount);
+  const stockVal = Math.max(0, Math.floor(product.stock ?? 0));
+  const rawIsDiscount =
+    product.original_price && product.original_price > (product.price ?? 0)
+      ? true
+      : Boolean(product.is_discount);
+
+  // Jika item promo disimpan dengan stok 0, otomatis hapus dari promo & sembunyikan di depan
+  const isExpiredPromo = stockVal <= 0 && rawIsDiscount;
+  const finalIsDiscount = isExpiredPromo ? false : rawIsDiscount;
+  const finalOriginalPrice = isExpiredPromo ? null : (product.original_price ?? null);
+  const finalIsActive = isExpiredPromo ? false : (product.is_active ?? true);
 
   const payload: Product = {
     id: product.id || `prod_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`,
@@ -435,12 +642,12 @@ export async function saveProduct(product: Partial<Product> & { name: string }):
     category: product.category || 'JOKI FISCH',
     description: product.description || '',
     price: product.price ?? 0,
-    original_price: product.original_price ?? null,
-    is_discount: isDiscount,
-    stock: Math.max(0, product.stock ?? 0),
+    original_price: finalOriginalPrice,
+    is_discount: finalIsDiscount,
+    stock: stockVal,
     image_url: product.image_url || '',
     features: product.features || [],
-    is_active: product.is_active ?? true,
+    is_active: finalIsActive,
     sort_order: product.sort_order ?? 0,
     updated_at: new Date().toISOString(),
   };

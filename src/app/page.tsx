@@ -23,6 +23,8 @@ import {
   getStoreSettings,
   getTransactionProofs,
   subscribeToProducts,
+  isActivePromoProduct,
+  isVisibleOnStorefront,
 } from '@/lib/store-service';
 import { recordVisit } from '@/lib/analytics-service';
 import { isSupabaseConfigured } from '@/lib/supabase';
@@ -82,14 +84,13 @@ export default function HomePage() {
     };
   }, []);
 
-  // Filter promo products count
-  const promoCount = useMemo(() => {
+  // Filter visible & active promo products count (promo stok habis otomatis tidak dihitung)
+  const { visibleProductCount, promoCount } = useMemo(() => {
     const list = products && products.length > 0 ? products : INITIAL_PRODUCTS;
-    return list.filter(
-      (p) =>
-        p.is_active &&
-        (p.is_discount || (p.original_price && p.original_price > p.price))
-    ).length;
+    return {
+      visibleProductCount: list.filter((p) => isVisibleOnStorefront(p)).length,
+      promoCount: list.filter((p) => isActivePromoProduct(p)).length,
+    };
   }, [products]);
 
   // Overall Testimonial Rating Statistics (Requested by User)
@@ -133,7 +134,7 @@ export default function HomePage() {
       {/* Hero Section with Rating Pill & Cinematic Singularity Background */}
       <Hero
         settings={settings}
-        totalProducts={products.length}
+        totalProducts={visibleProductCount}
         promoCount={promoCount}
         totalTransactions={transactions.length + 1240}
         averageRating={averageRating}

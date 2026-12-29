@@ -697,6 +697,12 @@ export default function AdminPage() {
     return products.filter((p) => isActivePromoProduct(p)).length;
   }, [products]);
 
+  const averageRating = useMemo(() => {
+    if (!transactions || transactions.length === 0) return 0;
+    const sum = transactions.reduce((acc, t) => acc + (t.rating || 5), 0);
+    return parseFloat((sum / transactions.length).toFixed(1));
+  }, [transactions]);
+
   // Render Login Screen if not authenticated
   if (!isAuthenticated) {
     return (
@@ -1212,7 +1218,7 @@ export default function AdminPage() {
                   </div>
                   <div className="flex items-baseline gap-1.5 mb-1.5">
                     <span className="text-2xl sm:text-3xl font-black text-white font-mono tracking-tight">
-                      5.0
+                      {averageRating.toFixed(1)}
                     </span>
                     <span className="text-[11px] text-zinc-500 font-mono">/5.0</span>
                   </div>

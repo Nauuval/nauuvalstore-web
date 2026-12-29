@@ -20,13 +20,14 @@ export default function Hero({
   totalProducts = 47,
   promoCount = 7,
   totalTransactions = 1250,
-  averageRating = 5.0,
-  totalReviews = 36,
+  averageRating = 0,
+  totalReviews = 0,
 }: HeroProps) {
-  // Safe fallbacks so numbers never flash as 0 during hydration or async data load
+  // Safe fallbacks so catalog numbers never flash as 0 during hydration or async data load
   const safeTotalProducts = totalProducts > 0 ? totalProducts : 47;
   const safePromoCount = promoCount > 0 ? promoCount : 7;
-  const safeTotalReviews = (totalReviews && totalReviews > 0) ? totalReviews : 36;
+  const exactTotalReviews = Math.max(0, totalReviews || 0);
+  const exactAverageRating = exactTotalReviews > 0 ? Number(averageRating || 0) : 0;
 
   return (
     <section id="hero-section" className="relative overflow-hidden pt-12 pb-20 lg:pt-20 lg:pb-28 border-b border-[#2e3036] bg-[#1c1c21]">
@@ -78,15 +79,22 @@ export default function Hero({
             >
               <div className="flex items-center gap-0.5 text-[#3058ae]">
                 {[1, 2, 3, 4, 5].map((s) => (
-                  <Star key={s} className="w-3.5 h-3.5 fill-[#3058ae] text-[#3058ae]" />
+                  <Star
+                    key={s}
+                    className={`w-3.5 h-3.5 ${
+                      exactTotalReviews > 0 && s <= Math.round(exactAverageRating)
+                        ? 'fill-[#3058ae] text-[#3058ae]'
+                        : 'text-zinc-600'
+                    }`}
+                  />
                 ))}
               </div>
               <span className="font-bold font-mono text-white text-xs">
-                {averageRating ? averageRating.toFixed(1) : '5.0'} / 5.0
+                {exactAverageRating.toFixed(1)} / 5.0
               </span>
               <span className="text-zinc-600 font-mono">•</span>
               <span className="text-zinc-300 group-hover:text-white transition-colors text-[11px] font-mono">
-                {totalReviews} Testimoni Pembeli
+                {exactTotalReviews} Testimoni Pembeli
               </span>
             </a>
 
@@ -190,12 +198,12 @@ export default function Hero({
               <div className="flex items-center gap-1.5 mt-0.5">
                 <Star className="w-4 h-4 fill-[#3058ae] text-[#3058ae]" />
                 <p className="text-xl sm:text-2xl font-black text-white font-mono">
-                  <CountUp to={averageRating || 5.0} decimals={1} duration={1000} />
+                  <CountUp to={exactAverageRating} decimals={1} duration={1000} />
                 </p>
                 <span className="text-xs text-zinc-400 font-mono">/5.0</span>
               </div>
               <span className="text-[11px] text-zinc-300 font-semibold block">
-                <CountUp to={safeTotalReviews} duration={1400} suffix="+ Bukti Ulasan" />
+                <CountUp to={exactTotalReviews} duration={1400} suffix=" Bukti Ulasan" />
               </span>
             </div>
           </div>

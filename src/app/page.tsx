@@ -101,12 +101,14 @@ export default function HomePage() {
     };
   }, [products]);
 
-  // Overall Testimonial Rating Statistics (Requested by User)
+  // Overall Testimonial Rating Statistics (exact sync with live transactions)
   const { averageRating, totalReviews } = useMemo(() => {
-    const list = transactions && transactions.length > 0 ? transactions : INITIAL_TRANSACTIONS;
-    const sum = list.reduce((acc, t) => acc + (t.rating || 5), 0);
-    const avg = parseFloat((sum / list.length).toFixed(1));
-    return { averageRating: avg || 5.0, totalReviews: Math.max(list.length, 36) };
+    if (!transactions || transactions.length === 0) {
+      return { averageRating: 0, totalReviews: 0 };
+    }
+    const sum = transactions.reduce((acc, t) => acc + (t.rating || 5), 0);
+    const avg = parseFloat((sum / transactions.length).toFixed(1));
+    return { averageRating: avg, totalReviews: transactions.length };
   }, [transactions]);
 
   const handleOrderProduct = (product: Product) => {

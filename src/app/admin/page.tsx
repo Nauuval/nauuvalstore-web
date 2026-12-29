@@ -42,6 +42,8 @@ import {
   SlidersHorizontal,
   ExternalLink,
   MessageSquare,
+  BellRing,
+  Link2,
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { Product, ProductCategory, StoreSettings, VisitorAnalytics, TransactionProof } from '@/types';
@@ -57,6 +59,7 @@ import {
   saveTransactionProof,
   deleteTransactionProof,
   subscribeToProducts,
+  normalizeExternalUrl,
   isPromoProduct,
   isActivePromoProduct,
   formatRupiah,
@@ -498,11 +501,18 @@ export default function AdminPage() {
   // Save Store Settings
   const handleSaveSettings = async (e: React.FormEvent) => {
     e.preventDefault();
-    const ok = await saveStoreSettings(settings);
+    const cleanSettings: StoreSettings = {
+      ...settings,
+      wa_number: (settings.wa_number || '').replace(/[^0-9]/g, '') || settings.wa_number,
+      wa_channel_url: normalizeExternalUrl(settings.wa_channel_url),
+      wa_group_url: normalizeExternalUrl(settings.wa_group_url),
+    };
+    setSettings(cleanSettings);
+    const ok = await saveStoreSettings(cleanSettings);
     if (ok) {
-      showNotify('success', 'Pengaturan toko berhasil disimpan!');
+      showNotify('success', 'Pengaturan toko, link grup & saluran berhasil disimpan!');
     } else {
-      showNotify('error', 'Gagal menyimpan pengaturan.');
+      showNotify('error', 'Gagal menyimpan ke database cloud Supabase (tersimpan lokal saja).');
     }
   };
 
@@ -1459,15 +1469,55 @@ export default function AdminPage() {
                         Buka Normal
                       </span>
                     </div>
-                    <p className="text-xs text-zinc-300 leading-relaxed mb-4">
+                    <p className="text-xs text-zinc-300 leading-relaxed mb-3">
                       Nomor WhatsApp aktif untuk menerima pesanan: <span className="font-mono text-white font-bold">+{settings.wa_number}</span>
                     </p>
+                    <div className="space-y-1.5 mb-4 text-[11px]">
+                      <div className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-[#1c1c21] border border-[#2e3036]">
+                        <span className="text-zinc-400 flex items-center gap-1.5">
+                          <BellRing className="w-3 h-3 text-emerald-400" />
+                          <span>Saluran WA</span>
+                        </span>
+                        {settings.wa_channel_url ? (
+                          <a
+                            href={normalizeExternalUrl(settings.wa_channel_url)}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="text-emerald-400 hover:underline font-mono flex items-center gap-1"
+                          >
+                            <span>Aktif</span>
+                            <ExternalLink className="w-2.5 h-2.5" />
+                          </a>
+                        ) : (
+                          <span className="text-zinc-500 font-mono">Belum diisi</span>
+                        )}
+                      </div>
+                      <div className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-[#1c1c21] border border-[#2e3036]">
+                        <span className="text-zinc-400 flex items-center gap-1.5">
+                          <Users className="w-3 h-3 text-[#60a5fa]" />
+                          <span>Grup Komunitas</span>
+                        </span>
+                        {settings.wa_group_url ? (
+                          <a
+                            href={normalizeExternalUrl(settings.wa_group_url)}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="text-[#60a5fa] hover:underline font-mono flex items-center gap-1"
+                          >
+                            <span>Aktif</span>
+                            <ExternalLink className="w-2.5 h-2.5" />
+                          </a>
+                        ) : (
+                          <span className="text-zinc-500 font-mono">Belum diisi</span>
+                        )}
+                      </div>
+                    </div>
                     <button
                       onClick={() => setActiveTab('settings')}
-                      className="w-full py-2 px-3 rounded-xl bg-[#1c1c21] border border-[#2e3036] hover:border-[#3058ae] text-xs font-bold text-zinc-300 hover:text-white transition-all flex items-center justify-center gap-1.5"
+                      className="w-full py-2 px-3 rounded-xl bg-[#1c1c21] border border-[#2e3036] hover:border-[#3058ae] text-xs font-bold text-zinc-300 hover:text-white transition-all flex items-center justify-center gap-1.5 cursor-pointer"
                     >
                       <Settings className="w-3.5 h-3.5 text-[#60a5fa]" />
-                      <span>Ubah Pengaturan &amp; PIN</span>
+                      <span>Ubah Link, Pengaturan &amp; PIN</span>
                     </button>
                   </div>
 
@@ -1896,7 +1946,7 @@ export default function AdminPage() {
                   Pengaturan Toko &amp; Keamanan
                 </h2>
                 <p className="text-xs text-zinc-400 mt-0.5">
-                  Ubah nomor WhatsApp admin, teks pengumuman berjalan, serta PIN keamanan panel.
+                  Ubah nomor WhatsApp admin, link saluran &amp; grup komunitas, teks pengumuman berjalan, serta PIN keamanan panel.
                 </p>
               </div>
 
@@ -1937,22 +1987,94 @@ export default function AdminPage() {
                   />
                 </div>
 
-                <div>
-                  <div className="flex items-center justify-between mb-1.5">
-                    <label className="block text-xs font-bold text-zinc-300 uppercase">
-                      Link Saluran WhatsApp Resmi (WhatsApp Channel):
-                    </label>
-                    <span className="text-[10px] text-emerald-400 font-mono">
-                      Untuk 1-Klik Buka Saluran saat posting testimoni
-                    </span>
+                {/* Link Saluran & Grup WhatsApp Resmi */}
+                <div className="p-4 rounded-xl bg-[#19191d] border border-[#2e3036] space-y-4">
+                  <div className="flex items-center justify-between flex-wrap gap-2">
+                    <div>
+                      <h3 className="text-xs font-bold text-white uppercase font-mono tracking-wider flex items-center gap-1.5">
+                        <Link2 className="w-3.5 h-3.5 text-[#60a5fa]" />
+                        <span>Link Saluran &amp; Grup WhatsApp Resmi</span>
+                      </h3>
+                      <p className="text-[10px] text-zinc-400 mt-0.5">
+                        Otomatis tersinkron ke bagian Saluran &amp; Grup di halaman utama, Footer, tombol Floating WA, dan Editor Testimoni.
+                      </p>
+                    </div>
+                    <button
+                      type="submit"
+                      className="px-3 py-1.5 rounded-lg bg-[#3058ae] hover:bg-[#2563eb] text-white font-bold text-[11px] flex items-center gap-1.5 transition-colors cursor-pointer"
+                    >
+                      <Save className="w-3 h-3" />
+                      <span>Simpan Link</span>
+                    </button>
                   </div>
-                  <input
-                    type="url"
-                    value={settings.wa_channel_url || ''}
-                    onChange={(e) => setSettings({ ...settings, wa_channel_url: e.target.value })}
-                    placeholder="https://whatsapp.com/channel/..."
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-[#1c1c21] border border-[#2e3036] text-white text-xs font-mono focus:outline-none focus:border-[#3058ae]"
-                  />
+
+                  {/* Link Saluran WhatsApp */}
+                  <div>
+                    <div className="flex items-center justify-between gap-2 mb-1.5 flex-wrap">
+                      <label className="text-xs font-bold text-zinc-200 flex items-center gap-1.5">
+                        <BellRing className="w-3.5 h-3.5 text-emerald-400" />
+                        <span>Link Saluran WhatsApp (Channel)</span>
+                      </label>
+                      <span className="text-[10px] text-emerald-400 font-mono">
+                        Dipakai di Web &amp; Tombol Buka Saluran Testi
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <input
+                        type="text"
+                        value={settings.wa_channel_url || ''}
+                        onChange={(e) => setSettings({ ...settings, wa_channel_url: e.target.value })}
+                        placeholder="https://whatsapp.com/channel/..."
+                        className="flex-1 px-3.5 py-2.5 rounded-xl bg-[#1c1c21] border border-[#2e3036] text-white text-xs font-mono focus:outline-none focus:border-[#3058ae]"
+                      />
+                      {settings.wa_channel_url?.trim() && (
+                        <a
+                          href={normalizeExternalUrl(settings.wa_channel_url)}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="px-3 py-2.5 rounded-xl bg-emerald-600/15 hover:bg-emerald-600/25 border border-emerald-500/30 text-emerald-300 text-xs font-bold flex items-center gap-1.5 shrink-0 transition-colors"
+                          title="Tes buka link saluran WhatsApp"
+                        >
+                          <ExternalLink className="w-3.5 h-3.5" />
+                          <span className="hidden sm:inline">Tes</span>
+                        </a>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Link Grup Komunitas WhatsApp */}
+                  <div>
+                    <div className="flex items-center justify-between gap-2 mb-1.5 flex-wrap">
+                      <label className="text-xs font-bold text-zinc-200 flex items-center gap-1.5">
+                        <Users className="w-3.5 h-3.5 text-[#60a5fa]" />
+                        <span>Link Grup WhatsApp (Komunitas / Mabar)</span>
+                      </label>
+                      <span className="text-[10px] text-[#60a5fa] font-mono">
+                        Dipakai di WhatsApp Hub, Footer &amp; Floating WA
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <input
+                        type="text"
+                        value={settings.wa_group_url || ''}
+                        onChange={(e) => setSettings({ ...settings, wa_group_url: e.target.value })}
+                        placeholder="https://chat.whatsapp.com/..."
+                        className="flex-1 px-3.5 py-2.5 rounded-xl bg-[#1c1c21] border border-[#2e3036] text-white text-xs font-mono focus:outline-none focus:border-[#3058ae]"
+                      />
+                      {settings.wa_group_url?.trim() && (
+                        <a
+                          href={normalizeExternalUrl(settings.wa_group_url)}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="px-3 py-2.5 rounded-xl bg-[#3058ae]/20 hover:bg-[#3058ae]/30 border border-[#3058ae]/40 text-blue-300 text-xs font-bold flex items-center gap-1.5 shrink-0 transition-colors"
+                          title="Tes buka link grup WhatsApp"
+                        >
+                          <ExternalLink className="w-3.5 h-3.5" />
+                          <span className="hidden sm:inline">Tes</span>
+                        </a>
+                      )}
+                    </div>
+                  </div>
                 </div>
 
                 <div>

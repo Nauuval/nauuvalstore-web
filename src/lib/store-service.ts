@@ -741,19 +741,56 @@ export async function deleteProduct(id: string): Promise<boolean> {
   return success;
 }
 
+export function normalizeExternalUrl(raw?: string): string {
+  const trimmed = (raw || '').trim();
+  if (!trimmed) return '';
+  if (/^https?:\/\//i.test(trimmed)) return trimmed;
+  return `https://${trimmed}`;
+}
+
 export async function saveStoreSettings(settings: StoreSettings): Promise<boolean> {
+  const now = new Date().toISOString();
+  const normalized: StoreSettings = {
+    ...settings,
+    id: settings.id || 'general',
+    wa_channel_url: normalizeExternalUrl(settings.wa_channel_url),
+    wa_group_url: normalizeExternalUrl(settings.wa_group_url),
+    updated_at: now,
+  };
+
+  let savedToCloud = true;
   const supabase = getSupabaseClient();
-  if (supabase) {
+  if (supabase && isSupabaseConfigured()) {
     const { error } = await supabase
       .from('store_settings')
-      .upsert({ ...settings, updated_at: new Date().toISOString() });
+      .upsert(normalized);
 
-    if (!error) return true;
-    console.error('Supabase settings update error:', error);
+    if (error) {
+      // Fallback: jika tabel Supabase belum punya kolom opsional (QR / template), tetap simpan kolom inti
+      const corePayload = {
+        id: normalized.id,
+        store_name: normalized.store_name,
+        tagline: normalized.tagline,
+        wa_number: normalized.wa_number,
+        wa_channel_url: normalized.wa_channel_url,
+        wa_group_url: normalized.wa_group_url,
+        announcement: normalized.announcement,
+        admin_pin: normalized.admin_pin,
+        updated_at: now,
+      };
+      const { error: fallbackError } = await supabase
+        .from('store_settings')
+        .upsert(corePayload);
+
+      if (fallbackError) {
+        console.error('Supabase settings update error:', fallbackError);
+        savedToCloud = false;
+      }
+    }
   }
 
-  setLocalSettings(settings);
-  return true;
+  setLocalSettings(normalized);
+  return savedToCloud;
 }
 
 // --- TRANSACTION PROOFS SERVICE ---
@@ -1092,6 +1129,61 @@ export function subscribeToProducts(onUpdate: (products: Product[]) => void): ()
     if (e.key === LOCAL_PRODUCTS_KEY && e.newValue) {
       try {
         onUpdate(JSON.parse(e.newValue));
+      } catch (err) {
+        console.error(err);
+      }
+    }
+  };
+
+  if (typeof window !== 'undefined') {
+    window.addEventListener(LOCAL_EVENT_NAME, handleCustomEvent);
+    window.addEventListener('storage', handleStorageEvent);
+  }
+
+  return () => {
+    if (supabaseUnsubscribe) supabaseUnsubscribe();
+    if (typeof window !== 'undefined') {
+      window.removeEventListener(LOCAL_EVENT_NAME, handleCustomEvent);
+      window.removeEventListener('storage', handleStorageEvent);
+    }
+  };
+}
+
+// Realtime subscription handler untuk pengaturan toko (link grup, saluran, WA, pengumuman)
+export function subscribeToStoreSettings(onUpdate: (settings: StoreSettings) => void): () => void {
+  const supabase = getSupabaseClient();
+  let supabaseUnsubscribe: (() => void) | null = null;
+
+  if (supabase && isSupabaseConfigured()) {
+    const channelName = `realtime_settings_feed_${Math.random().toString(36).slice(2, 9)}`;
+    const channel = supabase
+      .channel(channelName)
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'store_settings' },
+        async () => {
+          const fresh = await getStoreSettings();
+          onUpdate(fresh);
+        }
+      )
+      .subscribe();
+
+    supabaseUnsubscribe = () => {
+      supabase.removeChannel(channel);
+    };
+  }
+
+  const handleCustomEvent = (e: Event) => {
+    const customEvent = e as CustomEvent;
+    if (customEvent.detail?.type === 'settings' && customEvent.detail?.data) {
+      onUpdate(customEvent.detail.data as StoreSettings);
+    }
+  };
+
+  const handleStorageEvent = (e: StorageEvent) => {
+    if (e.key === LOCAL_SETTINGS_KEY && e.newValue) {
+      try {
+        onUpdate(JSON.parse(e.newValue) as StoreSettings);
       } catch (err) {
         console.error(err);
       }

@@ -23,6 +23,7 @@ import {
   getStoreSettings,
   getTransactionProofs,
   subscribeToProducts,
+  subscribeToStoreSettings,
   isActivePromoProduct,
   isVisibleOnStorefront,
 } from '@/lib/store-service';
@@ -71,16 +72,23 @@ export default function HomePage() {
 
     loadData();
 
-    // 3. Subscribe to real-time product changes
-    const unsubscribe = subscribeToProducts((updatedProducts) => {
+    // 3. Subscribe to real-time product & store settings changes
+    const unsubscribeProducts = subscribeToProducts((updatedProducts) => {
       if (isMounted && updatedProducts) {
         setProducts(updatedProducts);
       }
     });
 
+    const unsubscribeSettings = subscribeToStoreSettings((updatedSettings) => {
+      if (isMounted && updatedSettings) {
+        setSettings(updatedSettings);
+      }
+    });
+
     return () => {
       isMounted = false;
-      unsubscribe();
+      unsubscribeProducts();
+      unsubscribeSettings();
     };
   }, []);
 

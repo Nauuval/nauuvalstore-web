@@ -1,4 +1,4 @@
-import { Product, StoreSettings, TransactionProof, LeadOrder } from '@/types';
+import { Product, StoreSettings, TransactionProof } from '@/types';
 
 export const INITIAL_SETTINGS: StoreSettings = {
   id: 'general',
@@ -497,58 +497,6 @@ export const INITIAL_TRANSACTIONS: TransactionProof[] = [
     image_url: 'https://images.unsplash.com/photo-1579783900882-c0d3dad7b119?auto=format&fit=crop&w=600&q=80',
     rating: 5,
     notes: 'Dapet enchant langka, makasih banyak min nauuvalstore!',
-  },
-];
-
-export const INITIAL_LEADS: LeadOrder[] = [
-  {
-    id: 'lead-1',
-    customer_name: 'Muhammad Amirul',
-    wa_number: '60123456789',
-    country_code: 'MY',
-    service_name: 'Joki Quest Rod of the Depths / Destiny Rod',
-    category: 'JOKI FISCH',
-    price: 65000,
-    currency: 'MYR',
-    price_formatted: 'RM 18.50',
-    status: 'QUEUED',
-    roblox_username: 'AmirulGamer99',
-    notes: 'Pembeli dari Malaysia via DuitNow (GoPay Merchant). Tunggu antrean rod.',
-    notify_customer: true,
-    created_at: new Date(Date.now() - 25 * 60 * 1000).toISOString(),
-  },
-  {
-    id: 'lead-2',
-    customer_name: 'Bintang Pratama',
-    wa_number: '6281234567890',
-    country_code: 'ID',
-    service_name: 'Joki Level Fisch (1 - 100 Express)',
-    category: 'JOKI FISCH',
-    price: 35000,
-    currency: 'IDR',
-    price_formatted: 'Rp 35.000',
-    status: 'ON_PROCESS',
-    roblox_username: 'Bintang_FischPro',
-    notes: 'Sedang dikerjakan worker, level sekarang 45.',
-    notify_customer: true,
-    created_at: new Date(Date.now() - 75 * 60 * 1000).toISOString(),
-  },
-  {
-    id: 'lead-3',
-    customer_name: 'Tan Wei Kang',
-    wa_number: '6591234567',
-    country_code: 'SG',
-    service_name: 'Mythical Fruit Kitsune (Physical)',
-    category: 'KEBUTUHAN BLOX FRUIT',
-    price: 120000,
-    currency: 'SGD',
-    price_formatted: 'S$ 10.20',
-    status: 'COMPLETED',
-    is_repeat_customer: true,
-    roblox_username: 'WeiKang_SG',
-    notes: 'Customer langganan Singapura, bayar via NETS PayNow. Transaksi kelar.',
-    notify_customer: true,
-    created_at: new Date(Date.now() - 180 * 60 * 1000).toISOString(),
   },
 ];
 

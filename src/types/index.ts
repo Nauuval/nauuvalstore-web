@@ -41,27 +41,6 @@ export interface StoreSettings {
   updated_at?: string;
 }
 
-export type LeadStatus = 'PENDING' | 'QUEUED' | 'ON_PROCESS' | 'COMPLETED' | 'CANCELLED';
-
-export interface LeadOrder {
-  id: string;
-  customer_name: string;
-  wa_number: string;
-  country_code: 'ID' | 'MY' | 'SG' | 'TH' | 'OTHER';
-  service_name: string;
-  category: ProductCategory;
-  price: number; // in IDR
-  currency: 'IDR' | 'MYR' | 'SGD';
-  price_formatted?: string;
-  status: LeadStatus;
-  is_repeat_customer?: boolean;
-  roblox_username?: string;
-  notes?: string;
-  notify_customer?: boolean;
-  created_at: string;
-  updated_at?: string;
-}
-
 export interface DailyVisit {
   date: string; // YYYY-MM-DD
   count: number;

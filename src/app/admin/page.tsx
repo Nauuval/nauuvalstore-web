@@ -44,6 +44,7 @@ import {
   MessageSquare,
   BellRing,
   Link2,
+  ShieldAlert,
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { Product, ProductCategory, StoreSettings, VisitorAnalytics, TransactionProof } from '@/types';
@@ -506,11 +507,12 @@ export default function AdminPage() {
       wa_number: (settings.wa_number || '').replace(/[^0-9]/g, '') || settings.wa_number,
       wa_channel_url: normalizeExternalUrl(settings.wa_channel_url),
       wa_group_url: normalizeExternalUrl(settings.wa_group_url),
+      wa_blacklist_url: normalizeExternalUrl(settings.wa_blacklist_url),
     };
     setSettings(cleanSettings);
     const ok = await saveStoreSettings(cleanSettings);
     if (ok) {
-      showNotify('success', 'Pengaturan toko, link grup & saluran berhasil disimpan!');
+      showNotify('success', 'Pengaturan toko, link saluran, grup & blacklist berhasil disimpan!');
     } else {
       showNotify('error', 'Gagal menyimpan ke database cloud Supabase (tersimpan lokal saja).');
     }
@@ -1511,6 +1513,25 @@ export default function AdminPage() {
                           <span className="text-zinc-500 font-mono">Belum diisi</span>
                         )}
                       </div>
+                      <div className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-[#1c1c21] border border-rose-500/20">
+                        <span className="text-zinc-400 flex items-center gap-1.5">
+                          <ShieldAlert className="w-3 h-3 text-rose-400" />
+                          <span>Blacklist Scammer</span>
+                        </span>
+                        {settings.wa_blacklist_url ? (
+                          <a
+                            href={normalizeExternalUrl(settings.wa_blacklist_url)}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="text-rose-400 hover:underline font-mono flex items-center gap-1"
+                          >
+                            <span>Aktif</span>
+                            <ExternalLink className="w-2.5 h-2.5" />
+                          </a>
+                        ) : (
+                          <span className="text-zinc-500 font-mono">Belum diisi</span>
+                        )}
+                      </div>
                     </div>
                     <button
                       onClick={() => setActiveTab('settings')}
@@ -2068,6 +2089,40 @@ export default function AdminPage() {
                           rel="noopener noreferrer"
                           className="px-3 py-2.5 rounded-xl bg-[#3058ae]/20 hover:bg-[#3058ae]/30 border border-[#3058ae]/40 text-blue-300 text-xs font-bold flex items-center gap-1.5 shrink-0 transition-colors"
                           title="Tes buka link grup WhatsApp"
+                        >
+                          <ExternalLink className="w-3.5 h-3.5" />
+                          <span className="hidden sm:inline">Tes</span>
+                        </a>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Link Saluran List Blacklist Scammer */}
+                  <div>
+                    <div className="flex items-center justify-between gap-2 mb-1.5 flex-wrap">
+                      <label className="text-xs font-bold text-zinc-200 flex items-center gap-1.5">
+                        <ShieldAlert className="w-3.5 h-3.5 text-rose-400" />
+                        <span>Link Saluran List Blacklist Scammer</span>
+                      </label>
+                      <span className="text-[10px] text-rose-400 font-mono">
+                        Dipakai di WhatsApp Hub, Footer &amp; Floating WA
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <input
+                        type="text"
+                        value={settings.wa_blacklist_url || ''}
+                        onChange={(e) => setSettings({ ...settings, wa_blacklist_url: e.target.value })}
+                        placeholder="https://whatsapp.com/channel/..."
+                        className="flex-1 px-3.5 py-2.5 rounded-xl bg-[#1c1c21] border border-rose-500/30 text-white text-xs font-mono focus:outline-none focus:border-rose-400"
+                      />
+                      {settings.wa_blacklist_url?.trim() && (
+                        <a
+                          href={normalizeExternalUrl(settings.wa_blacklist_url)}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="px-3 py-2.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/40 text-rose-300 text-xs font-bold flex items-center gap-1.5 shrink-0 transition-colors"
+                          title="Tes buka link saluran List Blacklist Scammer"
                         >
                           <ExternalLink className="w-3.5 h-3.5" />
                           <span className="hidden sm:inline">Tes</span>

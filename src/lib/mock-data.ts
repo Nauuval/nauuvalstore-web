@@ -7,6 +7,7 @@ export const INITIAL_SETTINGS: StoreSettings = {
   wa_number: '6281234567890',
   wa_channel_url: 'https://whatsapp.com/channel/0029VaXXXXXX',
   wa_group_url: 'https://chat.whatsapp.com/XXXXXX',
+  wa_blacklist_url: 'https://whatsapp.com/channel/0029VaXXXXXX',
   announcement: '🔥 FLASH PROMO NAUUVALSTORE: TERMURAH - TERCEPAT - TERPERCAYA! Slot Terbatas Setiap Hari!',
   admin_pin: 'singularity2026',
   qr_dana_url: '/qris-dana.jpg',

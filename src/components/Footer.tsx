@@ -2,9 +2,9 @@
 
 import React from 'react';
 import Link from 'next/link';
-import { MessageCircle, Shield, ArrowUp, Megaphone, Users } from 'lucide-react';
+import { MessageCircle, Shield, ArrowUp, Megaphone, Users, ShieldAlert } from 'lucide-react';
 import { StoreSettings } from '@/types';
-import { buildWhatsAppConsultUrl } from '@/lib/store-service';
+import { buildWhatsAppConsultUrl, normalizeExternalUrl } from '@/lib/store-service';
 
 interface FooterProps {
   settings: StoreSettings;
@@ -82,6 +82,17 @@ export default function Footer({ settings }: FooterProps) {
                 >
                   <Users className="w-3.5 h-3.5 text-[#60a5fa]" aria-hidden="true" />
                   <span>Grup Komunitas Mabar</span>
+                </a>
+              </li>
+              <li>
+                <a
+                  href={normalizeExternalUrl(settings.wa_blacklist_url) || settings.wa_channel_url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="hover:text-rose-300 transition-colors flex items-center gap-2 cursor-pointer"
+                >
+                  <ShieldAlert className="w-3.5 h-3.5 text-rose-400" aria-hidden="true" />
+                  <span>List Blacklist Scammer</span>
                 </a>
               </li>
               <li>

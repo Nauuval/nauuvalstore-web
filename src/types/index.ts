@@ -28,6 +28,7 @@ export interface StoreSettings {
   wa_number: string;
   wa_channel_url: string;
   wa_group_url: string;
+  wa_blacklist_url?: string;
   announcement: string;
   admin_pin: string;
   // QR Payment Images (DANA Bisnis untuk Lokal, GoPay Merchant untuk Luar Negeri)

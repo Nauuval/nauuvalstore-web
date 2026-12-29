@@ -399,8 +399,16 @@ export async function getStoreSettings(): Promise<StoreSettings> {
       .single();
 
     if (!error && data) {
-      setLocalSettings(data as StoreSettings);
-      return data as StoreSettings;
+      const local = getLocalSettings();
+      const merged: StoreSettings = {
+        ...(data as StoreSettings),
+        wa_blacklist_url:
+          (data as StoreSettings).wa_blacklist_url !== undefined
+            ? (data as StoreSettings).wa_blacklist_url
+            : (local.wa_blacklist_url || ''),
+      };
+      setLocalSettings(merged);
+      return merged;
     }
   }
 
@@ -755,6 +763,7 @@ export async function saveStoreSettings(settings: StoreSettings): Promise<boolea
     id: settings.id || 'general',
     wa_channel_url: normalizeExternalUrl(settings.wa_channel_url),
     wa_group_url: normalizeExternalUrl(settings.wa_group_url),
+    wa_blacklist_url: normalizeExternalUrl(settings.wa_blacklist_url),
     updated_at: now,
   };
 
@@ -766,25 +775,44 @@ export async function saveStoreSettings(settings: StoreSettings): Promise<boolea
       .upsert(normalized);
 
     if (error) {
-      // Fallback: jika tabel Supabase belum punya kolom opsional (QR / template), tetap simpan kolom inti
-      const corePayload = {
+      // Fallback 1: kolom inti + wa_blacklist_url (jika kolom QR / template belum dibuat)
+      const coreWithBlacklist = {
         id: normalized.id,
         store_name: normalized.store_name,
         tagline: normalized.tagline,
         wa_number: normalized.wa_number,
         wa_channel_url: normalized.wa_channel_url,
         wa_group_url: normalized.wa_group_url,
+        wa_blacklist_url: normalized.wa_blacklist_url,
         announcement: normalized.announcement,
         admin_pin: normalized.admin_pin,
         updated_at: now,
       };
-      const { error: fallbackError } = await supabase
+      const { error: retryError } = await supabase
         .from('store_settings')
-        .upsert(corePayload);
+        .upsert(coreWithBlacklist);
 
-      if (fallbackError) {
-        console.error('Supabase settings update error:', fallbackError);
-        savedToCloud = false;
+      if (retryError) {
+        // Fallback 2: kolom inti lama (jika kolom wa_blacklist_url belum ditambahkan ke tabel Supabase)
+        const corePayload = {
+          id: normalized.id,
+          store_name: normalized.store_name,
+          tagline: normalized.tagline,
+          wa_number: normalized.wa_number,
+          wa_channel_url: normalized.wa_channel_url,
+          wa_group_url: normalized.wa_group_url,
+          announcement: normalized.announcement,
+          admin_pin: normalized.admin_pin,
+          updated_at: now,
+        };
+        const { error: fallbackError } = await supabase
+          .from('store_settings')
+          .upsert(corePayload);
+
+        if (fallbackError) {
+          console.error('Supabase settings update error:', fallbackError);
+          savedToCloud = false;
+        }
       }
     }
   }

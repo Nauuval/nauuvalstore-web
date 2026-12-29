@@ -5,6 +5,7 @@ import {
   MessageCircle,
   BellRing,
   Users,
+  ShieldAlert,
   X,
   ChevronUp,
   ArrowUpRight,
@@ -14,7 +15,7 @@ import {
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { StoreSettings } from '@/types';
-import { buildWhatsAppConsultUrl, formatRupiah } from '@/lib/store-service';
+import { buildWhatsAppConsultUrl, formatRupiah, normalizeExternalUrl } from '@/lib/store-service';
 import { useCart } from '@/context/CartContext';
 
 interface FloatingWhatsAppProps {
@@ -154,6 +155,27 @@ export default function FloatingWhatsApp({ settings }: FloatingWhatsAppProps) {
                   </div>
                 </div>
                 <ArrowUpRight className="w-3.5 h-3.5 text-zinc-400 group-hover:text-white transition-colors" />
+              </a>
+
+              {/* Anti-Scam Action: List Blacklist Scammer */}
+              <a
+                href={normalizeExternalUrl(settings.wa_blacklist_url) || settings.wa_channel_url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="p-2.5 rounded-xl bg-rose-950/25 hover:bg-rose-950/45 border border-rose-500/30 hover:border-rose-500/50 text-white flex items-center justify-between transition-colors group"
+              >
+                <div className="flex items-center gap-2.5">
+                  <div className="w-7 h-7 rounded-lg bg-rose-950/60 border border-rose-500/40 flex items-center justify-center text-rose-400 shrink-0">
+                    <ShieldAlert className="w-3.5 h-3.5" />
+                  </div>
+                  <div className="text-left">
+                    <p className="font-bold text-rose-200 text-xs font-tech tracking-wide">
+                      List Blacklist Scammer
+                    </p>
+                    <p className="text-[10px] text-zinc-400">Cek daftar penipu sebelum transaksi</p>
+                  </div>
+                </div>
+                <ArrowUpRight className="w-3.5 h-3.5 text-rose-400 group-hover:text-rose-200 transition-colors" />
               </a>
             </div>
 

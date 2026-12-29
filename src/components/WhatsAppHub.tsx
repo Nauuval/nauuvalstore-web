@@ -1,9 +1,9 @@
 'use client';
 
 import React from 'react';
-import { MessageCircle, Users, BellRing, ArrowUpRight, CheckCircle2, ShieldCheck } from 'lucide-react';
+import { MessageCircle, Users, BellRing, ArrowUpRight, CheckCircle2, ShieldCheck, ShieldAlert } from 'lucide-react';
 import { StoreSettings } from '@/types';
-import { buildWhatsAppConsultUrl } from '@/lib/store-service';
+import { buildWhatsAppConsultUrl, normalizeExternalUrl } from '@/lib/store-service';
 
 interface WhatsAppHubProps {
   settings: StoreSettings;
@@ -23,15 +23,15 @@ export default function WhatsAppHub({ settings }: WhatsAppHubProps) {
             <span>Pusat Komunikasi Resmi</span>
           </div>
           <h2 className="text-3xl sm:text-4xl font-black text-white uppercase tracking-tight font-mono">
-            Saluran, Grup & Kontak WhatsApp
+            Saluran, Grup, Blacklist &amp; Kontak WA
           </h2>
           <p className="mt-2 text-zinc-400 text-xs sm:text-sm leading-relaxed">
-            Semua transaksi dan informasi resmi hanya melalui tautan WhatsApp resmi di bawah ini.
+            Semua transaksi, informasi restock, komunitas, dan daftar blacklist scammer hanya melalui tautan WhatsApp resmi di bawah ini.
           </p>
         </div>
 
-        {/* 3 Metallic Graphite Cards (Reference Image 3 Inspiration) */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 sm:gap-8">
+        {/* 4 Metallic Graphite Cards */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 sm:gap-6">
           {/* Card 1: Saluran WhatsApp (Channel) */}
           <div className="metallic-card rounded-2xl p-6 sm:p-7 flex flex-col justify-between group">
             <div>
@@ -116,7 +116,49 @@ export default function WhatsAppHub({ settings }: WhatsAppHubProps) {
             </a>
           </div>
 
-          {/* Card 3: Direct WhatsApp Admin */}
+          {/* Card 3: Saluran List Blacklist Scammer */}
+          <div className="metallic-card rounded-2xl p-6 sm:p-7 flex flex-col justify-between group border-rose-500/25 hover:border-rose-500/50 transition-colors">
+            <div>
+              <div className="w-11 h-11 rounded-xl bg-rose-950/60 border border-rose-500/40 flex items-center justify-center text-rose-400 mb-5 group-hover:bg-rose-500 group-hover:text-white transition-colors">
+                <ShieldAlert className="w-5 h-5" />
+              </div>
+
+              <span className="px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-rose-500/10 border border-rose-500/30 text-rose-300 font-mono">
+                Anti-Scam Channel
+              </span>
+
+              <h3 className="text-lg sm:text-xl font-bold text-white mt-2 mb-2">
+                List Blacklist Scammer
+              </h3>
+
+              <p className="text-zinc-400 text-xs leading-relaxed mb-6">
+                Cek daftar nomor &amp; akun penipu yang sudah terverifikasi agar transaksi joki dan jual beli kamu selalu aman.
+              </p>
+
+              <ul className="space-y-2 mb-6 text-xs text-zinc-300">
+                <li className="flex items-center gap-2">
+                  <CheckCircle2 className="w-4 h-4 text-rose-400 shrink-0" />
+                  <span>Database scammer update realtime</span>
+                </li>
+                <li className="flex items-center gap-2">
+                  <CheckCircle2 className="w-4 h-4 text-rose-400 shrink-0" />
+                  <span>Wajib cek sebelum transaksi</span>
+                </li>
+              </ul>
+            </div>
+
+            <a
+              href={normalizeExternalUrl(settings.wa_blacklist_url) || 'https://whatsapp.com'}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="w-full py-3 px-4 rounded-xl bg-rose-500/20 hover:bg-rose-500 border border-rose-500/50 text-rose-200 hover:text-white font-extrabold text-xs text-center flex items-center justify-center gap-2 transition-all shadow-md group-hover:scale-[1.01]"
+            >
+              <span>Cek List Blacklist</span>
+              <ArrowUpRight className="w-4 h-4" />
+            </a>
+          </div>
+
+          {/* Card 4: Direct WhatsApp Admin */}
           <div className="metallic-card rounded-2xl p-6 sm:p-7 flex flex-col justify-between group">
             <div>
               <div className="w-11 h-11 rounded-xl bg-zinc-900 border border-zinc-700 flex items-center justify-center text-white mb-5 group-hover:bg-white group-hover:text-black transition-colors">

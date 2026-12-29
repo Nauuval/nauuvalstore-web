@@ -24,10 +24,14 @@ CREATE TABLE IF NOT EXISTS public.store_settings (
   wa_number TEXT DEFAULT '6281234567890',
   wa_channel_url TEXT DEFAULT 'https://whatsapp.com/channel/0029VaXXXXXX',
   wa_group_url TEXT DEFAULT 'https://chat.whatsapp.com/XXXXXX',
+  wa_blacklist_url TEXT DEFAULT '',
   announcement TEXT DEFAULT '🔥 FLASH PROMO NAUUVALSTORE: TERMURAH - TERCEPAT - TERPERCAYA! Slot Terbatas Setiap Hari!',
   admin_pin TEXT DEFAULT 'singularity2026',
   updated_at TIMESTAMPTZ DEFAULT now()
 );
+
+-- Migrasi aman untuk database yang sudah ada
+ALTER TABLE public.store_settings ADD COLUMN IF NOT EXISTS wa_blacklist_url TEXT DEFAULT '';
 
 -- 3. Tabel Site Visits (Analisa Pengunjung Harian, Mingguan, Bulanan)
 CREATE TABLE IF NOT EXISTS public.site_visits (
